@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 840" fill="none">
+  <defs>
+    <path id="star" d="M0-13C1-2 2-1 10 0 2 1 1 2 0 13-1 2-2 1-10 0-2-1-1-2 0-13Z" fill="#FFE0A2"/>
+    <g id="cluster">
+      <path d="M-8 16 66 52 88 124 174 86 225 113 311 38" stroke="#C8B5F9" stroke-opacity=".32"/>
+      <g fill="#FCE6BC"><circle cx="66" cy="52" r="3"/><circle cx="88" cy="124" r="2.4"/><circle cx="225" cy="113" r="2.3"/><circle cx="311" cy="38" r="2.5"/></g>
+      <use href="#star" transform="translate(174 86) scale(.74)"/>
+    </g>
+  </defs>
+  <use href="#cluster" opacity=".76"/>
+  <use href="#cluster" transform="translate(1634 835) rotate(186)" opacity=".62"/>
+  <g stroke="#c5adea" stroke-opacity=".25">
+    <path d="M-22 627Q72 762 312 812T714 942M-22 652Q72 787 312 837T714 967M1125-80Q1325 14 1465 15T1680 126"/>
+    <path d="M1428 223 1497 185 1530 95 1620 60M628 27 723 90 784 65" stroke-dasharray="3 5"/>
+  </g>
+  <g fill="#FAD8A2"><circle cx="1497" cy="185" r="3"/><circle cx="1530" cy="95" r="2.5"/><circle cx="723" cy="90" r="2.5"/><circle cx="628" cy="27" r="2"/></g>
+  <use href="#star" x="1428" y="223"/><use href="#star" x="80" y="721"/>
+  <use href="#star" transform="translate(784 65) scale(.6)"/>
+  <use href="#star" transform="translate(35 358) scale(.56)"/>
+  <use href="#star" transform="translate(1562 555) scale(.6)"/>
+  <use href="#star" transform="translate(550 732) scale(.56)"/>
+  <use href="#star" transform="translate(350 821) scale(.7)"/>
+</svg>

@@ -118,7 +118,8 @@ footer.wrap {
   color: #614193;
   display: grid;
   place-items: center;
-  padding: 21px 0;
+  isolation: isolate;
+  padding: 12px 0;
   margin-bottom: 24px;
 }
 .features button:nth-child(2) .drawing-frame {
@@ -135,9 +136,13 @@ footer.wrap {
 }
 .features .drawing {
   position: static;
-  width: min(66%, 170px);
-  height: auto;
-  color: inherit;
+  display: block;
+  width: min(64%, 168px);
+  aspect-ratio: 1;
+  background-image: url("../assets/features.webp");
+  background-size: 200% 200%;
+  background-repeat: no-repeat;
+  mix-blend-mode: multiply;
   transition: transform 0.45s cubic-bezier(0.2, 0.85, 0.3, 1.35);
 }
 .features button:is(:hover, :focus-visible) .drawing {
@@ -559,7 +564,7 @@ dialog button.btn:hover {
   transform: none;
 }
 
-/* Keep the public cover and footer on cream, independent of classroom preferences. */
+/* The public header and feature cards stay light. */
 #page:has(.opening) {
   color-scheme: light;
 }
@@ -679,4 +684,136 @@ footer button:not(.brand):hover {
   .opening .entries .btn svg {
     display: none;
   }
+}
+
+/* Night skies are confined to the two illustrated bands. */
+.midnight {
+  color-scheme: dark;
+  --ink: #fff8eb;
+  --muted: #e5daee;
+  --purple: #d2b6ff;
+  --rule: #65567c;
+  --panel: #35284d;
+  --paper: #211931;
+  --line: 1px solid #d7bef332;
+  color: var(--ink);
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+  background-color: var(--paper);
+}
+.opening .midnight {
+  background:
+    radial-gradient(ellipse 40% 66% at 73% 48%, #69528b7d, transparent),
+    linear-gradient(125deg, #211932, #302244 70%, #251b36);
+}
+.midnight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  background: url("../assets/firmament.svg") center / 100% 100% no-repeat;
+  opacity: 0.85;
+}
+.midnight .primary {
+  color: #291936;
+  background: var(--purple);
+  box-shadow: 0 5px 19px #170e2b45;
+}
+.midnight .btn:not(.primary) {
+  color: #f2e8ff;
+  background: #22193277;
+}
+.midnight .btn:hover {
+  box-shadow: 0 7px 28px #150e29a1;
+}
+.midnight .join button,
+.midnight .explore {
+  color: #ddc9ff;
+}
+.midnight .art {
+  mix-blend-mode: normal;
+  filter: url(#paperCut) drop-shadow(0 14px 12px #12082250);
+}
+.midnight :is(.picture, .still) {
+  position: relative;
+  isolation: isolate;
+}
+.midnight :is(.picture, .still)::before {
+  content: "";
+  position: absolute;
+  inset: 3% -5%;
+  border: 1px solid #edcb9140;
+  border-radius: 50%;
+  outline: 1px solid #d7b5ff40;
+  outline-offset: 13px;
+  background: radial-gradient(ellipse, #cda5ff0c, transparent 74%);
+  transform: rotate(-24deg);
+  z-index: -1;
+  pointer-events: none;
+}
+.midnight .picture i {
+  color: #f9da99;
+}
+.lower {
+  background:
+    radial-gradient(ellipse 36% 33% at 30% 23%, #624b816b, transparent),
+    radial-gradient(ellipse 35% 34% at 70% 68%, #664e866b, transparent), #261c38;
+}
+.lower::after {
+  background-size: 100% auto;
+  background-repeat: repeat-y;
+  background-position: top;
+}
+.lower .still::before {
+  inset: -3% -6%;
+}
+.lower footer.wrap {
+  background: transparent;
+  color: var(--ink);
+}
+@container (max-width:750px) {
+  .opening .midnight {
+    background:
+      radial-gradient(ellipse 70% 37% at 50% 70%, #564073, transparent), #281d3c;
+  }
+  .midnight::after {
+    background-size: auto 52%;
+    background-position: top left;
+    opacity: 0.4;
+  }
+  .midnight .picture {
+    margin-block: 36px 24px;
+  }
+  .lower .still {
+    margin-block: 18px;
+  }
+  .lower {
+    background: linear-gradient(#271e39, #38284b 58%, #211931);
+  }
+  .lower::after {
+    background-size: 145% auto;
+    opacity: 0.35;
+  }
+}
+
+.midnight :is(.picture, .still)::after {
+  content: "";
+  position: absolute;
+  left: 6%;
+  top: 12%;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #f2d297;
+  box-shadow: 0 0 8px #ffe8a5;
+}
+#features {
+  background-image:
+    radial-gradient(ellipse at 0 100%, #e6d8f9, transparent 43%),
+    radial-gradient(ellipse at 100% 0, #fff6ea, transparent 45%);
+}
+.features .drawing {
+  filter: saturate(1.14) contrast(1.08);
 }

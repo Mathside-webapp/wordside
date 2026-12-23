@@ -1,5 +1,5 @@
-import { accessForm, start, finish, friendly } from "./access.js?v=landing-2";
-import { home, brand, icon, art } from "./home.js?v=landing-2";
+import { accessForm, start, finish, friendly } from "./access.js?v=midnight-1";
+import { home, brand, icon, art } from "./home.js?v=midnight-1";
 import { api, demo, me, data, load, save, provision } from "./data.js";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),

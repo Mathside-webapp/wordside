@@ -1,4 +1,4 @@
-import { icon } from "./home.js?v=landing-2";
+import { icon } from "./home.js?v=midnight-1";
 const busy = document.querySelector("#busy");
 busy.oncancel = (e) => e.preventDefault();
 const messages = {

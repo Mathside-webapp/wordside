@@ -50,6 +50,13 @@ try {
       ),
     );
     assert.equal(await p.locator("#page.dark,body.night").count(), 0);
+    const tones = await p.evaluate(() =>
+      [".public", ".wash", "#features", "#teachers", "#students", "footer"].map(
+        (q) => getComputedStyle(document.querySelector(q)).colorScheme,
+      ),
+    );
+    assert.deepEqual(tones, ["light", "dark", "light", "dark", "dark", "dark"]);
+    assert.equal(await p.locator(".drawing-frame .drawing").count(), 4);
     if (width > 1100)
       assert((await p.locator(".wash").boundingBox()).height >= 720);
     for (const trigger of [
