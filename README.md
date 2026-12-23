@@ -22,9 +22,15 @@ As an alternative, leave [js/config.js](js/config.js) blank and copy [.env.examp
 - [supabase/sql/](supabase/sql/) holds numbered SQL Editor scripts. [supabase/functions/](supabase/functions/) contains the account functions and shared handler.
 - [tests/](tests/) contains the database, function and browser tests.
 
+## GitHub Pages
+
+The branch root works at `/wordside/` without a build step. The browser loads relative modules, local fonts and the Supabase browser bundle. After SDK or font upgrades, run `node scripts/static-assets.mjs` and commit the regenerated assets. Test the configured page with `node tests/pages.mjs` and the compiled version with `npm run build && SITE_ROOT=dist node tests/pages.mjs`. These tests open the sign-in forms without submitting credentials.
+
+For Pages, use `https://mathside-webapp.github.io/wordside/` including the trailing slash in the dedicated project's Auth redirect settings. Keep the Site URL pointed at the intended invitation destination.
+
 ## Try the local demo
 
-Use Node 24. From this directory run `npm ci` and `npm run dev`. With no project configured, open the Vite address and select Teacher sign in or Student sign in. Switch roles by signing out. Demo records stay in this browser. Use the same origin for both roles. Clear local site data to reset. Demo mode has no authentication and must never hold real information.
+Use Node 24. From this directory run `npm ci` and `npm run dev`. With both js/config.js fields and Vite settings blank in your local copy, open the Vite address and select Teacher sign in or Student sign in. Switch roles by signing out. Demo records stay in this browser. Use the same origin for both roles. Clear local site data to reset. Demo mode has no authentication and must never hold real information.
 
 ## Connect a new, empty Wordside Supabase project
 

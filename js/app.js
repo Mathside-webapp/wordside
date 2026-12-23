@@ -1,8 +1,5 @@
-import "../css/fonts.css";
-import "../css/design.css";
-import "../css/styles.css";
-import { home, brand, icon, art } from "./home";
-import { api, demo, me, data, load, save, provision } from "./data";
+import { home, brand, icon, art } from "./home.js";
+import { api, demo, me, data, load, save, provision } from "./data.js";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
   modal = $("#modal"),
@@ -686,7 +683,7 @@ document.onsubmit = async (e) => {
       const { error } =
         type === "reset"
           ? await api.auth.resetPasswordForEmail(x.email, {
-              redirectTo: location.origin,
+              redirectTo: new URL(".", location.href).href,
             })
           : await api.auth.updateUser({ password: x.password });
       if (error) throw error;

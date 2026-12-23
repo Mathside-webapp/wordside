@@ -4,6 +4,10 @@
     name="viewport"
     content="width=device-width,initial-scale=1"
   /><title>Wordside · English classroom</title>
+  <link rel="icon" href="./assets/wordside.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./css/fonts.css" />
+  <link rel="stylesheet" href="./css/design.css" />
+  <link rel="stylesheet" href="./css/styles.css" />
   <body>
     <svg width="0" height="0" style="position: absolute" aria-hidden="true">
       <filter id="paperCut" color-interpolation-filters="sRGB">
@@ -470,9 +474,12 @@
         <path d="m6 6 12 12" />
       </symbol>
     </svg>
-    <main id="page"></main>
+    <main id="page">
+      <p style="text-align:center;padding:3rem">Opening Wordside… <a href="./">Reload</a></p>
+      <noscript>Enable JavaScript to open your classroom.</noscript>
+    </main>
     <dialog id="modal"></dialog>
     <div role="status" id="status"></div>
-    <script type="module" src="/js/app.js"></script>
+    <script type="module" src="./js/app.js"></script>
   </body>
 </html>

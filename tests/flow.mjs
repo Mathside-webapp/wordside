@@ -9,6 +9,14 @@ try {
   tab.setDefaultTimeout(4000);
   tab.on("dialog", (d) => d.accept());
   tab.on("pageerror", (e) => console.error(e));
+  // Always exercise the fictional classroom, even if a live project is configured.
+  await tab.route("**/js/config.js*", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: "window.WORDSIDE_CONFIG = {SUPABASE_URL:'',SUPABASE_PUBLISHABLE_KEY:''};",
+    }),
+  );
+  await tab.route("https://**", (route) => route.abort());
   await tab.goto("http://127.0.0.1:5173");
   const click = (label) =>
     tab.getByRole("button", { name: label, exact: true }).first().click();

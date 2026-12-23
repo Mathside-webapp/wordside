@@ -1,9 +1,9 @@
 import "./config.js";
-import { createClient } from "@supabase/supabase-js";
+import { createClient } from "./vendor/supabase.js";
 
 // Read the settings as a pair so two different projects can never be mixed.
-const envUrl = import.meta.env.VITE_SUPABASE_URL?.trim();
-const envKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
+const envUrl = import.meta.env?.VITE_SUPABASE_URL?.trim();
+const envKey = import.meta.env?.VITE_SUPABASE_PUBLISHABLE_KEY?.trim();
 const config = window.WORDSIDE_CONFIG;
 const [url, key] = envUrl || envKey
   ? [envUrl, envKey]
@@ -14,4 +14,4 @@ const valid =
   /^sb_publishable_[\w-]+$/.test(key);
 export const api = valid ? createClient(url, key) : null;
 export const demo =
-  !url && !key && (import.meta.env.DEV || import.meta.env.MODE === "demo");
+  !url && !key && (import.meta.env?.DEV || import.meta.env?.MODE === "demo");

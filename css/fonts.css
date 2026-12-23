@@ -3,47 +3,47 @@
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  src: url("../node_modules/@fontsource-variable/playfair-display/files/playfair-display-latin-wght-normal.woff2");
+  src: url("../assets/fonts/playfair-display-latin-wght-normal.woff2");
 }
 @font-face {
   font-family: playfair-display;
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
-  src: url("../node_modules/@fontsource-variable/playfair-display/files/playfair-display-latin-wght-italic.woff2");
+  src: url("../assets/fonts/playfair-display-latin-wght-italic.woff2");
 }
 @font-face {
   font-family: plus-jakarta-sans;
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
-  src: url("../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-italic.woff2");
+  src: url("../assets/fonts/plus-jakarta-sans-latin-wght-italic.woff2");
 }
 @font-face {
   font-family: plus-jakarta-sans;
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  src: url("../node_modules/@fontsource-variable/plus-jakarta-sans/files/plus-jakarta-sans-latin-wght-normal.woff2");
+  src: url("../assets/fonts/plus-jakarta-sans-latin-wght-normal.woff2");
 }
 @font-face {
   font-family: caveat;
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  src: url("../node_modules/@fontsource-variable/caveat/files/caveat-latin-wght-normal.woff2");
+  src: url("../assets/fonts/caveat-latin-wght-normal.woff2");
 }
 @font-face {
   font-family: literata;
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
-  src: url("../node_modules/@fontsource-variable/literata/files/literata-latin-wght-normal.woff2");
+  src: url("../assets/fonts/literata-latin-wght-normal.woff2");
 }
 @font-face {
   font-family: literata;
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
-  src: url("../node_modules/@fontsource-variable/literata/files/literata-latin-wght-italic.woff2");
+  src: url("../assets/fonts/literata-latin-wght-italic.woff2");
 }
