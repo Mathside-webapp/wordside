@@ -1,6 +1,6 @@
-import "./fonts.css";
-import "./design.css";
-import "./site.css";
+import "../css/fonts.css";
+import "../css/design.css";
+import "../css/styles.css";
 import { home, brand, icon, art } from "./home";
 import { api, demo, me, data, load, save, provision } from "./data";
 const $ = (s) => document.querySelector(s),
@@ -95,7 +95,7 @@ function login(role) {
   if (!api && !demo)
     return show(
       "Setup required",
-      "Connect this build to the dedicated Wordside Supabase project.",
+      "Set the Wordside project URL and publishable key in js/config.js or the Vite environment, then rebuild.",
     );
   show(
     role === "student" ? "Student sign in" : "Staff sign in",

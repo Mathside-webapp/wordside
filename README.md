@@ -2,16 +2,36 @@
 
 A working classroom pilot for fictional records. The teacher view uses Lavender Editorial and the student journal uses Digital Folio. No Mathside data or credentials are needed.
 
+## Where to connect Supabase
+
+Open **[js/config.js](js/config.js)**. In the dedicated Wordside project on [Supabase](https://supabase.com/dashboard), click **Connect**. Copy the Project URL and the publishable key into the two empty strings. The publishable key is also under Project Settings → API Keys. See [js/config.example.js](js/config.example.js) for the format.
+
+| Wordside setting | Supabase value |
+| --- | --- |
+| `SUPABASE_URL` | `https://YOUR_PROJECT_REF.supabase.co` |
+| `SUPABASE_PUBLISHABLE_KEY` | Public key beginning with `sb_publishable_` |
+
+Save and restart Vite, or rebuild the site. This public repository and the browser bundle must never contain a secret key, service role key or database password. Connecting the browser does not install the database or functions. Follow the setup below before signing in.
+
+As an alternative, leave [js/config.js](js/config.js) blank and copy [.env.example](.env.example) to `.env.local` at the project root. Set both `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`. If either Vite setting is provided, the environment takes precedence as a pair. These values are visible in the built website.
+
+## Project files
+
+- [index.html](index.html) loads [js/app.js](js/app.js). [js/supabase.js](js/supabase.js) initializes the client and [js/data.js](js/data.js) handles classroom records.
+- [css/](css/) contains styles and [assets/](assets/) contains the artwork.
+- [supabase/sql/](supabase/sql/) holds numbered SQL Editor scripts. [supabase/functions/](supabase/functions/) contains the account functions and shared handler.
+- [tests/](tests/) contains the database, function and browser tests.
+
 ## Try the local demo
 
 Use Node 24. From this directory run `npm ci` and `npm run dev`. With no project configured, open the Vite address and select Teacher sign in or Student sign in. Switch roles by signing out. Demo records stay in this browser. Use the same origin for both roles. Clear local site data to reset. Demo mode has no authentication and must never hold real information.
 
 ## Connect a new, empty Wordside Supabase project
 
-1. Confirm the project name and reference in the Supabase dashboard. Check the organization, region and billing. Use a new, isolated development project. Never run these files on Mathside. Keep this repository private.
+1. Confirm the project name and reference in the Supabase dashboard. Check the organization, region and billing. Use a new, isolated development project. Never run these files on Mathside. Keep credentials and personal data out of the repository.
 2. In Authentication, disable public user signup, anonymous sign-ins and unused providers. Require at least 12 characters. Configure Site URL and permitted redirect URL with the exact development origin, normally `http://localhost:5173`. Use a trusted test inbox and configure staff invitation and recovery email delivery. Hosted Auth settings need separate configuration. Deploying functions does not apply them.
-3. In the project SQL Editor, run [the migration](supabase/migrations/20261201000000_wordside.sql) once. It creates the classroom tables, indexes, row policies, service-only account registration and grants in a transaction. Alternatively use the Supabase CLI to link and push the migration as shown below. Use just one method. The browser uses the public Data API with RLS. Keep wordside_private outside exposed schemas.
-4. In Authentication → Users, create and verify the first technical admin with a unique password. Copy the user UUID. Replace the placeholder in [bootstrap-admin.sql](supabase/bootstrap-admin.sql) locally in the SQL Editor, check the UUID and run once. Do not commit edited bootstrap data. This role approves staff invitations and cannot read classes, student records or grades through the application.
+3. In the project SQL Editor, run [01-wordside.sql](supabase/sql/01-wordside.sql) once. It creates the classroom tables, indexes, row policies, service-only account registration and grants in a transaction. Alternatively use the Supabase CLI to link and push the migration as shown below. Use just one method. The browser uses the public Data API with RLS. Keep wordside_private outside exposed schemas.
+4. In Authentication → Users, create and verify the first technical admin with a unique password. Copy the user UUID. Replace the placeholder in [02-bootstrap-admin.sql](supabase/sql/02-bootstrap-admin.sql) locally in the SQL Editor, check the UUID and run once. Do not commit edited bootstrap data. This role approves staff invitations and cannot read classes, student records or grades through the application.
 5. Deploy both functions from this directory using the Supabase CLI. Authenticate locally. Confirm the exact Wordside project ref before each write.
 
 ```sh
@@ -27,7 +47,7 @@ supabase functions deploy create-student --project-ref YOUR_WORDSIDE_REF
 
 The CLI reads supabase/config.toml. Both endpoints validate the bearer token via Auth getUser before any privileged query and check the server-held role. Gateway JWT checking is disabled to allow modern signing keys. Keep the shared handler intact. Hosted functions use Supabase's built-in URL and server-only key. Do not put service credentials, database passwords or management tokens into Vite, GitHub, browser storage or chat.
 
-6. Copy .env.example to .env.local. Set VITE_SUPABASE_URL to the dedicated project URL and VITE_SUPABASE_PUBLISHABLE_KEY to its sb_publishable_ key from Project Settings → API Keys. Restart Vite. Both fields are browser-visible. A normal production build without settings disables login. The local demo runs in development without Supabase settings.
+6. Enter the Wordside project settings as described in [Where to connect Supabase](#where-to-connect-supabase). Restart Vite. A production build without settings disables login.
 7. Sign in via Staff (Teacher sign in) with the technical administrator. Approve a test teacher and open the invitation in an independent browser session. Set the teacher password. Create a class and a fictional student. Deliver the generated login privately and change the password in Account. Student IDs map to synthetic email addresses with no inbox. To recover a student password, a trusted operator must verify identity and reset via Auth administration. Never share demo passwords with real students.
 8. Publish a written task, submit from the student account, grade as teacher, request a revision and verify the next submission. Repeat with unrelated users to confirm isolation. Verify that logged-out callers cannot access records, unauthenticated function requests return 401, and students cannot provision accounts. Test recovery links, email delivery, archival, rate limits and failed provisioning in the dedicated project. A failed invitation can leave an unlinked Auth account. Inspect it before retrying. Unlinked identities have no classroom access.
 

@@ -1,6 +1,11 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
+assert.equal(
+  readFileSync("supabase/sql/01-wordside.sql", "utf8"),
+  readFileSync("supabase/migrations/20261201000000_wordside.sql", "utf8"),
+  "The SQL Editor and CLI versions of the initial schema must match",
+);
 const db = new PGlite();
 const ids = Array.from({ length: 7 }, () => crypto.randomUUID());
 const [admin, teacher, other, student, stranger, course, second] = ids;

@@ -1,8 +1,8 @@
 .art {
-  background-image: url(/books.webp);
+  background-image: url(../assets/books.webp);
 }
 .spot {
-  background-image: url(/features.webp);
+  background-image: url(../assets/features.webp);
 }
 body {
   background: #fffaf2;

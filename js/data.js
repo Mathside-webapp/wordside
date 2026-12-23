@@ -1,11 +1,5 @@
-import { createClient } from "@supabase/supabase-js";
-const url = import.meta.env.VITE_SUPABASE_URL,
-  key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-if (!!url !== !!key || (key && !key.startsWith("sb_publishable_")))
-  throw Error("Provide both the Wordside URL and publishable key.");
-export const api = url ? createClient(url, key) : null;
-export const demo =
-  !api && (import.meta.env.DEV || import.meta.env.MODE === "demo");
+import { api, demo } from "./supabase.js";
+export { api, demo };
 const tables = [
   "profiles",
   "classes",
