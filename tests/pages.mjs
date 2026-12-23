@@ -36,6 +36,7 @@ try {
   assert(icon > 0);
   for (const role of ["Teacher", "Student"]) {
     await page
+      .locator("#home")
       .getByRole("button", { name: role + " sign in", exact: true })
       .click();
     await page.locator('#login input[name="username"]').waitFor();

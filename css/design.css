@@ -176,7 +176,7 @@ dialog {
 dialog::backdrop {
   background: #20183088;
 }
-dialog button {
+dialog .close {
   float: right;
   font-size: 23px;
   width: 36px;

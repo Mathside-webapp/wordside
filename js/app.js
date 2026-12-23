@@ -1,3 +1,4 @@
+import { accessForm, start, finish, friendly } from "./access.js";
 import { home, brand, icon, art } from "./home.js";
 import { api, demo, me, data, load, save, provision } from "./data.js";
 const $ = (s) => document.querySelector(s),
@@ -59,9 +60,25 @@ let section = "",
     ? localStorage.theme === "dark"
     : matchMedia("(prefers-color-scheme:dark)").matches,
   timer;
-const btn = (label, action, value = "", cls = "btn", i = "") =>
+const glyph = {
+  logout: "log-out",
+  refresh: "refresh-cw",
+  entry: "log-in",
+  archive: "archive",
+  enroll: "users",
+  student: "user-plus",
+  password: "key-round",
+  theme: "moon",
+  draft: "save",
+  size: "type",
+  class: "plus",
+  note: "pencil",
+  demo: "arrow-right",
+};
+const btn = (label, action, value = "", cls = "btn", i = glyph[action] || "") =>
   `<button type="button" data-action="${action}" data-value="${esc(value)}" class="${cls}">${i ? icon(i) : ""}${esc(label)}</button>`;
-const submit = (label) => `<button class="btn primary">${label}</button>`;
+const submit = (label) =>
+  `<button class="btn primary">${icon(/send|submit|publish/i.test(label) ? "send" : "check", 17)}${label}</button>`;
 const field = (label, name, type = "text", attrs = "") =>
   `<label>${label}<input required type="${type}" name="${name}" ${attrs}></label>`;
 const area = (label, name, value = "", attrs = 'required maxlength="50000"') =>
@@ -74,8 +91,24 @@ function toast(msg) {
   timer = setTimeout(() => (status.textContent = ""), 5000);
 }
 function show(title, html) {
-  modal.innerHTML = `<button aria-label="Close" class="close" data-action="close">${icon("x")}</button><h2>${esc(title)}</h2>${html}<div role="alert"></div>`;
+  modal.classList.toggle(
+    "access-box",
+    /id="(login|signup|reset|password)"/.test(html),
+  );
+  modal.scrollTop = 0;
+  modal.innerHTML = `<button aria-label="Close" class="close" data-action="close">${icon("x")}</button><h2 id="modal-title">${esc(title)}</h2>${html}<div role="alert"></div>`;
   if (!modal.open) modal.showModal();
+  if (modal.classList.contains("access-box")) {
+    modal
+      .querySelector("h2")
+      .insertAdjacentHTML(
+        "beforebegin",
+        '<div class="wordmark"><img width="30" height="32" alt="" src="' +
+          document.querySelector("link[rel=icon]").href +
+          '">Wordside</div>',
+      );
+    modal.querySelector("input")?.focus({ preventScroll: true });
+  }
 }
 function theme() {
   page.className =
@@ -86,22 +119,47 @@ function landing() {
   section = "";
   theme();
   page.innerHTML = home();
+  if (dark) page.querySelector("[data-action=theme]").innerHTML = icon("sun");
+  if ("IntersectionObserver" in window) {
+    const observer = new IntersectionObserver(
+      (entries) =>
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("seen");
+            observer.unobserve(entry.target);
+          }
+        }),
+      { threshold: 0.08 },
+    );
+    page
+      .querySelectorAll(".audience,.features button")
+      .forEach((el) => observer.observe(el));
+  }
   scrollTo(0, 0);
 }
 function login(role) {
   if (!api && !demo)
     return show(
-      "Setup required",
-      "Set the Wordside project URL and publishable key in js/config.js or the Vite environment, then rebuild.",
+      "Classroom unavailable",
+      "Please contact your school administrator for access.",
     );
+  const title =
+    role === "signup"
+      ? "Create teacher account"
+      : role === "student"
+        ? "Student sign in"
+        : "Teacher sign in";
   show(
-    role === "student" ? "Student sign in" : "Staff sign in",
+    title,
     demo
-      ? `<p>Local demo · Fictional classroom</p><p>Work stays in this browser. Use fictional information only.</p>${btn("Explore as " + role, "demo", role, "btn primary")}`
-      : `<form id="login">${field("Email or student username", "username", "text", 'autocomplete="username" autocapitalize="none"')}${field("Password", "password", "password", 'autocomplete="current-password"')}${submit("Sign in")}$RESET</form>`.replace(
-          "$RESET",
-          btn("Forgot password?", "forgot", "", "plain"),
-        ),
+      ? "<p>Local demo · Fictional classroom</p>" +
+          btn(
+            "Explore as " + (role === "student" ? "student" : "teacher"),
+            "demo",
+            role === "student" ? "student" : "teacher",
+            "btn primary",
+          )
+      : accessForm(role),
   );
 }
 const cls = (id) => data.classes.find((c) => c.id === id);
@@ -173,7 +231,20 @@ function response(s) {
   );
 }
 function panel(title, body) {
-  return `<section><h3>${esc(title)}</h3>${body}</section>`;
+  const symbol = /feedback|comment/i.test(title)
+    ? "message-square"
+    : /deadline|calendar/i.test(title)
+      ? "calendar-days"
+      : /check|evaluation|evaluate/i.test(title)
+        ? "clipboard-list"
+        : /class|roster/i.test(title)
+          ? "users"
+          : /submission|task|activit/i.test(title)
+            ? "files"
+            : /account|invitation/i.test(title)
+              ? "circle-user-round"
+              : "book-open";
+  return `<section><h3><span class="panel-heading">${icon(symbol, 20)}${esc(title)}</span></h3>${body}</section>`;
 }
 function dashboard() {
   const t = isTeacher(),
@@ -453,7 +524,7 @@ function draft() {
   $("#count").textContent += " · Saved on this device";
 }
 function fail(error) {
-  const msg = error.message || "Please try again.";
+  const msg = friendly(error);
   if (modal.open) modal.querySelector("[role=alert]").textContent = msg;
   else toast(msg);
 }
@@ -498,8 +569,14 @@ document.onclick = async (e) => {
   const b = e.target.closest("button");
   if (!b || (b.type === "submit" && b.form)) return;
   const { action, value: v, screen } = b.dataset;
+  const waiting = ["refresh", "logout", "demo"].includes(action);
+  if (waiting) start(action === "demo" ? "login" : action);
   try {
     if (screen != null) {
+      if (+screen === 0 && !section) {
+        scrollTo({ top: 0 });
+        return;
+      }
       if (section) {
         modal.close();
         return render("");
@@ -537,6 +614,20 @@ document.onclick = async (e) => {
       }
       return login(+screen === 2 ? "student" : "teacher");
     }
+    if (action === "signup") login("signup");
+    if (action === "links")
+      show(
+        "Wordside",
+        '<nav class="jump"><a href="#features">Features</a><a href="#teachers">For teachers</a><a href="#students">For students</a></nav>' +
+          btn("Sign in", "entry", "teacher", "btn primary"),
+      );
+    if (action === "reveal") {
+      const input = b.previousElementSibling;
+      const visible = input.type === "password";
+      input.type = visible ? "text" : "password";
+      b.setAttribute("aria-label", visible ? "Hide password" : "Show password");
+      b.innerHTML = icon(visible ? "eye-off" : "eye");
+    }
     if (action === "entry") login(v);
     if (action === "demo") {
       await load(v);
@@ -547,6 +638,7 @@ document.onclick = async (e) => {
     if (action === "password") password();
     if (action === "close") modal.close();
     if (action === "theme") {
+      if (!section) b.innerHTML = icon(dark ? "moon" : "sun");
       dark = !dark;
       localStorage.theme = dark ? "dark" : "light";
       theme();
@@ -642,7 +734,7 @@ document.onclick = async (e) => {
     if (action === "privacy")
       show(
         "Privacy Policy",
-        "<p>The pilot uses essential session storage and saves drafts on this device. The local demo stores fictional data in this browser. Connected classrooms store profiles, class work and grades in Supabase. Your teacher can read submitted work. Clear site data on shared devices after saving your work. No advertising or analytics cookies are used.</p>",
+        "<p>The pilot uses essential session storage and saves drafts on this device. The local demo stores fictional data in this browser. Connected classrooms store profiles, class work and grades in your school’s classroom database. Your teacher can read submitted work. Clear site data on shared devices after saving your work. No advertising or analytics cookies are used.</p>",
       );
     if (action === "contact")
       show(
@@ -651,8 +743,13 @@ document.onclick = async (e) => {
       );
   } catch (err) {
     fail(err);
+  } finally {
+    if (waiting) finish();
   }
 };
+modal.addEventListener("click", (e) => {
+  if (e.target.closest(".jump a")) modal.close();
+});
 document.onsubmit = async (e) => {
   e.preventDefault();
   const f = e.target,
@@ -661,8 +758,39 @@ document.onsubmit = async (e) => {
     type = f.id;
   const send = f.querySelector("button:not([type=button])");
   if (send.disabled) return;
+  if (modal.open) modal.querySelector('[role="alert"]').textContent = "";
+  if (type === "signup") {
+    if (!x.name.trim()) return fail(Error("Enter your full name."));
+    if (x.password !== x.confirm) {
+      f.elements.namedItem("confirm").focus();
+      return fail(Error("Your passwords do not match."));
+    }
+  }
   send.disabled = true;
+  start(type);
   try {
+    if (type === "signup") {
+      const { data: result, error } = await api.auth.signUp({
+        email: x.username.trim(),
+        password: x.password,
+        options: {
+          emailRedirectTo: new URL(".", location.href).href,
+          data: { name: x.name.trim(), request: "teacher" },
+        },
+      });
+      if (error) throw error;
+      if (result.session) await api.auth.signOut({ scope: "local" });
+      show(
+        result.session ? "Teacher registration" : "Check your email",
+        "<p>" +
+          (result.session
+            ? "Your registration is complete."
+            : "Follow the verification link if you receive one. If you already have an account, sign in instead.") +
+          " Your school administrator must approve classroom access.</p>" +
+          btn("Back to sign in", "entry", "teacher", "btn primary"),
+      );
+      return;
+    }
     if (type === "login") {
       const name = x.username.trim();
       const { error } = await api.auth.signInWithPassword({
@@ -742,6 +870,7 @@ document.onsubmit = async (e) => {
   } catch (err) {
     fail(err);
   } finally {
+    finish();
     send.disabled = false;
   }
 };
@@ -758,7 +887,15 @@ if (api) {
     .getSession()
     .then(async ({ data }) => {
       if (data.session) {
-        await load();
+        start("restore");
+        try {
+          await load();
+        } catch (err) {
+          await api.auth.signOut({ scope: "local" });
+          throw err;
+        } finally {
+          finish();
+        }
         render("");
         if (invited) password();
       }
