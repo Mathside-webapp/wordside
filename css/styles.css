@@ -14,11 +14,11 @@ body {
 #page .dash {
   min-height: 100dvh;
 }
-.access button:first-child {
+.access button[data-action="theme"] {
   padding: 8px;
   border: 0;
 }
-.access button:first-child svg {
+.access button[data-action="theme"] svg {
   margin: 0;
 }
 button:focus-visible,
@@ -199,7 +199,7 @@ aside {
   }
 }
 @container (max-width:750px) {
-  .access button:first-child {
+  .access button[data-action="theme"] {
     display: block;
   }
   .mast .user {

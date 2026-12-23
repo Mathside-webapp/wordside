@@ -555,4 +555,128 @@ dialog .plain {
     font-size: 24px;
   }
 }
-dialog button.btn:hover { transform: none; }
+dialog button.btn:hover {
+  transform: none;
+}
+
+/* Keep the public cover and footer on cream, independent of classroom preferences. */
+#page:has(.opening) {
+  color-scheme: light;
+}
+.opening {
+  min-height: 100dvh;
+}
+.opening .wash {
+  min-height: 720px;
+}
+.public .access .create-account {
+  display: inline-flex;
+  align-items: center;
+  background: var(--purple);
+  color: white;
+  padding: 11px 18px;
+  font-size: 14px;
+}
+.public .access .create-account svg {
+  margin: 0;
+}
+.public .access .signin {
+  border: 0;
+  padding: 10px 9px;
+}
+.public .access .signin:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.opening .join button {
+  font-size: 16px;
+  gap: 9px;
+}
+.opening .join button:hover svg:last-child {
+  transform: translateX(3px);
+}
+.opening .join button svg {
+  transition: transform 0.22s;
+}
+footer.wrap {
+  color: var(--ink);
+  background: var(--paper);
+  font-size: 14px;
+  font-weight: 600;
+}
+footer button:not(.brand):hover {
+  color: var(--purple);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.jump + button {
+  margin-bottom: 12px;
+}
+@container (max-width:1100px) {
+  .opening .wash {
+    min-height: 620px;
+  }
+  .public .access {
+    gap: 6px;
+  }
+  .public .access .create-account {
+    padding: 10px 12px;
+  }
+  .public .access .create-account svg {
+    display: none;
+  }
+}
+@container (max-width:950px) {
+  .public nav {
+    display: none;
+  }
+  .public .access .mobile-menu {
+    display: flex;
+    align-items: center;
+    border: none;
+    padding: 6px;
+  }
+  .public .mobile-menu svg {
+    margin: 0;
+  }
+}
+@container (max-width:750px) {
+  .opening .wash {
+    min-height: calc(100dvh - 69px);
+  }
+  .public .access .create-account {
+    font-size: 13px;
+  }
+  .opening .join button {
+    font-size: 14px;
+  }
+  .opening .entries .btn {
+    padding-inline: 12px;
+  }
+  footer.wrap {
+    gap: 10px;
+  }
+  footer button {
+    min-height: 36px;
+  }
+}
+@container (max-width:380px) {
+  .public .brand {
+    font-size: 21px;
+    gap: 4px;
+  }
+  .public .brand svg {
+    width: 24px;
+  }
+  .public .access .create-account {
+    font-size: 12px;
+    padding: 9px;
+  }
+  .opening .entries .btn {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+  .opening .entries .btn svg {
+    display: none;
+  }
+}

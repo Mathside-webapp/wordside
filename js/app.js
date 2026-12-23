@@ -1,5 +1,5 @@
-import { accessForm, start, finish, friendly } from "./access.js";
-import { home, brand, icon, art } from "./home.js";
+import { accessForm, start, finish, friendly } from "./access.js?v=landing-2";
+import { home, brand, icon, art } from "./home.js?v=landing-2";
 import { api, demo, me, data, load, save, provision } from "./data.js";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
@@ -111,15 +111,16 @@ function show(title, html) {
   }
 }
 function theme() {
+  const night = Boolean(section) && dark;
   page.className =
-    (section && me?.role === "student" ? "C" : "A") + (dark ? " dark" : "");
-  document.body.classList.toggle("night", dark);
+    (section && me?.role === "student" ? "C" : "A") + (night ? " dark" : "");
+  document.body.classList.toggle("night", night);
 }
 function landing() {
   section = "";
   theme();
   page.innerHTML = home();
-  if (dark) page.querySelector("[data-action=theme]").innerHTML = icon("sun");
+
   if ("IntersectionObserver" in window) {
     const observer = new IntersectionObserver(
       (entries) =>
@@ -619,7 +620,8 @@ document.onclick = async (e) => {
       show(
         "Wordside",
         '<nav class="jump"><a href="#features">Features</a><a href="#teachers">For teachers</a><a href="#students">For students</a></nav>' +
-          btn("Sign in", "entry", "teacher", "btn primary"),
+          btn("Create account", "signup", "", "btn primary", "user-plus") +
+          btn("Sign in", "entry", "teacher"),
       );
     if (action === "reveal") {
       const input = b.previousElementSibling;
@@ -638,7 +640,6 @@ document.onclick = async (e) => {
     if (action === "password") password();
     if (action === "close") modal.close();
     if (action === "theme") {
-      if (!section) b.innerHTML = icon(dark ? "moon" : "sun");
       dark = !dark;
       localStorage.theme = dark ? "dark" : "light";
       theme();

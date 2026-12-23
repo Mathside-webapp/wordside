@@ -5,7 +5,8 @@ const b = await chromium.launch({
   args: ["--no-sandbox"],
 });
 try {
-  const p = await b.newPage({ reducedMotion: "reduce" });
+  const p = await b.newPage({ reducedMotion: "reduce", colorScheme: "dark" });
+  await p.addInitScript(() => localStorage.setItem("theme", "dark"));
   p.setDefaultTimeout(12000);
   const errors = [];
   p.on("pageerror", (e) => errors.push(e.message));
@@ -48,11 +49,24 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
+    assert.equal(await p.locator("#page.dark,body.night").count(), 0);
+    if (width > 1100)
+      assert((await p.locator(".wash").boundingBox()).height >= 720);
+    for (const trigger of [
+      ".public .create-account",
+      ".entries .create-account",
+      "footer [data-action=signup]",
+    ]) {
+      await p.click(trigger);
+      await p.locator("#signup").waitFor();
+      await p.keyboard.press("Escape");
+    }
+    await p.evaluate(() => scrollTo(0, 0));
     await shot("front" + width);
     await p.click(".explore");
     await p.waitForTimeout(200);
     await shot("feature" + width);
-    await p.click(".entries .primary");
+    await p.click(".entries [data-screen='1']");
     await shot("login" + width);
     const login = p.locator("#login");
     assert((await login.locator("[type=submit]").boundingBox()).width > 210);
