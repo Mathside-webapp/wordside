@@ -1,0 +1,41 @@
+{
+  "name": "wordside",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "node tests/database.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "test:flow": "node tests/flow.mjs",
+    "test:edge": "deno test --node-modules-dir=manual --allow-env tests/edge.ts"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mathside-webapp/wordside.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "UNLICENSED",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/Mathside-webapp/wordside/issues"
+  },
+  "homepage": "https://github.com/Mathside-webapp/wordside#readme",
+  "dependencies": {
+    "@fontsource-variable/caveat": "^5.3.1",
+    "@fontsource-variable/literata": "^5.3.1",
+    "@fontsource-variable/playfair-display": "^5.3.1",
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
+    "@supabase/supabase-js": "^2.121.0",
+    "lucide-static": "^1.96.0"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.6.4",
+    "@types/node": "^24.19.5",
+    "deno": "^2.9.10",
+    "playwright-core": "^1.66.1",
+    "prettier": "^3.10.3",
+    "vite": "^8.4.5"
+  },
+  "private": true
+}

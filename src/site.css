@@ -1,0 +1,272 @@
+.art {
+  background-image: url(/books.webp);
+}
+.spot {
+  background-image: url(/features.webp);
+}
+body {
+  background: #fffaf2;
+}
+#page {
+  min-height: 100dvh;
+  box-shadow: none;
+}
+#page .dash {
+  min-height: 100dvh;
+}
+.access button:first-child {
+  padding: 8px;
+  border: 0;
+}
+.access button:first-child svg {
+  margin: 0;
+}
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #9969cd;
+  outline-offset: 3px;
+}
+body.night {
+  background: #211a2e;
+  color: #fff9ef;
+  color-scheme: dark;
+}
+.night dialog {
+  background: #2e243e;
+}
+dialog {
+  --ink: #34294b;
+  --panel: #fffefa;
+  --purple: #7955b5;
+  --r: 14px;
+  --rule: #e4d8f2;
+  background: #fffaf2;
+  overflow-wrap: anywhere;
+}
+dialog h2 {
+  font-size: 28px;
+  margin: 0 30px 22px 0;
+}
+.close {
+  position: absolute;
+  top: 18px;
+  right: 16px;
+}
+form:not(.workspace),
+label {
+  display: grid;
+  gap: 10px;
+}
+label {
+  margin: 0 0 17px;
+  font-weight: 600;
+}
+input,
+textarea,
+select {
+  font: inherit;
+  font-weight: 400;
+  color: inherit;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #a694b9;
+  background: transparent;
+  padding: 12px;
+  border-radius: 9px;
+}
+option {
+  background: var(--panel);
+  color: var(--ink);
+}
+input[type="checkbox"] {
+  width: auto;
+  justify-self: start;
+}
+textarea {
+  min-height: 130px;
+  line-height: 1.75;
+  resize: vertical;
+}
+#answer textarea {
+  min-height: 330px;
+  font: 16px/1.9 literata;
+}
+#count {
+  margin-bottom: 10px;
+}
+.empty {
+  color: var(--muted);
+  padding: 22px 0;
+}
+[hidden] {
+  display: none !important;
+}
+.prose {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#page .workhead {
+  gap: 20px;
+}
+#page .task {
+  overflow-wrap: anywhere;
+}
+#page .task strong {
+  flex: none;
+}
+.task span:nth-child(2) {
+  min-width: 0;
+}
+#status:not(:empty) {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #34294b;
+  color: #fff;
+  padding: 13px 20px;
+  border-radius: 10px;
+  z-index: 8;
+}
+[role="alert"] {
+  color: #af3838;
+  margin-top: 12px;
+}
+.night [role="alert"] {
+  color: #ffbcad;
+}
+.navitem {
+  font-weight: 600;
+}
+.navitem.active {
+  background: var(--soft);
+  color: var(--purple);
+}
+aside .navitem,
+.drawer button {
+  width: 100%;
+}
+aside {
+  max-height: 100dvh;
+  overflow: auto;
+}
+.navitem:hover,
+.plain:hover {
+  color: var(--purple);
+}
+.plain {
+  font-weight: 600;
+  font-size: 13px;
+}
+.mast > .plain {
+  display: none;
+}
+.mast .user,
+.row {
+  flex-wrap: wrap;
+}
+.user {
+  gap: 12px;
+}
+.greet h1 {
+  overflow-wrap: anywhere;
+}
+.greet > div:first-child {
+  max-width: 72%;
+}
+.content section {
+  overflow-wrap: anywhere;
+}
+.workspace > * {
+  min-width: 0;
+}
+@container (max-width:1250px) {
+  .student .mast {
+    flex-wrap: wrap;
+  }
+  .student nav {
+    order: 3;
+    width: 100%;
+    justify-content: space-around;
+  }
+}
+@container (max-width:1050px) {
+  .mast > .plain {
+    display: inline-flex;
+    gap: 5px;
+  }
+}
+@container (max-width:750px) {
+  .access button:first-child {
+    display: block;
+  }
+  .mast .user {
+    gap: 9px;
+  }
+  .user .plain {
+    font-size: 11px;
+  }
+  .mast .user small {
+    display: none;
+  }
+  .student nav {
+    max-width: 100%;
+    overflow-x: auto;
+    justify-content: flex-start;
+  }
+  .student .navitem {
+    min-width: 65px;
+  }
+  .student .navitem:nth-child(5) {
+    display: flex;
+  }
+  .teacher .mast .brand {
+    font-size: 0;
+    gap: 0;
+  }
+  .student .mast .brand {
+    font-size: 20px;
+  }
+  .student .mast .brand svg {
+    display: none;
+  }
+  .workspace > div {
+    margin-bottom: 18px;
+  }
+  .task strong {
+    max-width: 92px;
+  }
+  .student .content {
+    padding-bottom: 110px;
+  }
+  .content section {
+    padding: 14px;
+  }
+  dialog {
+    padding: 23px;
+  }
+}
+
+#page .navitem:not(.active) {
+  color: inherit;
+  background: none;
+}
+.navitem {
+  min-height: 44px;
+}
+.night dialog {
+  --panel: #2e243e;
+  --ink: #fff9ef;
+  --purple: #cfb4ff;
+}
+.night dialog .primary {
+  color: #211a2e;
+}
+.night dialog input {
+  color: inherit;
+}
+#page .navitem:hover {
+  background: var(--mist);
+}
