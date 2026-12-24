@@ -783,3 +783,17 @@ footer button:not(.brand):hover {
     radial-gradient(ellipse at 0 100%, #e6d8f9, transparent 43%),
     radial-gradient(ellipse at 100% 0, #fff6ea, transparent 45%);
 }
+
+/* Illustrated Wordside brand, shared across the public and classroom routes. */
+.brand { flex-shrink:0; max-width:100%; }
+.brand-art { display:block; width:134px; height:auto; object-fit:contain; }
+.public .brand-art { width:clamp(116px,12vw,156px); max-height:70px; }
+.mast .brand-art { width:105px; max-height:54px; }
+aside .brand-art { width:145px; max-width:100%; }
+footer .brand-art { width:124px; }
+.C aside .brand-art { width:65px; }
+.wordmark .brand-art { width:148px; height:auto; }
+.dark .brand-art, .lower footer .brand-art { background:#fffaf2; border-radius:10px; padding:3px; }
+@container (max-width:750px) { .public .brand-art { width:112px; max-height:58px; } .mast .brand-art { width:88px; } }
+@container (max-width:380px) { .public .brand-art { width:99px; } }
+@media(prefers-reduced-motion:no-preference){.public .brand-art,.wordmark .brand-art{animation:wordside-ink-reveal .65s cubic-bezier(.18,.8,.26,1) both;}@keyframes wordside-ink-reveal{from{opacity:0;transform:translateY(5px) scale(.94)}to{opacity:1;transform:none}}}

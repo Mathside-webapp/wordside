@@ -1,5 +1,5 @@
-import { accessForm, start, finish, friendly } from "./access.js?v=ink-2";
-import { home, brand, icon, art } from "./home.js?v=ink-2";
+import { accessForm, start, finish, friendly } from "./access.js?v=art-3";
+import { home, brand, icon, art } from "./home.js?v=art-3";
 import { api, demo, me, data, load, save, provision } from "./data.js";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
@@ -103,9 +103,7 @@ function show(title, html) {
       .querySelector("h2")
       .insertAdjacentHTML(
         "beforebegin",
-        '<div class="wordmark"><img width="30" height="32" alt="" src="' +
-          document.querySelector("link[rel=icon]").href +
-          '">Wordside</div>',
+        '<div class="wordmark"><img class="brand-art" width="160" height="80" alt="Wordside" src="./assets/wordside-logo.webp"></div>',
       );
     modal.querySelector("input")?.focus({ preventScroll: true });
   }
