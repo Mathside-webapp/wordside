@@ -1,5 +1,6 @@
-import { accessForm, start, finish, friendly, loadingMessage, updateConfirmation, registrationStep } from "./access.js?v=enchanted-5";
-import { home, brand, icon, art } from "./home.js?v=enchanted-5";
+import { playCurtain } from "./curtain.js?v=curtain-6";
+import { accessForm, start, finish, friendly, loadingMessage, updateConfirmation, registrationStep } from "./access.js?v=curtain-6";
+import { home, brand, icon, art } from "./home.js?v=curtain-6";
 import { api, demo, me, data, load, save, provision } from "./data.js";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
@@ -139,14 +140,15 @@ function landing() {
 }
 let accessMode="", accessSwitching=false;
 const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
-function drawAccess(mode) {
+function drawAccess(mode, retainedCurtain=null) {
   accessMode=mode;
   const signup=mode==="signup", title=signup?"Create account":"Sign in";
   const form=demo
     ? '<p class="caption">Local demo · Fictional classroom</p>'+btn("Explore as teacher","demo","teacher","btn primary")+btn("Explore as student","demo","student")
     : accessForm(mode);
   modal.classList.add("access-box","enchanted-access");
-  modal.innerHTML=`<div class="access-shell" data-mode="${mode}"><button type="button" class="close" data-action="close" aria-label="Close">${icon("x")}</button><section class="access-main"><div class="wordmark"><img width="32" height="32" src="./assets/wordside.svg?v=bookmark-5" alt="">Wordside</div><h2 id="modal-title">${title}</h2><div class="access-tabs" role="group" aria-label="Account access"><button type="button" data-action="entry" aria-pressed="${!signup}">Sign in</button><button type="button" data-action="signup" aria-pressed="${signup}">Create account</button></div>${form}<div role="alert"></div></section><aside class="access-illustration" aria-hidden="true"><img src="./assets/${signup?"auth-signup.webp":"auth-signin.webp"}" alt=""><i>✦</i><i>✧</i><i>✦</i><div class="access-art-caption"><h3>${signup?"Begin a new chapter.":"Return to your story."}</h3></div></aside><div class="enchanted-wipe" aria-hidden="true"></div></div>`;
+  modal.innerHTML=`<div class="access-shell" data-mode="${mode}"><button type="button" class="close" data-action="close" aria-label="Close">${icon("x")}</button><section class="access-main"><div class="wordmark"><img width="32" height="32" src="./assets/wordside.svg?v=bookmark-5" alt="">Wordside</div><h2 id="modal-title">${title}</h2><div class="access-tabs" role="group" aria-label="Account access"><button type="button" data-action="entry" aria-pressed="${!signup}">Sign in</button><button type="button" data-action="signup" aria-pressed="${signup}">Create account</button></div>${form}<div role="alert"></div></section><aside class="access-illustration" aria-hidden="true"><img src="./assets/${signup?"auth-signup.webp":"auth-signin.webp"}" alt=""><i>✦</i><i>✧</i><i>✦</i><div class="access-art-caption"><h3>${signup?"Begin a new chapter.":"Return to your story."}</h3></div></aside><canvas class="enchanted-wipe" aria-hidden="true"></canvas></div>`;
+  if(retainedCurtain)modal.querySelector(".enchanted-wipe").replaceWith(retainedCurtain);
   modal.scrollTop=0;
   if(!modal.open) modal.showModal();
 }
@@ -157,25 +159,31 @@ async function login(role) {
   if(accessSwitching)return;
   if(!modal.open||!modal.classList.contains("enchanted-access")){drawAccess(next);focusAccess();return}
   if(next===accessMode)return;
-  if(reducedMotion.matches||!Element.prototype.animate){drawAccess(next);focusAccess();return}
+  if(reducedMotion.matches||!window.requestAnimationFrame){drawAccess(next);focusAccess();return}
   accessSwitching=true;
-  const direction=next==="signup"?1:-1, options={duration:500,fill:"both",easing:"cubic-bezier(.55,.08,.32,1)"};
+  const direction=next==="signup"?1:-1;
+  const active=()=>modal.open&&modal.classList.contains("enchanted-access");
+  const lock=()=>{
+    modal.querySelector(".access-main").inert=true;
+    modal.querySelector(".close").disabled=true;
+  };
   try {
-    let shell=modal.querySelector(".access-shell"), cover=shell.querySelector(".enchanted-wipe");
-    shell.querySelector(".access-main").inert=true; shell.querySelector(".close").disabled=true;
-    cover.classList.add("running");
-    const first=cover.animate([{transform:"translateX("+direction*120+"%) rotate(-6deg)"},{transform:"translateX(0%) rotate(0)"}],options);
-    await first.finished;
-    if(!modal.open)return;
-    drawAccess(next);
-    shell=modal.querySelector(".access-shell");cover=shell.querySelector(".enchanted-wipe");
-    shell.querySelector(".access-main").inert=true;shell.querySelector(".close").disabled=true;
-    cover.classList.add("running");
-    const second=cover.animate([{transform:"translateX(0%) rotate(0)"},{transform:"translateX("+(-direction*120)+"%) rotate(6deg)"}],options);
-    await second.finished;
-    second.cancel();cover.classList.remove("running");
-  } catch { if(modal.open)drawAccess(next); }
-  finally {accessSwitching=false; if(modal.open&&modal.classList.contains("enchanted-access")){modal.querySelector(".access-main").inert=false;modal.querySelector(".close").disabled=false;focusAccess();}}
+    const canvas=modal.querySelector(".enchanted-wipe");
+    lock();
+    const switched=await playCurtain({canvas,direction,active,midpoint:()=>{
+      drawAccess(next,canvas);
+      lock();
+    }});
+    if(!switched&&active())drawAccess(next);
+  } catch { if(active())drawAccess(next); }
+  finally {
+    accessSwitching=false;
+    if(active()){
+      modal.querySelector(".access-main").inert=false;
+      modal.querySelector(".close").disabled=false;
+      focusAccess();
+    }
+  }
 }
 modal.addEventListener("cancel",e=>{if(accessSwitching)e.preventDefault()});
 const classroomLoading=role=>loadingMessage(role==="student"?"studentHome":role==="admin"?"adminHome":"teacherHome");
@@ -915,3 +923,4 @@ if (api) {
     }
   }).catch(fail).finally(finish);
 } else finish();
+

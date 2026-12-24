@@ -859,3 +859,9 @@ footer button:not(.brand):hover {
 .enchanted-access .access-shell{overflow:clip}
 .enchanted-access .enchanted-wipe:not(.running){display:none}
 .enchanted-access .enchanted-wipe.running{display:block}
+
+
+/* Star-gripped velvet meshes are rendered into a clipped, non-scrolling canvas. */
+.enchanted-access canvas.enchanted-wipe{inset:0;width:100%;height:100%;background:none;border-radius:inherit;box-shadow:none;transform:none;visibility:hidden;pointer-events:none;}
+.enchanted-access canvas.enchanted-wipe:before,.enchanted-access canvas.enchanted-wipe:after{content:none!important;display:none!important}
+.enchanted-access canvas.enchanted-wipe.running{display:block;visibility:visible;}
