@@ -30,7 +30,7 @@ For Pages, use `https://mathside-webapp.github.io/wordside/` including the trail
 
 ## Try the local demo
 
-Use Node 24. From this directory run `npm ci` and `npm run dev`. With both js/config.js fields and Vite settings blank in your local copy, open the Vite address and select Teacher sign in or Student sign in. Switch roles by signing out. Demo records stay in this browser. Use the same origin for both roles. Clear local site data to reset. Demo mode has no authentication and must never hold real information.
+Use Node 24. From this directory run `npm ci` and `npm run dev`. With both js/config.js fields and Vite settings blank in your local copy, open the Vite address and select **Sign in**, then choose **Explore as teacher** or **Explore as student**. Switch roles by signing out. Demo records stay in this browser. Use the same origin for both roles. Clear local site data to reset. Demo mode has no authentication and must never hold real information.
 
 ## Connect a new, empty Wordside Supabase project
 
@@ -54,7 +54,7 @@ supabase functions deploy create-student --project-ref YOUR_WORDSIDE_REF
 The CLI reads supabase/config.toml. Both endpoints validate the bearer token via Auth getUser before any privileged query and check the server-held role. Gateway JWT checking is disabled to allow modern signing keys. Keep the shared handler intact. Hosted functions use Supabase's built-in URL and server-only key. Do not put service credentials, database passwords or management tokens into Vite, GitHub, browser storage or chat.
 
 6. Enter the Wordside project settings as described in [Where to connect Supabase](#where-to-connect-supabase). Restart Vite. A production build without settings disables login.
-7. Sign in via Staff (Teacher sign in) with the technical administrator. Approve a test teacher and open the invitation in an independent browser session. Set the teacher password. Create a class and a fictional student. Deliver the generated login privately and change the password in Account. Student IDs map to synthetic email addresses with no inbox. To recover a student password, a trusted operator must verify identity and reset via Auth administration. Never share demo passwords with real students.
+7. Choose **Sign in** and use the technical administrator’s email. Approve a test teacher and open the invitation in an independent browser session. Set the teacher password. Create a class and a fictional student. Deliver the generated login privately and change the password in Account. Student IDs map to synthetic email addresses with no inbox. To recover a student password, a trusted operator must verify identity and reset via Auth administration. Never share demo passwords with real students.
 8. Publish a written task, submit from the student account, grade as teacher, request a revision and verify the next submission. Repeat with unrelated users to confirm isolation. Verify that logged-out callers cannot access records, unauthenticated function requests return 401, and students cannot provision accounts. Test recovery links, email delivery, archival, rate limits and failed provisioning in the dedicated project. A failed invitation can leave an unlinked Auth account. Inspect it before retrying. Unlinked identities have no classroom access.
 
 ## Local checks

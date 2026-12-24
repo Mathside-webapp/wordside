@@ -36,15 +36,6 @@ footer.wrap {
 .opening .hero h1 {
   font-size: min(5.7cqw, 98px);
 }
-.opening .join {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 14px;
-  color: var(--muted);
-  margin-top: 17px;
-}
-.join button,
 .explore,
 .textlink,
 .plain,
@@ -54,17 +45,14 @@ footer.wrap {
   align-items: center;
   justify-content: center;
 }
-.join button,
 .explore,
 .textlink {
   color: var(--purple);
   font-weight: 700;
 }
-.join button,
 .textlink {
   min-height: 36px;
 }
-.join button:hover,
 .textlink:hover,
 .jump a:hover {
   text-decoration: underline;
@@ -139,10 +127,10 @@ footer.wrap {
   display: block;
   width: min(64%, 168px);
   aspect-ratio: 1;
-  background-image: url("../assets/features.webp");
+  background-image: url("../assets/studios.webp");
   background-size: 200% 200%;
   background-repeat: no-repeat;
-  mix-blend-mode: multiply;
+
   transition: transform 0.45s cubic-bezier(0.2, 0.85, 0.3, 1.35);
 }
 .features button:is(:hover, :focus-visible) .drawing {
@@ -479,10 +467,6 @@ dialog .plain {
     min-width: 0;
     margin-top: 14px;
   }
-  .opening .join {
-    justify-content: center;
-    margin-top: 10px;
-  }
   .public .access .mobile-menu {
     display: grid;
     place-items: center;
@@ -536,8 +520,7 @@ dialog .plain {
     font-size: 18px;
     max-width: 46ch;
   }
-  .opening .entries,
-  .opening .join {
+  .opening .entries {
     justify-content: center;
   }
   .opening .picture {
@@ -593,16 +576,6 @@ dialog button.btn:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
 }
-.opening .join button {
-  font-size: 16px;
-  gap: 9px;
-}
-.opening .join button:hover svg:last-child {
-  transform: translateX(3px);
-}
-.opening .join button svg {
-  transition: transform 0.22s;
-}
 footer.wrap {
   color: var(--ink);
   background: var(--paper);
@@ -651,9 +624,6 @@ footer button:not(.brand):hover {
   }
   .public .access .create-account {
     font-size: 13px;
-  }
-  .opening .join button {
-    font-size: 14px;
   }
   .opening .entries .btn {
     padding-inline: 12px;
@@ -728,13 +698,12 @@ footer button:not(.brand):hover {
 .midnight .btn:hover {
   box-shadow: 0 7px 28px #150e29a1;
 }
-.midnight .join button,
 .midnight .explore {
   color: #ddc9ff;
 }
 .midnight .art {
   mix-blend-mode: normal;
-  filter: url(#paperCut) drop-shadow(0 14px 12px #12082250);
+  filter: drop-shadow(0 14px 12px #12082250);
 }
 .midnight :is(.picture, .still) {
   position: relative;
@@ -813,7 +782,4 @@ footer button:not(.brand):hover {
   background-image:
     radial-gradient(ellipse at 0 100%, #e6d8f9, transparent 43%),
     radial-gradient(ellipse at 100% 0, #fff6ea, transparent 45%);
-}
-.features .drawing {
-  filter: saturate(1.14) contrast(1.08);
 }

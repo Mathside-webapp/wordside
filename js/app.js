@@ -1,5 +1,5 @@
-import { accessForm, start, finish, friendly } from "./access.js?v=midnight-1";
-import { home, brand, icon, art } from "./home.js?v=midnight-1";
+import { accessForm, start, finish, friendly } from "./access.js?v=ink-2";
+import { home, brand, icon, art } from "./home.js?v=ink-2";
 import { api, demo, me, data, load, save, provision } from "./data.js";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
@@ -144,22 +144,12 @@ function login(role) {
       "Classroom unavailable",
       "Please contact your school administrator for access.",
     );
-  const title =
-    role === "signup"
-      ? "Create teacher account"
-      : role === "student"
-        ? "Student sign in"
-        : "Teacher sign in";
   show(
-    title,
+    role === "signup" ? "Create teacher account" : "Sign in",
     demo
       ? "<p>Local demo · Fictional classroom</p>" +
-          btn(
-            "Explore as " + (role === "student" ? "student" : "teacher"),
-            "demo",
-            role === "student" ? "student" : "teacher",
-            "btn primary",
-          )
+          btn("Explore as teacher", "demo", "teacher", "btn primary") +
+          btn("Explore as student", "demo", "student")
       : accessForm(role),
   );
 }
@@ -603,17 +593,10 @@ document.onclick = async (e) => {
         ][screen - 3];
         return show(
           info[0],
-          "<p>" +
-            info[1] +
-            "</p>" +
-            btn(
-              +screen < 5 ? "Teacher sign in" : "Student sign in",
-              "entry",
-              +screen < 5 ? "teacher" : "student",
-            ),
+          "<p>" + info[1] + "</p>" + btn("Sign in", "entry"),
         );
       }
-      return login(+screen === 2 ? "student" : "teacher");
+      return login();
     }
     if (action === "signup") login("signup");
     if (action === "links")
@@ -621,7 +604,7 @@ document.onclick = async (e) => {
         "Wordside",
         '<nav class="jump"><a href="#features">Features</a><a href="#teachers">For teachers</a><a href="#students">For students</a></nav>' +
           btn("Create account", "signup", "", "btn primary", "user-plus") +
-          btn("Sign in", "entry", "teacher"),
+          btn("Sign in", "entry"),
       );
     if (action === "reveal") {
       const input = b.previousElementSibling;
@@ -630,7 +613,7 @@ document.onclick = async (e) => {
       b.setAttribute("aria-label", visible ? "Hide password" : "Show password");
       b.innerHTML = icon(visible ? "eye-off" : "eye");
     }
-    if (action === "entry") login(v);
+    if (action === "entry") login();
     if (action === "demo") {
       await load(v);
       modal.close();
@@ -788,7 +771,7 @@ document.onsubmit = async (e) => {
             ? "Your registration is complete."
             : "Follow the verification link if you receive one. If you already have an account, sign in instead.") +
           " Your school administrator must approve classroom access.</p>" +
-          btn("Back to sign in", "entry", "teacher", "btn primary"),
+          btn("Back to sign in", "entry", "", "btn primary"),
       );
       return;
     }

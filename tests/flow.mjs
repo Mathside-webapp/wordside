@@ -21,7 +21,10 @@ try {
   const click = (label) =>
     tab.getByRole("button", { name: label, exact: true }).first().click();
   const enter = async (role) => {
-    await click(role + " sign in");
+    await tab
+      .locator(".entries")
+      .getByRole("button", { name: "Sign in", exact: true })
+      .click();
     await click("Explore as " + role.toLowerCase());
   };
   const fill = (n, v) => tab.locator("[name=" + n + "]").fill(v);

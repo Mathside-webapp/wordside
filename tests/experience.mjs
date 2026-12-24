@@ -77,10 +77,18 @@ try {
     await shot("login" + width);
     const login = p.locator("#login");
     assert((await login.locator("[type=submit]").boundingBox()).width > 210);
-    await login.locator("[name=username]").fill("pilot@example.org");
+    const identifier = width >= 800 ? "pilot@example.org" : "sample.student";
+    await login.locator("[name=username]").fill(identifier);
+    const request = p.waitForRequest(
+      (r) => r.url().includes("/auth/v1/token") && r.method() === "POST",
+    );
     await login.locator("[name=password]").fill("local-mock-1234");
     await login.locator("[data-action=reveal]").click();
     await login.locator("[type=submit]").click();
+    assert.equal(
+      (await request).postDataJSON().email,
+      width >= 800 ? identifier : identifier + "@student.wordside.invalid",
+    );
     await p.waitForSelector("#busy[open]");
     await p.getByText("Check your sign-in details", { exact: false }).waitFor();
     await p.click("#modal [data-action=signup]");

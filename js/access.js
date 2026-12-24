@@ -1,4 +1,4 @@
-import { icon } from "./home.js?v=midnight-1";
+import { icon } from "./home.js?v=ink-2";
 const busy = document.querySelector("#busy");
 busy.oncancel = (e) => e.preventDefault();
 const messages = {
@@ -29,20 +29,19 @@ export function finish() {
   if (!pending) busy.close();
 }
 export function accessForm(mode) {
-  const signup = mode === "signup",
-    student = mode === "student";
+  const signup = mode === "signup";
   const link = (text, action, value = "") =>
     `<button class="textlink" type="button" data-action="${action}" data-value="${value}">${text}</button>`;
-  return `<p class="caption">${signup ? "Use your school email. Your administrator approves teacher access." : student ? "Use the username and password your teacher gave you." : "Use your teacher or administrator email."}</p>
+  return `<p class="caption">${signup ? "Use your school email. Your administrator approves teacher access." : "Teachers use their email. Students use the username provided by their teacher."}</p>
  <form id="${signup ? "signup" : "login"}">
  ${signup ? '<label>Full name<input name="name" required maxlength="100" autocomplete="name" placeholder="Your full name"></label>' : ""}
- <label>${student ? "Student username" : "Email address"}<input required name="username" type="${student ? "text" : "email"}" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${student ? "Your username" : "you@school.edu"}"></label>
+ <label>${signup ? "Email address" : "Email or student username"}<input required name="username" type="${signup ? "email" : "text"}" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${signup ? "you@school.edu" : "Email or username"}"></label>
  <label>Password<span class="password-wrap"><input name="password" type="password" required autocomplete="${signup ? "new" : "current"}-password" ${signup ? 'minlength="12" placeholder="At least 12 characters"' : 'placeholder="Enter your password"'}><button type="button" data-action="reveal" aria-label="Show password">${icon("eye")}</button></span></label>
  ${signup ? '<label>Confirm password<input type="password" name="confirm" autocomplete="new-password" required placeholder="Repeat your password"></label>' : ""}
- ${!signup && !student ? link("Forgot password?", "forgot") : ""}
+ ${!signup ? link("Forgot password?", "forgot") : ""}
  <button type="submit" class="btn primary">${icon(signup ? "user-plus" : "log-in")}${signup ? "Create account" : "Sign in"}</button>
  </form>
- <div class="switch">${signup ? "Already registered? " + link("Sign in", "entry", "teacher") : student ? link("Teacher sign in", "entry", "teacher") : "New teacher? " + link("Create account", "signup") + "<br>" + link("Student sign in", "entry", "student")}</div>`;
+ <div class="switch">${signup ? "Already registered? " + link("Sign in", "entry") : "New teacher? " + link("Create account", "signup")}</div>`;
 }
 export function friendly(error) {
   const message = String(error?.message || "");

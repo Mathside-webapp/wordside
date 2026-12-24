@@ -34,16 +34,20 @@ try {
     return image.naturalWidth;
   });
   assert(icon > 0);
-  for (const role of ["Teacher", "Student"]) {
+  for (const area of [".entries", "#teachers", "#students"]) {
     await page
-      .locator("#home")
-      .getByRole("button", { name: role + " sign in", exact: true })
+      .locator(area)
+      .getByRole("button", { name: "Sign in", exact: true })
       .click();
     await page.locator('#login input[name="username"]').waitFor();
+    assert.equal(
+      await page.locator('#login input[name="username"]').getAttribute("type"),
+      "text",
+    );
     await page.keyboard.press("Escape");
   }
   assert.deepEqual(errors, []);
-  console.log("Homepage, icon, assets and both sign-in forms loaded at", base);
+  console.log("Homepage, icon, assets and shared sign-in form loaded at", base);
 } finally {
   await browser.close();
 }
