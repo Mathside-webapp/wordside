@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build",
     "test:flow": "node tests/flow.mjs",
-    "test:edge": "deno test --node-modules-dir=manual --allow-env tests/edge.ts"
+    "test:edge": "deno test --node-modules-dir=manual --allow-env tests/edge.ts",
+    "test:management-edge": "node --experimental-strip-types --test tests/management-edge.test.mjs",
+    "test:management-database": "node tests/management-database.mjs"
   },
   "repository": {
     "type": "git",

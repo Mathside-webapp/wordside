@@ -11,3 +11,33 @@ enable_confirmations = true
 verify_jwt = false
 [functions.create-teacher]
 verify_jwt = false
+
+[functions.delete-class]
+verify_jwt = false
+
+[functions.delete-student]
+verify_jwt = false
+
+[functions.remove-student]
+verify_jwt = false
+
+[functions.delete-assignment]
+verify_jwt = false
+
+[functions.delete-activity]
+verify_jwt = false
+
+[functions.delete-performance-task]
+verify_jwt = false
+
+[functions.reset-student-password]
+verify_jwt = false
+
+[functions.retry-student-deletions]
+verify_jwt = false
+
+[functions.create-students]
+verify_jwt = false
+
+[functions.reset-student-passwords]
+verify_jwt = false

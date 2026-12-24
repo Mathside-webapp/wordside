@@ -57,6 +57,114 @@ The CLI reads supabase/config.toml. Both endpoints validate the bearer token via
 7. Choose **Create account**, register with a trusted test inbox, follow the email confirmation link and sign in as the new teacher. Create a class and a fictional student. Deliver the generated login privately and change the password in Account. Student IDs map to synthetic email addresses with no inbox. To recover a student password, a trusted operator must verify identity and reset via Auth administration. Never share demo passwords with real students.
 8. Publish a written task, submit from the student account, grade as teacher, request a revision and verify the next submission. Repeat with unrelated users to confirm isolation. Verify that logged-out callers cannot access records, unauthenticated function requests return 401, and students cannot provision accounts. Test recovery links, email delivery, archival, rate limits and failed provisioning in the dedicated project. A failed invitation can leave an unlinked Auth account. Inspect it before retrying. Unlinked identities have no classroom access.
 
+
+## Classroom management functions — install after existing Wordside setup
+
+The source for the expanded backend is prepared in GitHub. This is a separate
+installation stage; committing these files does not apply the hosted SQL or deploy
+the functions, and it does not add new buttons to the pilot UI.
+
+**Existing hosted Wordside:** do not rerun the initial SQL or the optional admin
+bootstrap. Check that the verified teacher registration migration is installed.
+Back up the dedicated Wordside database, then run
+[03-classroom-management.sql](supabase/sql/03-classroom-management.sql) once in its
+SQL Editor, before deploying the management functions. It installs transactional
+service-only RPCs, foreign-key cascades limited to dependent classroom records,
+and a private durable Auth-deletion retry queue. It deletes no existing rows on
+installation. Run during a quiet period because rebuilding foreign keys requires
+table locks. It does not change authentication providers, existing roles or
+existing RLS policies. Do not run the script in Mathside.
+
+For a new Wordside project, install `01-wordside.sql`, then the verified teacher
+registration migration, then `03-classroom-management.sql`. The
+`02-bootstrap-admin.sql` file remains optional. The management script is
+intentionally a numbered SQL Editor script, not an additional CLI migration;
+do not use both installation methods for the same schema.
+
+After applying the SQL, deploy the new functions from the repository root with
+the Supabase CLI linked to **Wordside only**. Confirm the project reference before
+running these commands. The existing `create-student` and optional legacy
+`create-teacher` remain available; if creating a new project, deploy those too.
+
+```sh
+supabase login
+supabase link --project-ref uwcohsuqlrekzdqeydcw
+supabase functions deploy create-student --project-ref uwcohsuqlrekzdqeydcw
+supabase functions deploy create-teacher --project-ref uwcohsuqlrekzdqeydcw
+supabase functions deploy create-students --project-ref uwcohsuqlrekzdqeydcw
+supabase functions deploy delete-class --project-ref uwcohsuqlrekzdqeydcw
+supabase functions deploy delete-student --project-ref uwcohsuqlrekzdqeydcw
+supabase functions deploy remove-student --project-ref uwcohsuqlrekzdqeydcw
+supabase functions deploy delete-assignment --project-ref uwcohsuqlrekzdqeydcw
+supabase functions deploy delete-activity --project-ref uwcohsuqlrekzdqeydcw
+supabase functions deploy delete-performance-task --project-ref uwcohsuqlrekzdqeydcw
+supabase functions deploy reset-student-password --project-ref uwcohsuqlrekzdqeydcw
+supabase functions deploy reset-student-passwords --project-ref uwcohsuqlrekzdqeydcw
+supabase functions deploy retry-student-deletions --project-ref uwcohsuqlrekzdqeydcw
+```
+
+The functions use the hosted server-only service-role key, Supabase Auth
+`getUser` to verify the caller's bearer token, and the database-held teacher
+role and ownership. Gateway JWT verification is disabled in config as for the
+existing functions; **this is not anonymous access**. The code rejects invalid
+sessions, and the management RPCs are not callable by public or authenticated
+browser roles. Do not put service credentials in GitHub or the browser.
+
+### API contract (for wiring the teacher UI later)
+
+Call with `api.functions.invoke(functionName, { body })` from the authenticated
+Wordside browser client, after presenting a clear confirmation for destructive
+changes. IDs below are placeholders for actual UUIDs selected in the teacher UI.
+
+| Function | JSON body | Effect |
+| --- | --- | --- |
+| `create-student` | `{"class_id":"UUID","name":"Name"}` | Existing single account creation; returns username and initial password. |
+| `create-students` | `{"class_id":"UUID","students":[{"name":"Name"}],"confirm":true}` | Up to 20; separate generated credentials; per-item results. |
+| `delete-class` | `{"class_id":"UUID","delete_accounts":false,"confirm":true}` | Permanently deletes the class and its activities/PTs, enrollments, submissions and reviews. Keeps accounts by default in the UI; set true only after explicit choice. When true, permanently deletes only teacher-created students with no remaining enrollments or submissions; preserves students with other class records. |
+| `delete-student` | `{"student_id":"UUID","class_id":"UUID","delete_account":true,"confirm":true}` | Permanently deletes the teacher-created student's account and their Wordside records across that teacher's classes. With false, removes the membership and retains their submitted work and account. A class is required for removal only; standalone account deletion allows omitting it. |
+| `remove-student` | `{"student_id":"UUID","class_id":"UUID","confirm":true}` | Remove enrollment only; keep submitted work, grades, other enrollments and account. |
+| `delete-assignment` | `{"assignment_id":"UUID","confirm":true}` | Deletes either activity or PT and its submissions/reviews. |
+| `delete-activity` | `{"assignment_id":"UUID","confirm":true}` | Same, but only if its kind is Activity. |
+| `delete-performance-task` | `{"assignment_id":"UUID","confirm":true}` | Same, but only if its kind is Performance task. |
+| `reset-student-password` | `{"student_id":"UUID","class_id":"UUID","confirm":true}` | Generate a new temporary password for a teacher-created synthetic student account; class is optional. |
+| `reset-student-passwords` | `{"class_id":"UUID","student_ids":["UUID"],"confirm":true}` | Up to 20 distinct students, one unique temporary password each. |
+| `retry-student-deletions` | `{"confirm":true}` | Retries only the signed-in teacher's already-authorized pending Auth deletions. Up to 10 per call. |
+
+A class/student deletion may return HTTP 202 and `retry_required:true` if its
+profile deletion committed but some Auth deletion is still pending. The affected
+accounts no longer have a Wordside profile or classroom access. Retry using
+`retry-student-deletions` until `pending_auth_count` is zero. No arbitrary
+student IDs can be supplied to the retry endpoint. Do not display full success
+until the queue is cleared. Batch creation and reset return HTTP 207 if partial
+and include per-item results; never retry successful items or expose generated
+credentials in logs. Share temporary credentials privately. Reset replaces the
+password but does not guarantee instant revocation of existing access tokens.
+
+These actions permanently remove database records, not archive them. The
+existing classroom archive remains the non-destructive alternative. The current
+Wordside pilot has no file/attachment storage; future file deletion must use
+authorized object-storage cleanup and retention rules before handling real
+student records.
+
+### Regression checks
+
+Run locally (never with real student data):
+
+```sh
+npm ci
+npm test
+npm run test:management-edge
+npm run test:management-database
+```
+
+The management database test uses an isolated embedded PostgreSQL database and
+fictional users. Test the backend in a dedicated staging project before wiring
+the live UI or processing real student records. Verify unrelated teachers cannot
+delete classes, accounts, or assignments; verify pending Auth deletion recovery,
+student isolation, and returned temporary credentials. Run Supabase security
+advisors after the SQL is applied.
+
+
 ## Local checks
 
 - `npm test` runs the migration in embedded PostgreSQL with simulated Supabase roles and Auth identities. It checks isolation, enrollment, submission versions, grading and privileges.
