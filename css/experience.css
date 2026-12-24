@@ -854,3 +854,8 @@ footer button:not(.brand):hover {
 @media(prefers-reduced-motion:reduce){.book-half,.float-letter,.loader-line:after,.access-illustration i{animation:none!important}.book-half{transform:none!important}.float-letter{opacity:0!important}.loader-line:after{margin:auto}.confirm-reveal,.enchanted-access .btn.primary:after{transition:none!important}}
 .wordside-footer, .wordside-footer footer.wrap{color-scheme:light}
 .enchanted-access .access-main{color-scheme:light}
+
+/* Keep the decorative sweep from becoming a scrollable region when an input gains focus. */
+.enchanted-access .access-shell{overflow:clip}
+.enchanted-access .enchanted-wipe:not(.running){display:none}
+.enchanted-access .enchanted-wipe.running{display:block}

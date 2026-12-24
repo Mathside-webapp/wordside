@@ -1,5 +1,5 @@
-import { accessForm, start, finish, friendly, loadingMessage, updateConfirmation, registrationStep } from "./access.js?v=enchanted-4";
-import { home, brand, icon, art } from "./home.js?v=enchanted-4";
+import { accessForm, start, finish, friendly, loadingMessage, updateConfirmation, registrationStep } from "./access.js?v=enchanted-5";
+import { home, brand, icon, art } from "./home.js?v=enchanted-5";
 import { api, demo, me, data, load, save, provision } from "./data.js";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
@@ -104,7 +104,7 @@ function show(title, html) {
       .querySelector("h2")
       .insertAdjacentHTML(
         "beforebegin",
-        '<div class="wordmark"><img width="30" height="32" alt="" src="./assets/wordside.svg">Wordside</div>',
+        '<div class="wordmark"><img width="30" height="32" alt="" src="./assets/wordside.svg?v=bookmark-5">Wordside</div>',
       );
     modal.querySelector("input")?.focus({ preventScroll: true });
   }
@@ -146,7 +146,7 @@ function drawAccess(mode) {
     ? '<p class="caption">Local demo · Fictional classroom</p>'+btn("Explore as teacher","demo","teacher","btn primary")+btn("Explore as student","demo","student")
     : accessForm(mode);
   modal.classList.add("access-box","enchanted-access");
-  modal.innerHTML=`<div class="access-shell" data-mode="${mode}"><button type="button" class="close" data-action="close" aria-label="Close">${icon("x")}</button><section class="access-main"><div class="wordmark"><img width="32" height="32" src="./assets/wordside.svg" alt="">Wordside</div><h2 id="modal-title">${title}</h2><div class="access-tabs" role="group" aria-label="Account access"><button type="button" data-action="entry" aria-pressed="${!signup}">Sign in</button><button type="button" data-action="signup" aria-pressed="${signup}">Create account</button></div>${form}<div role="alert"></div></section><aside class="access-illustration" aria-hidden="true"><img src="./assets/${signup?"auth-signup.webp":"auth-signin.webp"}" alt=""><i>✦</i><i>✧</i><i>✦</i><div class="access-art-caption"><h3>${signup?"Begin a new chapter.":"Return to your story."}</h3></div></aside><div class="enchanted-wipe" aria-hidden="true"></div></div>`;
+  modal.innerHTML=`<div class="access-shell" data-mode="${mode}"><button type="button" class="close" data-action="close" aria-label="Close">${icon("x")}</button><section class="access-main"><div class="wordmark"><img width="32" height="32" src="./assets/wordside.svg?v=bookmark-5" alt="">Wordside</div><h2 id="modal-title">${title}</h2><div class="access-tabs" role="group" aria-label="Account access"><button type="button" data-action="entry" aria-pressed="${!signup}">Sign in</button><button type="button" data-action="signup" aria-pressed="${signup}">Create account</button></div>${form}<div role="alert"></div></section><aside class="access-illustration" aria-hidden="true"><img src="./assets/${signup?"auth-signup.webp":"auth-signin.webp"}" alt=""><i>✦</i><i>✧</i><i>✦</i><div class="access-art-caption"><h3>${signup?"Begin a new chapter.":"Return to your story."}</h3></div></aside><div class="enchanted-wipe" aria-hidden="true"></div></div>`;
   modal.scrollTop=0;
   if(!modal.open) modal.showModal();
 }
