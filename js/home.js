@@ -1,11 +1,11 @@
-import { illustration } from "./features.js?v=ink-2";
+import { illustration } from "./features.js?v=enchanted-4";
 const icon = (i, size = 19) =>
   `<svg class="ico" width="${size}" height="${size}" aria-hidden="true"><use href="#i-${i}"/></svg>`;
 const art = (i, spot = false) =>
   `<div aria-hidden="true" class="art ${spot ? "spot" : ""}" style="background-position:${(i % 2) * 100}% ${i > 1 ? 100 : 0}%"></div>`;
 const button = (t, i, n, cls = "") =>
   `<${n == null ? "span" : 'button data-screen="' + n + '"'} class="btn ${cls}">${i ? icon(i) : ""}${t}</${n == null ? "span" : "button"}>`;
-const brand = `<button class="brand" data-screen="0" aria-label="Wordside"><img class="brand-art" src="./assets/wordside-logo.webp" alt="Wordside" width="160" height="80" /></button>`;
+const brand = `<button class="brand" data-screen="0"><svg width="37" height="45" viewBox="0 0 40 48" aria-hidden="true"><path fill="#7955b5" d="M2 5Q2 2 5 2H35Q38 2 38 5V46L20 36 2 46Z"/><path fill="#ad91d6" d="M20 36L38 27V46Z"/><path fill="none" stroke="#fff9ef" stroke-width="2.6" d="M6 12H11L15 28 20 15 25 28 30 12H34"/><path fill="#ffe0a3" d="M20 5L21 8 24 9 21 10 20 13 19 10 16 9 19 8Z"/></svg>Wordside</button>`;
 function home() {
   const signup = `<button class="btn primary create-account" data-action="signup">${icon("user-plus", 18)}Create account</button>`;
   const entries = `<div class="entries">${signup}${button("Sign in", "log-in", 1)}</div>`;
@@ -25,7 +25,8 @@ function home() {
  <div><h2>For students</h2><p>Keep your assignments, personal notes, and feedback together in your English journal.</p>
  <ul><li>${icon("calendar-days")}See what’s due next</li><li>${icon("notebook-pen")}Save drafts on your device</li><li>${icon("book-open")}Read feedback and revise your writing</li></ul>
  ${button("Sign in", "log-in", 1, "primary")}</div></section>
- <footer class="wrap">${brand}<button data-action="signup">Create account</button><button data-action="terms">Terms and Conditions</button><button data-action="privacy">Privacy Policy</button><button data-action="contact">Contact</button></footer></div>`;
+ </div><div class="wordside-footer"><footer class="wrap">${brand}<button data-action="signup">Create account</button><button data-action="terms">Terms and Conditions</button><button data-action="privacy">Privacy Policy</button><button data-action="contact">Contact</button></footer></div>`;
 }
 
 export { icon, art, brand, home };
+

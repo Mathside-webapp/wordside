@@ -1,7 +1,11 @@
-import { icon } from "./home.js?v=ink-2";
+import { icon } from "./home.js?v=enchanted-4";
 const busy = document.querySelector("#busy");
 busy.oncancel = (e) => e.preventDefault();
 const messages = {
+  entry: ["Opening Wordside…", "Preparing your next chapter."],
+  teacherHome: ["Opening your teacher classroom…", "Preparing your classes and assessments."],
+  studentHome: ["Opening your student classroom…", "Preparing your reading and writing spaces."],
+  adminHome: ["Opening Wordside administration…", "Preparing your classroom access tools."],
   login: ["Signing you in…", "Opening your Wordside classroom."],
   signup: ["Creating your account…", "Preparing your teacher registration."],
   reset: ["Sending your reset link…", "Checking your email address."],
@@ -17,10 +21,13 @@ const messages = {
   save: ["Saving changes…", "Updating your classroom."],
 };
 let pending = 0;
-export function start(action) {
+export function loadingMessage(action) {
   const [title, caption] = messages[action] || messages.save;
   busy.querySelector("h2").textContent = title;
   busy.querySelector("p").textContent = caption;
+}
+export function start(action) {
+  loadingMessage(action);
   pending++;
   if (!busy.open) busy.showModal();
 }
@@ -28,20 +35,43 @@ export function finish() {
   pending = Math.max(0, pending - 1);
   if (!pending) busy.close();
 }
+const passwordField = (signup) => '<label>Password<span class="password-wrap"><input name="password" type="password" required autocomplete="'+(signup ? "new-password" : "current-password")+'" '+(signup?'minlength="12" placeholder="At least 12 characters"':'placeholder="Enter your password"')+'><button type="button" data-action="reveal" aria-label="Show password">'+icon("eye")+'</button></span></label>';
 export function accessForm(mode) {
-  const signup = mode === "signup";
-  const link = (text, action, value = "") =>
-    `<button class="textlink" type="button" data-action="${action}" data-value="${value}">${text}</button>`;
-  return `<p class="caption">${signup ? "Use your school email. Your administrator approves teacher access." : "Teachers use their email. Students use the username provided by their teacher."}</p>
- <form id="${signup ? "signup" : "login"}">
- ${signup ? '<label>Full name<input name="name" required maxlength="100" autocomplete="name" placeholder="Your full name"></label>' : ""}
- <label>${signup ? "Email address" : "Email or student username"}<input required name="username" type="${signup ? "email" : "text"}" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${signup ? "you@school.edu" : "Email or username"}"></label>
- <label>Password<span class="password-wrap"><input name="password" type="password" required autocomplete="${signup ? "new" : "current"}-password" ${signup ? 'minlength="12" placeholder="At least 12 characters"' : 'placeholder="Enter your password"'}><button type="button" data-action="reveal" aria-label="Show password">${icon("eye")}</button></span></label>
- ${signup ? '<label>Confirm password<input type="password" name="confirm" autocomplete="new-password" required placeholder="Repeat your password"></label>' : ""}
- ${!signup ? link("Forgot password?", "forgot") : ""}
- <button type="submit" class="btn primary">${icon(signup ? "user-plus" : "log-in")}${signup ? "Create account" : "Sign in"}</button>
- </form>
- <div class="switch">${signup ? "Already registered? " + link("Sign in", "entry") : "New teacher? " + link("Create account", "signup")}</div>`;
+  if (mode !== "signup") return `<form id="login"><label>Email or student username<input required name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Email or username"></label>${passwordField(false)}<button class="textlink" type="button" data-action="forgot">Forgot password?</button><button type="submit" class="btn primary">${icon("log-in")}Sign in</button></form>`;
+  return `<form id="signup" data-step="0"><section class="reg-section" data-registration-step="0">
+  <label>Email address<input required name="username" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@school.edu"></label>
+  ${passwordField(true)}
+  <div class="confirm-reveal" aria-hidden="true"><div><label>Confirm password<span class="password-wrap"><input type="password" name="confirm" autocomplete="new-password" disabled minlength="12" placeholder="Repeat your password"><button disabled type="button" data-action="reveal" aria-label="Show password">${icon("eye")}</button></span></label></div></div>
+  </section><section class="reg-section" data-registration-step="1" hidden>
+  <label>Full name<input name="name" required disabled maxlength="100" autocomplete="name" placeholder="Your full name"></label>
+  <label>School<input name="school" required disabled maxlength="160" autocomplete="organization" placeholder="School name"></label>
+  <label>Grade levels taught<input name="grade_levels" required disabled maxlength="100" placeholder="e.g. Grade 9, Grade 10"></label>
+  </section><section class="reg-section" data-registration-step="2" hidden>
+  <p class="registration-policy">Use Wordside for authorized classroom work. Keep credentials private and submit only work you have permission to share. This pilot is for fictional data pending school approval.</p>
+  <p class="registration-policy">Wordside uses essential session storage and saves drafts on this device. Connected classrooms store profiles, class work and grades in your school’s classroom database. Your teacher can read submitted work. Clear site data on shared devices after saving your work. No advertising or analytics cookies are used.</p>
+  <label class="consent"><input type="checkbox" name="terms" required disabled> I accept the Terms and Conditions and acknowledge the Privacy Policy.</label>
+  </section><button type="submit" class="btn primary" data-registration-submit>Continue ${icon("arrow-right")}</button><button type="button" class="textlink registration-back" data-action="reg-back" hidden>Back</button></form>`;
+}
+export function updateConfirmation(form) {
+  if (!form || form.id !== "signup") return;
+  const confirm=form.elements.namedItem("confirm"), valid=form.elements.namedItem("password").value.length>=12, reveal=form.querySelector(".confirm-reveal");
+  reveal.classList.toggle("revealed",valid); reveal.setAttribute("aria-hidden",String(!valid));
+  confirm.disabled=!valid; confirm.required=valid;
+  reveal.querySelector("button").disabled=!valid;
+  if(!valid) confirm.value="";
+}
+export function registrationStep(form, next) {
+  form.dataset.step=String(next);
+  form.querySelectorAll("[data-registration-step]").forEach(section=>{
+    const n=Number(section.dataset.registrationStep); section.hidden=n!==next;
+    section.querySelectorAll("input,button").forEach(el=>el.disabled=n>next);
+  });
+  updateConfirmation(form);
+  form.querySelector("[data-registration-submit]").textContent=next===2?"Create account":"Continue";
+  form.querySelector(".registration-back").hidden=next===0;
+  const heading=document.querySelector("#modal-title");
+  if(heading)heading.textContent=["Create account","Teacher information","Terms and Conditions"][next];
+  form.querySelector("[data-registration-step]:not([hidden]) input")?.focus({preventScroll:true});
 }
 export function friendly(error) {
   const message = String(error?.message || "");
@@ -60,7 +90,7 @@ export function friendly(error) {
   if (/approved Wordside profile/.test(message))
     return "Your account needs approval. Contact your school administrator before signing in.";
   if (
-    /^(Please sign in again|Your passwords|Enter your full name|Account creation failed|Select an active class|Permission denied)/.test(
+    /^(Please sign in again|Your passwords|Enter your full name|Enter your school|Enter your grade levels|Accept the terms|Account creation failed|Select an active class|Permission denied)/.test(
       message,
     ) &&
     !/(supabase|mathside)/i.test(message)
@@ -68,3 +98,4 @@ export function friendly(error) {
     return message;
   return "We couldn’t complete that action. Please try again or contact your school administrator.";
 }
+

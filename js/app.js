@@ -1,5 +1,5 @@
-import { accessForm, start, finish, friendly } from "./access.js?v=art-3";
-import { home, brand, icon, art } from "./home.js?v=art-3";
+import { accessForm, start, finish, friendly, loadingMessage, updateConfirmation, registrationStep } from "./access.js?v=enchanted-4";
+import { home, brand, icon, art } from "./home.js?v=enchanted-4";
 import { api, demo, me, data, load, save, provision } from "./data.js";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
@@ -91,6 +91,7 @@ function toast(msg) {
   timer = setTimeout(() => (status.textContent = ""), 5000);
 }
 function show(title, html) {
+  modal.classList.remove("enchanted-access");
   modal.classList.toggle(
     "access-box",
     /id="(login|signup|reset|password)"/.test(html),
@@ -103,7 +104,7 @@ function show(title, html) {
       .querySelector("h2")
       .insertAdjacentHTML(
         "beforebegin",
-        '<div class="wordmark"><img class="brand-art" width="160" height="80" alt="Wordside" src="./assets/wordside-logo.webp"></div>',
+        '<div class="wordmark"><img width="30" height="32" alt="" src="./assets/wordside.svg">Wordside</div>',
       );
     modal.querySelector("input")?.focus({ preventScroll: true });
   }
@@ -136,21 +137,48 @@ function landing() {
   }
   scrollTo(0, 0);
 }
-function login(role) {
-  if (!api && !demo)
-    return show(
-      "Classroom unavailable",
-      "Please contact your school administrator for access.",
-    );
-  show(
-    role === "signup" ? "Create teacher account" : "Sign in",
-    demo
-      ? "<p>Local demo · Fictional classroom</p>" +
-          btn("Explore as teacher", "demo", "teacher", "btn primary") +
-          btn("Explore as student", "demo", "student")
-      : accessForm(role),
-  );
+let accessMode="", accessSwitching=false;
+const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
+function drawAccess(mode) {
+  accessMode=mode;
+  const signup=mode==="signup", title=signup?"Create account":"Sign in";
+  const form=demo
+    ? '<p class="caption">Local demo · Fictional classroom</p>'+btn("Explore as teacher","demo","teacher","btn primary")+btn("Explore as student","demo","student")
+    : accessForm(mode);
+  modal.classList.add("access-box","enchanted-access");
+  modal.innerHTML=`<div class="access-shell" data-mode="${mode}"><button type="button" class="close" data-action="close" aria-label="Close">${icon("x")}</button><section class="access-main"><div class="wordmark"><img width="32" height="32" src="./assets/wordside.svg" alt="">Wordside</div><h2 id="modal-title">${title}</h2><div class="access-tabs" role="group" aria-label="Account access"><button type="button" data-action="entry" aria-pressed="${!signup}">Sign in</button><button type="button" data-action="signup" aria-pressed="${signup}">Create account</button></div>${form}<div role="alert"></div></section><aside class="access-illustration" aria-hidden="true"><img src="./assets/${signup?"auth-signup.webp":"auth-signin.webp"}" alt=""><i>✦</i><i>✧</i><i>✦</i><div class="access-art-caption"><h3>${signup?"Begin a new chapter.":"Return to your story."}</h3></div></aside><div class="enchanted-wipe" aria-hidden="true"></div></div>`;
+  modal.scrollTop=0;
+  if(!modal.open) modal.showModal();
 }
+function focusAccess(){modal.querySelector("input, .access-main .btn")?.focus({preventScroll:true});}
+async function login(role) {
+  if (!api && !demo) return show("Classroom unavailable","Please contact your school administrator for access.");
+  const next=role==="signup"?"signup":"login";
+  if(accessSwitching)return;
+  if(!modal.open||!modal.classList.contains("enchanted-access")){drawAccess(next);focusAccess();return}
+  if(next===accessMode)return;
+  if(reducedMotion.matches||!Element.prototype.animate){drawAccess(next);focusAccess();return}
+  accessSwitching=true;
+  const direction=next==="signup"?1:-1, options={duration:500,fill:"both",easing:"cubic-bezier(.55,.08,.32,1)"};
+  try {
+    let shell=modal.querySelector(".access-shell"), cover=shell.querySelector(".enchanted-wipe");
+    shell.querySelector(".access-main").inert=true; shell.querySelector(".close").disabled=true;
+    cover.classList.add("running");
+    const first=cover.animate([{transform:"translateX("+direction*120+"%) rotate(-6deg)"},{transform:"translateX(0%) rotate(0)"}],options);
+    await first.finished;
+    if(!modal.open)return;
+    drawAccess(next);
+    shell=modal.querySelector(".access-shell");cover=shell.querySelector(".enchanted-wipe");
+    shell.querySelector(".access-main").inert=true;shell.querySelector(".close").disabled=true;
+    cover.classList.add("running");
+    const second=cover.animate([{transform:"translateX(0%) rotate(0)"},{transform:"translateX("+(-direction*120)+"%) rotate(6deg)"}],options);
+    await second.finished;
+    second.cancel();cover.classList.remove("running");
+  } catch { if(modal.open)drawAccess(next); }
+  finally {accessSwitching=false; if(modal.open&&modal.classList.contains("enchanted-access")){modal.querySelector(".access-main").inert=false;modal.querySelector(".close").disabled=false;focusAccess();}}
+}
+modal.addEventListener("cancel",e=>{if(accessSwitching)e.preventDefault()});
+const classroomLoading=role=>loadingMessage(role==="student"?"studentHome":role==="admin"?"adminHome":"teacherHome");
 const cls = (id) => data.classes.find((c) => c.id === id);
 const cname = (c) => `English ${c.grade} · ${esc(c.name)}`;
 const person = (id) => esc(data.profiles.find((x) => x.id === id)?.name);
@@ -518,6 +546,7 @@ function fail(error) {
   else toast(msg);
 }
 document.oninput = (e) => {
+  if (e.target.matches("#signup [name=password]")) updateConfirmation(e.target.form);
   if (e.target.matches("#answer textarea")) {
     try {
       draft();
@@ -596,7 +625,8 @@ document.onclick = async (e) => {
       }
       return login();
     }
-    if (action === "signup") login("signup");
+    if (action === "signup") await login("signup");
+    if (action === "reg-back") {const f=b.closest("#signup");if(f)registrationStep(f,Math.max(0,Number(f.dataset.step)-1));}
     if (action === "links")
       show(
         "Wordside",
@@ -611,8 +641,9 @@ document.onclick = async (e) => {
       b.setAttribute("aria-label", visible ? "Hide password" : "Show password");
       b.innerHTML = icon(visible ? "eye-off" : "eye");
     }
-    if (action === "entry") login();
+    if (action === "entry") await login();
     if (action === "demo") {
+      classroomLoading(v);
       await load(v);
       modal.close();
       render("");
@@ -742,11 +773,18 @@ document.onsubmit = async (e) => {
   if (send.disabled) return;
   if (modal.open) modal.querySelector('[role="alert"]').textContent = "";
   if (type === "signup") {
-    if (!x.name.trim()) return fail(Error("Enter your full name."));
+    
     if (x.password !== x.confirm) {
+      registrationStep(f,0);
       f.elements.namedItem("confirm").focus();
       return fail(Error("Your passwords do not match."));
     }
+    const step=Number(f.dataset.step);
+    if(step<2){registrationStep(f,step+1);return}
+    if(!x.name?.trim())return fail(Error("Enter your full name."));
+    if(!x.school?.trim())return fail(Error("Enter your school."));
+    if(!x.grade_levels?.trim())return fail(Error("Enter your grade levels."));
+    if(!x.terms)return fail(Error("Accept the terms before creating an account."));
   }
   send.disabled = true;
   start(type);
@@ -757,7 +795,7 @@ document.onsubmit = async (e) => {
         password: x.password,
         options: {
           emailRedirectTo: new URL(".", location.href).href,
-          data: { name: x.name.trim(), request: "teacher" },
+          data: { name: x.name.trim(), request: "teacher", school: x.school.trim(), grade_levels: x.grade_levels.trim(), terms_accepted: true },
         },
       });
       if (error) throw error;
@@ -780,12 +818,14 @@ document.onsubmit = async (e) => {
         password: x.password,
       });
       if (error) throw error;
+      classroomLoading(name.includes("@")?"teacher":"student");
       try {
         await load();
       } catch (err) {
         await api.auth.signOut({ scope: "local" });
         throw err;
       }
+      classroomLoading(me.role);
       modal.close();
       return render("");
     }
@@ -856,31 +896,22 @@ document.onsubmit = async (e) => {
     send.disabled = false;
   }
 };
+start("entry");
+document.querySelector("#entry-preload")?.remove();
 landing();
 if (api) {
   const invited = /type=(invite|recovery)/.test(location.hash);
   api.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_OUT") {
-      modal.close();
-      landing();
-    }
+    if (event === "SIGNED_OUT") { modal.close(); landing(); }
   });
-  api.auth
-    .getSession()
-    .then(async ({ data }) => {
-      if (data.session) {
-        start("restore");
-        try {
-          await load();
-        } catch (err) {
-          await api.auth.signOut({ scope: "local" });
-          throw err;
-        } finally {
-          finish();
-        }
-        render("");
-        if (invited) password();
-      }
-    })
-    .catch(fail);
-}
+  api.auth.getSession().then(async ({data,error})=>{
+    if(error)throw error;
+    if(data.session){
+      loadingMessage("restore");
+      try {await load()} catch(err){await api.auth.signOut({scope:"local"});throw err}
+      classroomLoading(me.role);
+      render("");
+      if(invited)password();
+    }
+  }).catch(fail).finally(finish);
+} else finish();

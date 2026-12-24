@@ -55,7 +55,7 @@ try {
         (q) => getComputedStyle(document.querySelector(q)).colorScheme,
       ),
     );
-    assert.deepEqual(tones, ["light", "dark", "light", "dark", "dark", "dark"]);
+    assert.deepEqual(tones, ["light", "dark", "light", "dark", "dark", "light"]);
     assert.equal(await p.locator(".drawing-frame .drawing").count(), 4);
     if (width > 1100)
       assert((await p.locator(".wash").boundingBox()).height >= 720);
@@ -94,14 +94,23 @@ try {
     await p.click("#modal [data-action=signup]");
     await shot("signup" + width);
     const signup = p.locator("#signup");
-    await signup.locator("[name=name]").fill("Sample Teacher");
     await signup.locator("[name=username]").fill("pilot@example.org");
+    assert(await signup.locator("[name=confirm]").isDisabled());
     await signup.locator("[name=password]").fill("local-mock-1234");
+    assert(await signup.locator("[name=confirm]").isEnabled());
     await signup.locator("[name=confirm]").fill("different-1234");
     await signup.locator("[type=submit]").click();
     await p.getByText("Your passwords do not match.").waitFor();
     await signup.locator("[name=confirm]").fill("local-mock-1234");
     await signup.locator("[type=submit]").click();
+    await signup.locator("[name=name]").fill("Sample Teacher");
+    await signup.locator("[name=school]").fill("Sample School");
+    await signup.locator("[name=grade_levels]").fill("Grade 9");
+    await signup.locator("[type=submit]").click();
+    await signup.locator("[name=terms]").check();
+    const reg = p.waitForRequest(r => r.url().endsWith("/signup") && r.method()==="POST");
+    await signup.locator("[type=submit]").click();
+    assert.equal((await reg).postDataJSON().data.school,"Sample School");
     await p.waitForSelector("#busy[open]");
     await p.getByText("Check your email", { exact: true }).waitFor();
   }
@@ -109,3 +118,4 @@ try {
 } finally {
   await b.close();
 }
+
