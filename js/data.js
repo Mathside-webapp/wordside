@@ -106,7 +106,7 @@ export async function load(role) {
   me = data.profiles.find((x) => x.id === user.id);
   if (!me)
     throw Error(
-      "No approved Wordside profile. Contact your school administrator.",
+      "No Wordside profile exists. Confirm your registration email or contact Wordside support.",
     );
 }
 export async function save(table, values, id) {

@@ -1,7 +1,12 @@
 project_id = "wordside"
 [auth]
-enable_signup = false
+enable_signup = true
 minimum_password_length = 12
+site_url = "https://mathside-webapp.github.io/wordside/"
+additional_redirect_urls = ["https://mathside-webapp.github.io/wordside/"]
+[auth.email]
+enable_signup = true
+enable_confirmations = true
 [functions.create-student]
 verify_jwt = false
 [functions.create-teacher]

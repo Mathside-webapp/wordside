@@ -1,3 +1,4 @@
+-- OPTIONAL: not required for self-service teacher registration.
 -- Run manually in the dedicated Wordside SQL Editor after creating and
 -- confirming a technical administrator in Authentication > Users.
 -- Replace the marker with that account's UUID. Never grant by email alone.

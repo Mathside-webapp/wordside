@@ -87,10 +87,16 @@ export function friendly(error) {
     return "Connection interrupted. Check your internet connection and try again.";
   if (/weak_password|password should/i.test(message))
     return "Choose a stronger password with at least 12 characters.";
-  if (/approved Wordside profile/.test(message))
-    return "Your account needs approval. Contact your school administrator before signing in.";
+  if (/No Wordside profile|approved Wordside profile/.test(message))
+    return "Confirm your registration email before signing in. If you have already confirmed it, contact Wordside support.";
+  if (/signup.*disabled|sign.?ups not allowed|signup_disabled/i.test(message))
+    return "New registrations are temporarily disabled. Contact Wordside support.";
+  if (/email_address_not_authorized|email address.*not authorized/i.test(message))
+    return "This email cannot receive verification messages yet. Contact Wordside support.";
+  if (/error sending confirmation|confirmation email/i.test(message))
+    return "The verification email could not be sent. Please try again later.";
   if (
-    /^(Please sign in again|Your passwords|Enter your full name|Enter your school|Enter your grade levels|Accept the terms|Account creation failed|Select an active class|Permission denied)/.test(
+    /^(Please sign in again|Your passwords|Enter your full name|Enter your teacher email|Enter your school|Enter your grade levels|Accept the terms|Account creation failed|Select an active class|Permission denied)/.test(
       message,
     ) &&
     !/(supabase|mathside)/i.test(message)

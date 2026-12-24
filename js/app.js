@@ -1,7 +1,7 @@
 import { playCurtain } from "./curtain.js?v=curtain-6";
-import { accessForm, start, finish, friendly, loadingMessage, updateConfirmation, registrationStep } from "./access.js?v=curtain-6";
+import { accessForm, start, finish, friendly, loadingMessage, updateConfirmation, registrationStep } from "./access.js?v=teacher-signup-7";
 import { home, brand, icon, art } from "./home.js?v=curtain-6";
-import { api, demo, me, data, load, save, provision } from "./data.js";
+import { api, demo, me, data, load, save, provision } from "./data.js?v=teacher-signup-7";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
   modal = $("#modal"),
@@ -154,7 +154,7 @@ function drawAccess(mode, retainedCurtain=null) {
 }
 function focusAccess(){modal.querySelector("input, .access-main .btn")?.focus({preventScroll:true});}
 async function login(role) {
-  if (!api && !demo) return show("Classroom unavailable","Please contact your school administrator for access.");
+  if (!api && !demo) return show("Classroom unavailable","Please contact Wordside support for access.");
   const next=role==="signup"?"signup":"login";
   if(accessSwitching)return;
   if(!modal.open||!modal.classList.contains("enchanted-access")){drawAccess(next);focusAccess();return}
@@ -781,7 +781,7 @@ document.onsubmit = async (e) => {
   if (send.disabled) return;
   if (modal.open) modal.querySelector('[role="alert"]').textContent = "";
   if (type === "signup") {
-    
+    if (x.username?.trim().toLowerCase().endsWith("@student.wordside.invalid")) return fail(Error("Enter your teacher email address."));
     if (x.password !== x.confirm) {
       registrationStep(f,0);
       f.elements.namedItem("confirm").focus();
@@ -812,9 +812,9 @@ document.onsubmit = async (e) => {
         result.session ? "Teacher registration" : "Check your email",
         "<p>" +
           (result.session
-            ? "Your registration is complete."
-            : "Follow the verification link if you receive one. If you already have an account, sign in instead.") +
-          " Your school administrator must approve classroom access.</p>" +
+            ? "Your teacher account is ready. Sign in to open your classroom."
+            : "Check your inbox and follow the verification link to activate your teacher account. If you already have an account, sign in instead.") +
+          "</p>" +
           btn("Back to sign in", "entry", "", "btn primary"),
       );
       return;
