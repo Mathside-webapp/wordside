@@ -1,17 +1,34 @@
-import {readFileSync} from "node:fs";
+// Regression coverage for the class record and update guard after the two-sheet redesign.
+import {readFileSync,writeFileSync} from "node:fs";
 import assert from "node:assert/strict";
+import {zipSync,strToU8,unzipSync,strFromU8} from "../js/vendor/fflate.js";
+import {progressRows} from "../js/tracker.js";
 const read=name=>readFileSync(new URL("../js/"+name+".js",import.meta.url),"utf8");
 const records=read("records"),app=read("app");
-const data={assignments:[0,0,1,2,3].map((exam,id)=>({exam,id,kind:id===1?"Performance task":"Activity",points:10,class_id:"test"}))};
-let scores=[8,9,10,8,6];
-const grade=Function("data","latest","review",records.slice(records.indexOf("function weightedGrade"),records.indexOf("function table()"))+";return weightedGrade")(data,id=>({id}),id=>scores[id]==null?null:{score:scores[id]});
-const c={id:"test",weights:[20,50,30],split_exams:true};
-assert.equal(grade(c,"s"),84.4);
-scores[4]=null;
-assert.equal(grade(c,"s"),"Pending");
-c.weights=[40,60,0];
-assert.equal(grade(c,"s"),86);
+const data={classes:[{id:"c",name:"Sample & Test",grade:9,year:"2026"}],profiles:[{id:"s",name:"=literal"},{id:"t",name:"Test"}],groups:new Map([["s",1],["t",0]]),
+ enrollments:["s","t"].map(student_id=>({student_id,class_id:"c"})),
+ assignments:[0,1,2].map(id=>({id,title:"Work "+id,exam:id===1?1:0,kind:id===2?"Performance task":"Activity",points:10,competency:"Reading",class_id:"c",due_at:"2026-01-01"})),
+ submissions:[0,1,2].map(id=>({id,assignment_id:id,student_id:"s",version:1})),
+ reviews:[0,1,2].map(id=>({submission_id:id,score:9-id}))};
+let bytes;
+const record=Function("data","document","zipSync","strToU8","capture","icon",records.replace(/^import .*$/gm,"").replace("export function records","function records").replace('const link = document.createElement("a");','return capture(bytes);')+";return records")(data,{addEventListener(){}},zipSync,strToU8,b=>bytes=b,()=>"");
+const ledger=record({person:id=>id,btn:String,cls:id=>data.classes.find(c=>c.id===id),review:id=>data.reviews[id],latest:(a,id)=>data.submissions.find(s=>s.assignment_id===a&&s.student_id===id),esc:String});
+const html=ledger.record();
+assert.match(html,/Total score \/ 20/);
+assert.doesNotMatch(html,/Exams|Weights|Initial grade/);
+ledger.act("excel","");
+const files=unzipSync(bytes);
+assert.match(strFromU8(files["xl/workbook.xml"]),/Written Works.*Performance Tasks/);
+assert.match(strFromU8(files["xl/worksheets/sheet1.xml"]),/Test.*=literal.*<v>17<\/v>/);
+assert.match(strFromU8(files["xl/worksheets/sheet2.xml"]),/<v>7<\/v>/);
+if(process.env.TEST_BOOK)writeFileSync(process.env.TEST_BOOK,bytes);
+data.reviews[2].revise=true;
+const [marked,empty]=progressRows(data,"active");
+assert.equal(marked.percent,85);
+assert.equal(empty.percent,null);
+data.submissions.push({assignment_id:0,student_id:"s",version:2,id:3});
+assert.equal(progressRows(data,"active")[0].percent,80);
 const version=JSON.parse(readFileSync(new URL("../version.json",import.meta.url)));
 assert.ok(app.includes("v.release>"+version.release));
 assert.match(app,/modal.open\|\|\$\("form,.workspace"\)/);
-console.log("Passed weighted, incomplete, custom, release and update checks");
+console.log("Passed class record, two sheets, competency progress, revisions and update checks");

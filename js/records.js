@@ -1,5 +1,5 @@
-import { api, data, demo } from "./data.js?v=moon14";
-import { icon } from "./home.js?v=curtain-6";
+import { api, data, demo } from "./data.js?v=moon15";
+import { icon } from "./home.js?v=moon15";
 import { zipSync, strToU8 } from "./vendor/fflate.js";
 const themes = ["Library", "Window", "Journal", "Lavender", "Quill", "Stories","Autumn","Sky","Royal","Sunrise"];
 const names={Library:"Moonlit Library",Window:"Rainy Window",Journal:"Writer’s Cottage",Lavender:"Lavender Garden",Quill:"Observatory",Stories:"Enchanted Forest",Autumn:"Autumn Academy",Sky:"Floating Archives",Royal:"Royal Library",Sunrise:"Sunrise Academy"};
@@ -9,27 +9,31 @@ const xml = (v) =>
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")
     .replaceAll(">", "&gt;");
-function spreadsheet(rows, filename) {
-  // Inline string cells keep names and teacher-authored titles literal in Excel.
-  const ns = "http://schemas.openxmlformats.org/";
-  const rel = (type, target) =>
-    strToU8(
-      `<Relationships xmlns="${ns}package/2006/relationships"><Relationship Id="rId1" Type="${ns}officeDocument/2006/relationships/${type}" Target="${target}"/></Relationships>`,
-    );
-  const sheet = ns + "spreadsheetml/2006/main";
-  const bytes = zipSync({
-    "[Content_Types].xml": strToU8(
-      `<Types xmlns="${ns}package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>`,
-    ),
-    "_rels/.rels": rel("officeDocument", "xl/workbook.xml"),
-    "xl/workbook.xml": strToU8(
-      `<workbook xmlns="${sheet}" xmlns:r="${ns}officeDocument/2006/relationships"><sheets><sheet name="Class Record" sheetId="1" r:id="rId1"/></sheets></workbook>`,
-    ),
-    "xl/_rels/workbook.xml.rels": rel("worksheet", "worksheets/sheet1.xml"),
-    "xl/worksheets/sheet1.xml": strToU8(
-      `<worksheet xmlns="${sheet}"><cols><col min="1" max="${rows[0].length}" width="25" customWidth="1"/></cols><sheetData>${rows.map((r) => "<row>" + r.map((v) => (typeof v === "number" ? "<c><v>" + v + "</v></c>" : '<c t="inlineStr"><is><t>' + xml(v) + "</t></is></c>")).join("") + "</row>").join("")}</sheetData></worksheet>`,
-    ),
-  });
+function spreadsheet(rows,filename,tabs=[{name:"Roster",rows}]){
+ const ns="http://schemas.openxmlformats.org/",sheet=ns+"spreadsheetml/2006/main",rel=ns+"officeDocument/2006/relationships",pkg=ns+"package/2006/relationships";
+ const files={}, put=(path,s)=>files[path]=strToU8(s);
+ const join=cb=>tabs.map(cb).join("");
+ const ct=(path,type)=>'<Override PartName="/xl/'+path+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.'+type+'+xml"/>';
+ const relation=(id,type,target)=>'<Relationship Id="rId'+id+'" Type="'+rel+'/'+type+'" Target="'+target+'.xml"/>';
+ put("[Content_Types].xml",'<Types xmlns="'+ns+'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+ct("workbook","sheet.main")+ct("styles","styles")+join((t,i)=>ct("worksheets/sheet"+(i+1),"worksheet"))+'</Types>');
+ put("_rels/.rels",'<Relationships xmlns="'+pkg+'">'+relation(1,"officeDocument","xl/workbook")+'</Relationships>');
+ put("xl/workbook.xml",'<workbook xmlns="'+sheet+'" xmlns:r="'+rel+'"><sheets>'+join((t,i)=>'<sheet name="'+xml(t.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>')+'</sheets></workbook>');
+ put("xl/_rels/workbook.xml.rels",'<Relationships xmlns="'+pkg+'">'+join((t,i)=>relation(i+1,"worksheet","worksheets/sheet"+(i+1)))+relation(tabs.length+1,"styles","styles")+'</Relationships>');
+ const colors=["342350","604688","166357","FFFFFF","F5F3FB","D8F3E7","E1EDFF","FCE5F1","FFF0C9"];
+ const formats=[[0,0,"left"],[2,1,"left"],[3,1],[4,1],[5,0,"left"],[6,0,"left"],[5,0],[6,0],[7,2],[8,2],[9,2],[10,2]];
+ put("xl/styles.xml",'<styleSheet xmlns="'+sheet+'"><fonts count="3">'+["253247","FFFFFF","243452"].map((c,i)=>'<font>'+(i?"<b/>":"")+'<sz val="11"/><color rgb="FF'+c+'"/><name val="Calibri"/></font>').join("")+'</fonts><fills count="11"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+colors.map(c=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+c+'"/><bgColor indexed="64"/></patternFill></fill>').join("")+'</fills><borders count="2"><border/><border>'+["left","right","top","bottom"].map(k=>'<'+k+' style="thin"><color rgb="FFD9DDE8"/></'+k+'>').join("")+'</border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'+formats.length+'">'+formats.map(([fill,font,align],i)=>'<xf xfId="0" numFmtId="0" fontId="'+font+'" fillId="'+fill+'" borderId="'+(i?1:0)+'" applyAlignment="1" applyFill="1" applyFont="1" applyBorder="1"><alignment vertical="center" horizontal="'+(align||"center")+'" wrapText="1"/></xf>').join("")+'</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>');
+ function col(n){return n?col(Math.floor((n-1)/26))+String.fromCharCode(65+(n-1)%26):""}
+ tabs.forEach(({name,rows},i)=>{
+  const last=rows[0].length,end=col(last),scores=name!=="Roster";
+  const cell=(v,s)=>'<c s="'+s+'"'+(typeof v==="number"?'><v>'+v+'</v>':' t="inlineStr"><is><t xml:space="preserve">'+xml(v).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g,"")+'</t></is>')+'</c>';
+  const body=rows.map((row,r)=>'<row r="'+(r+2)+'" ht="'+(r?30:52)+'" customHeight="1">'+row.map((v,j)=>{
+    const total=scores&&j===last-1;
+    const style=!r?(total||i===1?3:2):!j?4+r%2:total?8:scores&&j===1?(v==="Male"?9:v==="Female"?10:6):v==="To review"?11:6+r%2;
+    return cell(v,style);
+  }).join("")+'</row>').join("");
+  put("xl/worksheets/sheet"+(i+1)+".xml",'<worksheet xmlns="'+sheet+'"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="2" topLeftCell="B3" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="'+last+'" width="21" customWidth="1"/></cols><sheetData><row r="1" ht="32" customHeight="1">'+cell(filename+"  ·  "+name,1)+'</row>'+body+'</sheetData><autoFilter ref="A2:'+end+(rows.length+1)+'"/><mergeCells count="1"><mergeCell ref="A1:'+end+'1"/></mergeCells></worksheet>');
+ });
+ const bytes=zipSync(files);
   const link = document.createElement("a");
   link.href = URL.createObjectURL(
     new Blob([bytes], {
@@ -71,28 +75,15 @@ export function records({
     return `<section class="room-card"><button class="room-banner ${cover(c)}" data-action="roster" data-value="${c.id}"><span><small>English · Grade ${c.grade}</small><strong>${esc(c.name)}</strong><small>${esc(c.year)} · ${students.length} ${students.length===1?"learner":"learners"}</small></span></button>
  <button type="button" class="room-more" data-action="roster" data-value="${c.id}" aria-label="Manage ${esc(c.name)}" title="Manage class" aria-haspopup="dialog"><span aria-hidden="true">⋮</span></button></section>`;
   }
-  function weightedGrade(c,id){
-    const weights=c.weights||[30,50,20], scores=Array.from({length:5},()=>[0,0]);
-    const split=c.split_exams;
-    const parts=split?[weights[0],weights[1],weights[2]*.3,weights[2]*.3,weights[2]*.4]:weights;
-    for(const a of data.assignments){
-      if(a.class_id!==c.id||Date.parse(a.publish_at)>Date.now())continue;
-      const index=a.exam?(split?1+a.exam:2):Number(a.kind==="Performance task");
-      if(!parts[index])continue;
-      const s=latest(a.id,id),r=s&&review(s.id);
-      if(!r||r.revise)return "Pending";
-      scores[index][0]+=r.score;scores[index][1]+=a.points;
-    }
-    if(parts.some((w,i)=>w&&!scores[i][1]))return "Pending";
-    return Number(parts.reduce((sum,w,i)=>w?sum+w*scores[i][0]/scores[i][1]:sum,0).toFixed(2));
-  }
-  function table() {
+  function table(){
+    const group=id=>data.groups?.get(id)??2;
+    function collect(kind){
     const c = cls(selected),
       items = data.assignments
         .filter(
           (a) =>
             a.class_id === selected &&
-            (a.exam ? kind==="Exams" : a.kind === kind) &&
+            a.kind === kind &&
             !(Date.parse(a.publish_at) > Date.now()),
         )
         .sort((a, b) => a.due_at.localeCompare(b.due_at));
@@ -103,6 +94,7 @@ export function records({
         !roster.includes(s.student_id)
       )
         roster.push(s.student_id);
+    roster.sort((a,b)=>group(a)-group(b)||person(a).localeCompare(person(b)));
     const max = items.reduce((sum, a) => sum + a.points, 0);
     const rows = roster.map((id) => {
       const entries = items.map((a) => {
@@ -120,35 +112,25 @@ export function records({
       );
       return {
         name: data.profiles.find((p) => p.id === id)?.name || "Former learner",
-        initial:weightedGrade(c,id),
+        gender:["Male","Female","Unspecified"][group(id)],
         entries,
         total,
       };
     });
-    const pages = Math.max(1, Math.ceil(rows.length / 15));
-    page = Math.max(0, Math.min(page, pages - 1));
-    const headings = [
-      "Learner",
-      ...items.map((a) => a.title + " / " + a.points),
-      "Points / " + max,"Initial grade (%)",
-    ];
+    const headings=["Learner","Gender",...items.map(a=>a.title+" / "+a.points),"Total score / "+max];
+    return {c,items,rows,headings};
+    }
+    const {c,items,rows,headings}=collect(kind);
+    const pages=Math.max(1,Math.ceil(rows.length/15));
+    page=Math.max(0,Math.min(page,pages-1));
     return {
-      exportFile: () =>
-        spreadsheet(
-          [
-            headings,
-            ...rows.map((r) => [
-              r.name,
-              ...r.entries.map((e) => e.label),
-              r.total,r.initial,
-            ]),
-          ],
-          c.name + " - " + kind,
-        ),
+      exportFile:()=>spreadsheet([], "Grade "+c.grade+" - "+c.name+" - "+c.year,["Activity","Performance task"].map((k,i)=>{
+       const part=collect(k);
+       return {name:i?"Performance Tasks":"Written Works",rows:[part.headings,...part.rows.map(r=>[r.name,r.gender,...r.entries.map(e=>e.label),r.total])]};
+      })),
       html: `<div class="record-filters"><label>Choose a class<select id="record-room">${data.classes.map((x) => `<option value="${x.id}" ${x.id === selected ? "selected" : ""}>Grade ${x.grade} · ${esc(x.name)} · ${esc(x.year)}${x.archived ? " (archived)" : ""}</option>`).join("")}</select></label>
- <div class="row">${btn("View roster", "roster", c.id, "btn", "users") + (demo||c.archived?"":btn("Weights","weights",c.id)) + btn("Export Excel", "excel", "", "btn primary", "table-2")}</div></div>
- <p>Initial grade · Written work / Performance / Exams · ${(c.weights||[30,50,20]).join(" / ")}%. Pending until all weighted components are graded.</p>
- <div class="record-tabs">${["Activity", "Performance task","Exams"].map((k, i) => `<button data-action="recordKind" data-value="${k}" aria-pressed="${kind === k}">${icon(i ? "clipboard-list" : "files", 16)}${i===2?"Exams":i ? "Performance Tasks" : "Written Works"}</button>`).join("")}</div>
+ <div class="row">${btn("View roster", "roster", c.id, "btn", "users") + btn("Export Excel", "excel", "", "btn primary", "table-2")}</div></div>
+ <div class="record-tabs">${["Activity", "Performance task"].map((k, i) => `<button data-action="recordKind" data-value="${k}" aria-pressed="${kind === k}">${icon(i ? "clipboard-list" : "files", 16)}${i ? "Performance Tasks" : "Written Works"}</button>`).join("")}</div>
  ${
    items.length
      ? `<div class="record-scroll" role="region" aria-label="Scores" tabindex="0"><table><thead><tr>${headings.map((t) => '<th scope="col">' + esc(t) + "</th>").join("")}</tr></thead>
@@ -156,7 +138,7 @@ export function records({
    .slice(15 * page, 15 * page + 15)
    .map(
      (r) =>
-       `<tr><th scope="row">${esc(r.name)}</th>${r.entries.map((e) => "<td>" + (e.s ? btn(String(e.label) + (e.revise ? " · Revise" : ""), "response", e.s.id, "plain") : "—") + "</td>").join("")}<td><b>${r.total}</b></td><td>${r.initial}</td></tr>`,
+       `<tr><th scope="row">${esc(r.name)}</th><td><span class="gender-tag" data-group="${r.gender}">${r.gender}</span></td>${r.entries.map((e) => "<td>" + (e.s ? btn(String(e.label) + (e.revise ? " · Revise" : ""), "response", e.s.id, "plain") : "—") + "</td>").join("")}<td><b>${r.total}</b></td></tr>`,
    )
    .join("")}</tbody></table></div>
  <p>${rows.length ? "Select a score or pending response to review it. Totals include graded work only." : "No learners enrolled."}</p>

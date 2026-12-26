@@ -64,19 +64,7 @@ body:has(.library) #modal.roster-import{width:min(800px,96vw)}
 #enrolSheet summary{cursor:pointer}
 @media(max-width:1050px){.library .mast .quick-create{display:inline-flex;padding:8px 12px}.library .mast .user{margin-left:auto;flex:none}.library .mast strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:610px){#modal .learner-row{grid-template-columns:1fr 1fr 32px}#modal .learner-row input:first-child{grid-column:1/-1}.library .mast .quick-create{font-size:13px}.library .mast .user{gap:5px}.library .mast .quick-create svg{display:none}.library .workhead{flex-wrap:wrap}}
-body:has(.library) #modal[open].chooser{
- width:min(850px,94vw);max-width:94vw;max-height:90dvh;box-sizing:border-box;
- padding:clamp(26px,4vw,48px);border-radius:26px;transform-origin:center;
- animation:none;transition:none;background:linear-gradient(135deg,#fffcf7,#f4edff);
-}
-body:has(.library) #modal.chooser h2{font-size:clamp(28px,3vw,38px);margin:0 0 26px}
-#modal.chooser .pick{gap:16px}
-#modal.chooser .pick button{display:flex;justify-content:center;align-items:center;text-align:center;
- min-height:clamp(130px,19vh,190px);font:700 clamp(18px,2vw,24px)/1.3 playfair-display,serif;
- padding:14px;border-radius:18px;background:#fffdf9;box-shadow:0 5px 16px #4927650a}
-#modal.chooser .pick button:nth-child(2){background:#efe5ff}
-#modal.chooser .pick button:nth-child(3){background:#fce8ed}
-#modal.chooser .pick button:is(:hover,:focus-visible){border-color:#7751a1;box-shadow:0 5px 16px #49276520}
+
 .library .teacher-dock .dock-create{font-size:12px;font-weight:700;padding:0;min-width:54px}
 .library .room-card{position:relative}
 .library .room-card .room-banner{padding-right:68px;height:100%}
@@ -88,8 +76,7 @@ body:has(.library) #modal[open]:has(#roster){width:min(880px,95vw);max-width:95v
 #modal #roster .roster-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:18px 0 24px}
 #modal #roster .roster-actions button{white-space:normal;min-height:44px;padding:10px 14px;font-size:14px}
 @media(max-width:620px){
- #modal.chooser .pick{grid-template-columns:1fr;gap:10px}
- #modal.chooser .pick button{min-height:78px;font-size:20px}
+
  #modal #roster .roster-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
  #modal #roster .roster-actions button{font-size:13px;justify-content:center;padding:8px;min-width:0}
 }
@@ -104,3 +91,80 @@ body:has(.library) #modal[open]:has(#roster){width:min(880px,95vw);max-width:95v
 #setting input[type=range]{width:100%;accent-color:#7857a6}
 #assign .key-line textarea{min-height:62px}
 #assign [hidden]{display:none!important}
+
+/* Compact, button-anchored Create menu. */
+body:has(.library) #modal.chooser[open]{
+ position:fixed;inset:var(--cy,10px) auto auto var(--cx,10px);margin:0;
+ width:min(300px,calc(100vw - 20px));height:auto;max-height:calc(100dvh - 20px);
+ padding:16px;border-radius:20px;background:#fffdfa;color:#302047;animation:none;transform-origin:center;transition:none;
+ border:1px solid #e2d9ef;box-shadow:0 14px 44px #23133430;overflow:auto
+}
+#modal.chooser::backdrop{background:#2d1d4212;backdrop-filter:none}
+body:has(.library) #modal.chooser[open] h2{background:none;padding:3px 42px 0 4px;margin:0 0 14px;color:#33254b;font-size:22px;line-height:32px}
+body:has(.library) #modal.chooser[open] .close{position:absolute;inset:14px 14px auto auto;background:#f1ecf7;color:#423054}
+#modal.chooser .pick{display:grid;grid-template-columns:1fr;gap:7px}
+#modal.chooser .pick button{font:700 15px/1.4 plus-jakarta-sans,sans-serif;min-height:47px;padding:12px 16px;justify-content:start;background:#f7f4fb;color:#433360;border:1px solid #eae2f5;border-radius:12px}
+#modal.chooser .pick button:is(:hover,:focus-visible){background:#ddf6e9;color:#12573c;border-color:#78bd9f}
+#modal.chooser [role=alert]:empty{display:none}
+#modal .month .dates+h3{margin:24px 0 12px}
+body :is(.library,#modal,.teacher-dock) :is(button[data-action="quick"],button[data-action="quickTask"].btn,.quick-create,button[data-action="batch"],button[data-action="class"].btn,button[data-action="new"],button[data-action="enroll"],#classes .primary,#assign .primary,#journal .primary){background:#16774f!important;color:#fff!important;border-color:#16774f}
+#modal #roster .roster-actions button,.record-filters .row button,.record-tabs button{border:1px solid transparent;border-radius:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+#modal #roster [data-action=archive]{background:#e6e9ef;color:#354256;border-color:#c9d0da}
+#modal #roster [data-action=editClass],.record-filters [data-action=roster]{background:#e4efff;color:#174c92;border-color:#bad3f7}
+#modal #roster [data-action=record]{background:#eee7ff;color:#57328c;border-color:#d5c5ff}
+#modal #roster [data-action=rosterExport],.record-filters [data-action=excel]{background:#daf5ef;color:#06594c;border-color:#a3dfd2}
+body :is(.library,#modal) :is(.danger,[data-action=discardClass],[data-action=discardTask],[data-action=remove],[data-action=removeMember],[data-action=closeTeacher],[data-action=removeQuestion],[data-action=removeOption]){background:#fff0f0!important;color:#ad2032!important;border-color:#f4b6be!important}
+body .record-tabs{display:flex;flex-wrap:wrap;gap:8px;background:none;padding:3px;margin:12px 0}
+body .record-tabs button{min-height:40px;padding:9px 14px;color:var(--ink-tab,#523888);background:var(--bg-tab,#eee7ff);border:1px solid transparent}
+.record-tabs [data-value=Submitted],.record-tabs [data-value="Performance task"]{--ink-tab:#116649;--bg-tab:#dcf6e8}
+.record-tabs [data-value="To Do"]{--ink-tab:#8c5104;--bg-tab:#fff0cf}
+.record-tabs [data-value=Missed]{--ink-tab:#aa2337;--bg-tab:#ffe7ec}
+body .record-tabs button[aria-pressed=true]{background:var(--ink-tab,#58388c);color:white;box-shadow:0 3px 9px #382a531f}
+.record-tabs button:hover,#roster .roster-actions button:hover,.quick-create:hover{filter:brightness(.94)}
+#assign .clip-control{position:relative;display:inline-grid;place-items:center;vertical-align:middle;width:44px;height:44px;margin:8px 12px 8px 0;border-radius:13px;background:#eee7fb;color:#542c89;overflow:hidden;cursor:pointer}
+#assign .clip-control:focus-within{outline:2px solid #643795}
+#assign .clip-control input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.clip-control svg{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}
+#assign .section-box{min-width:0;padding:0;border:0;margin:0 0 16px}
+.section-picker{min-width:0;position:relative;margin:8px 0 16px}
+.token-bar,.room-list{background:white;border:1px solid #dcd2e9;border-radius:14px;color:#38294b}
+.token-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:7px;position:relative}
+.token-bar:focus-within{border-color:#8560ba;box-shadow:0 0 0 3px #7955b512}
+.tokens{display:contents}
+body .section-picker .token-bar input[type=search],#modal .section-picker .token-bar input[type=search]{flex:1 1 110px;min-width:90px;width:auto;max-width:100%;padding:7px;margin:0;border:0;outline:none;background:white;color:#34214a;box-shadow:none}
+.section-picker button{font:600 13px/1.4 plus-jakarta-sans,sans-serif;background:none;border:0;border-radius:9px;color:#614293;padding:7px 9px;min-height:34px;cursor:pointer}
+.section-picker button:disabled{opacity:.45}
+.section-picker .room-chip,.section-picker button:hover{background:#efe8fc;overflow-wrap:anywhere;max-width:100%}
+.chip-ghost{position:absolute;pointer-events:none}
+.room-list{margin-top:6px;padding:8px;box-shadow:0 8px 20px #38244c12}
+.room-list .room-tools,.skill-actions{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;padding:3px}
+.room-scroll{overflow:auto;max-height:min(235px,35dvh);overscroll-behavior:contain}
+body .room-scroll label,#modal .room-scroll label{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:4px 10px;border-radius:10px;padding:9px;margin:2px 0;cursor:pointer;overflow-wrap:anywhere}
+.room-scroll label small{grid-column:2}
+.room-scroll label:has(:checked){background:#f1ebfc;color:#49296b}
+.room-scroll label:hover{background:#f6f3fa}
+body .room-scroll input[type=checkbox],#modal .room-scroll input[type=checkbox]{grid-row:1/3;appearance:auto;accent-color:#674398;width:18px;height:18px;min-height:0;margin:0}
+.room-scroll [hidden],.section-picker [hidden],.task-grid [hidden],.library .task[hidden]{display:none!important}
+.skill-actions{margin:12px 0}
+.skill-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:10px}
+.skill-filters :is(input,select){min-width:0;margin:0;width:100%;background:white;color:#34214a;border:1px solid #dcd2e9;padding:10px;border-radius:12px}
+#progress-panel .record-scroll small{display:block}
+#progress-panel progress{accent-color:#16774f;width:74px}
+#progress-panel td{white-space:normal;min-width:108px}
+.record-scroll td{text-align:center}
+.record-scroll tbody tr:nth-child(even) td{background:#f7f4fc}
+.record-panel .record-scroll tbody td:last-child{background:#e0f6ed;color:#10583e}
+.gender-tag{font-size:12px;background:#edf0f5;padding:5px 8px;border-radius:7px}
+.gender-tag[data-group=Male]{background:#e2efff;color:#164f89}
+.gender-tag[data-group=Female]{background:#ffe9f4;color:#913666}
+@media(max-width:560px){body .record-tabs{display:grid;grid-template-columns:1fr 1fr}body .record-tabs button{padding:9px 5px;font-size:12px}.room-list .room-tools{gap:0}.section-picker button{padding:6px}}
+
+#modal :is([data-action=deleteEntry],[data-action=deleteTask],[data-action=confirmDeleteMaterial],[data-action=deleteClass],#members[data-op="remove-student"] .primary){background:#ab1f38!important;color:white!important;border-color:#ab1f38}
+#modal [data-action=toggleArchive]{background:#485669;color:white}
+#modal.chooser::backdrop{backdrop-filter:none}
+.library #progress-panel{margin-bottom:28px;min-width:0}
+.library #progress-panel .chapter-card{display:block;min-width:0}
+#modal #linkSkills .room-scroll label[hidden]{display:none!important}
+.section-picker .room-scroll label strong{overflow-wrap:anywhere}
+#assign .clip-control:hover{background:#e4d4fb}
+#modal #linkSkills .room-scroll label{grid-template-columns:auto minmax(0,1fr)}

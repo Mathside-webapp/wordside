@@ -1,6 +1,7 @@
-import { api, data, demo, me, save } from "./data.js?v=moon14";
-import { icon } from "./home.js?v=curtain-6";
-import { start, finish } from "./access.js?v=moon14";
+import { sectionPicker } from "./sections.js?v=15";
+import { api, data, demo, me, save } from "./data.js?v=moon15";
+import { icon } from "./home.js?v=moon15";
+import { start, finish } from "./access.js?v=moon15";
 const bucket = "wordside-materials";
 const formats = [
   "image/jpeg",
@@ -59,7 +60,7 @@ export function coursework({
       ),
     ];
     show(
-      kind ? "Create " + kind.toLowerCase() : "Create assessment",
+      kind ? "Create " + kind.toLowerCase() : "Create classwork",
       `<form id="assign" class="workspace">
  <div>${part(1, "Details")}
  ${kind ? `<input type="hidden" name="kind" value="${kind}">` : select("Type", "kind", ["Activity", "Performance task"])}
@@ -71,16 +72,13 @@ export function coursework({
  <div class="text-tools">${tool("Heading", "format", "## ", "type") + tool("Bold", "format", "**", "bold") + tool("Italic", "format", "*", "italic") + btn("Preview", "preview", "", "plain", "eye")}</div>
  <textarea id="passage" aria-label="Passage" placeholder="Write or paste a passage, or attach a file below." name="passage" maxlength="50000"></textarea>
  <article class="prose" hidden></article></div>
- <label class="materials">${icon("image")} Attach files or images
- <input type="file" multiple accept="${formats.join(",")}"><small>Up to 3 files, 10 MB each · PDF, DOCX, TXT, JPG, PNG or WebP</small></label><div class="file-list"></div>
+ <label class="clip-control" title="Attach files or images"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11 12 20a6 6 0 0 1-8.5-8.5L13 2a4 4 0 0 1 5.7 5.7l-9.5 9.5a2 2 0 0 1-2.8-2.8l9-9"/></svg>
+ <input aria-label="Attach files or images" type="file" multiple accept="${formats.join(",")}"></label><small>Up to 3 files · 10 MB each · PDF, DOCX, TXT or images</small><div class="file-list"></div>
  </div><div>${part(2, "Class and scoring")}
- <fieldset class="rooms"><legend>Sections · <output id="totalRooms">1 selected</output></legend>
-<input type="search" placeholder="Search sections" aria-label="Search sections"><label><input type="checkbox" id="allRooms"> All visible sections</label>
-<div>${classes.map((c,i)=>`<label><input type="checkbox" name="class_id" value="${esc(c.id)}" ${i===0?'checked':''}> Grade ${esc(c.grade)} · ${esc(c.name)} · ${esc(c.year)}</label>`).join("")}</div></fieldset>
+ <fieldset class="section-box"><legend>Sections</legend><div class="section-picker"></div></fieldset>
  <div class="choose-skill"><label>Competency (optional)<select name="competency"><option value="">None selected</option>${opts(comps)}</select></label>${btn("New", "newSkill", "", "btn", "plus")}</div>
  <div class="make-skill" hidden><label>New competency<input maxlength="180" placeholder="Identify supporting evidence"></label>${btn("Add competency", "saveSkill", "", "btn", "check")}</div>
  ${field("Total points", "points", "number", 'min="1" max="1000" value="20"')}
- <div data-activity><label>Class record<select name="exam"><option value="0">Written work</option><option value="1">Test 1 / Quarterly assessment</option><option value="2">Test 2</option><option value="3">Term exam</option></select></label></div>
  <label id="group-mode">Submission mode<select name="team_size"><option value="1">Individual</option><option value="2">Pairs</option>${[3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'">Groups of '+n+'</option>').join("")}</select><small>Teams form alphabetically per section at publication. The last team may be smaller. Later enrollments work individually. One submission and score per team.</small></label>
  ${part(3, "Publishing")}
  <label>Post to students<select name="timing"><option value="now">Immediately</option><option value="later">Schedule for later</option></select></label>
@@ -97,19 +95,7 @@ export function coursework({
     const files = get("[type=file]"),
       editor = get("#passage"),
       preview = get("article");
-    const boxes=[...f.querySelectorAll('[name=class_id]')], all=get('#allRooms'), search=get('[type=search]');
-    function count(){
-      const visible=boxes.filter(b=>!b.parentElement.hidden);
-      const n=boxes.filter(b=>b.checked).length;
-      get('#totalRooms').textContent=n+' selected';
-      all.disabled=!visible.length;
-      all.checked=!!visible.length&&visible.every(b=>b.checked);
-      all.indeterminate=!all.checked&&visible.some(b=>b.checked);
-      search.setCustomValidity(n?'':'Choose at least one section.');
-    }
-    search.oninput=()=>{boxes.forEach(b=>b.parentElement.hidden=!b.parentElement.textContent.toLowerCase().includes(search.value.toLowerCase()));count()};
-    all.onchange=()=>{boxes.forEach(b=>{if(!b.parentElement.hidden)b.checked=all.checked});count()};
-    boxes.forEach(b=>b.onchange=count);count();
+    sectionPicker(get(".section-picker"),classes,"wordside:"+me.id+":new:"+kind,esc,null,room||(classes.length===1?classes[0].id:null));
     const updateKind = () => {
       const task = el.kind.value === "Performance task";
       get("#group-mode").hidden=!task;
@@ -336,7 +322,7 @@ export function coursework({
       }
       rows.push({
         class_id,
-        team_size:task?Number(x.team_size||1):1, exam:task?0:Number(x.exam||0),
+        team_size:task?Number(x.team_size||1):1,
         title: x.title,
         kind: x.kind,
         category: task ? "Standard" : x.category,

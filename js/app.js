@@ -1,6 +1,8 @@
+import { sectionPicker } from "./sections.js?v=15";
+import { tracker } from "./tracker.js?v=15";
 import {rosterEditor} from "./sf1.js?v=12";
-import { coursework, scheduled } from "./coursework.js?v=moon14";
-import { records } from "./records.js?v=moon14";
+import { coursework, scheduled } from "./coursework.js?v=moon15";
+import { records } from "./records.js?v=moon15";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
 import {
@@ -11,8 +13,8 @@ import {
   loadingMessage,
   updateConfirmation,
   registrationStep,
-} from "./access.js?v=moon14";
-import { home, brand, icon, art } from "./home.js?v=curtain-6";
+} from "./access.js?v=moon15";
+import { home, brand, icon, art } from "./home.js?v=moon15";
 import {
   api,
   demo,
@@ -23,7 +25,7 @@ import {
   deleteEntry,
   deleteClassroomRecord,
   provision,
-} from "./data.js?v=moon14";
+} from "./data.js?v=moon15";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
   modal = $("#modal"),
@@ -112,6 +114,14 @@ function toast(msg) {
   timer = setTimeout(() => (status.textContent = ""), 5000);
 }
 let createSource=null,createMotion=null;
+function positionChooser(){
+ if(!modal.open||!modal.classList.contains("chooser")||!createSource?.isConnected)return;
+ const b=createSource.getBoundingClientRect(),r=modal.getBoundingClientRect();
+ const left=Math.max(10,Math.min(b.right-r.width,innerWidth-r.width-10));
+ const top=b.bottom+8+r.height<=innerHeight-10?b.bottom+8:Math.max(10,b.top-8-r.height);
+ modal.style.setProperty("--cx",left+"px");modal.style.setProperty("--cy",top+"px");
+}
+window.addEventListener("resize",positionChooser);
 function chooserMotion(reverse=false){
  if(reducedMotion.matches||!createSource?.isConnected||!modal.animate){if(reverse)modal.close();return}
  createMotion?.cancel();
@@ -359,7 +369,7 @@ function tool(label, action, value, symbol) {
   return `<button type="button" class="tool" aria-label="${esc(label)}" title="${esc(label)}" data-action="${action}" data-value="${esc(value)}">${icon(symbol, 20)}</button>`;
 }
 const picture=i=>`<span aria-hidden="true" class="vignette v${i}"></span>`;
-const scenes={Classes:1,Activities:2,Assessments:2,"Performance Tasks":3,Submissions:4,"Class Record":5,Competencies:6,"Resource Library":7,Archive:8};
+const scenes={Classes:1,Activities:2,"Performance Tasks":3,Submissions:4,"Class Record":5,Competencies:6,"Resource Library":7,Archive:8};
 async function preference(change){
  if(!demo){
  const {error}=await api.from("teacher_preferences").upsert({owner_id:me.id,...change});
@@ -412,7 +422,7 @@ function closeAccount(){
 function overview(pending, active) {
   const metrics = [
     [active.length, "Active classes", "Classes", 0],
-    [tasks().length, "Assessments", "Assessments", 1],
+    [tasks().filter(a=>a.kind==="Activity").length, "Activities", "Activities", 1],
     [pending.length, "Awaiting review", "Submissions", 2],
   ];
   const date = new Date().toLocaleDateString("en", {
@@ -421,13 +431,13 @@ function overview(pending, active) {
     day: "numeric",
   });
   const shelf = (title, symbol, destination, rows, message) =>
-    `<section><h3><span class="panel-heading">${icon(symbol)}${title}</span>${tool("Open " + destination, "nav", destination, "arrow-right")}</h3>
+    `<section><h3><span class="panel-heading">${icon(symbol)}${title}</span>${tool("Open " + destination, destination==="Calendar"?"calendar":"nav", destination, "arrow-right")}</h3>
     ${rows || `<div class="quiet">${picture(symbol==="calendar-days"?9:symbol==="history"?0:4)}<span>${message}</span></div>`}</section>`;
   return `<div class="welcome">
     <div class="today">${icon("calendar-days", 17)}${date}</div>
     <h1>Hello, ${esc(me.name)}!</h1>
     <div class="row">${btn("Create class", "class", "", "btn", "plus")}
-    ${btn("Create assessment", "new", "", "btn", "notebook-pen")}</div>
+    ${btn("Activity","quickTask","Activity","btn","plus") + btn("Performance task","quickTask","Performance task","btn","plus")}</div>
     </div>
     <div class="counts">${metrics
       .map(
@@ -440,7 +450,7 @@ function overview(pending, active) {
     ${shelf(
       "Upcoming deadlines",
       "calendar-days",
-      "Assessments",
+      "Calendar",
       tasks()
         .filter((a) => Date.parse(a.due_at) > Date.now())
         .slice(0, 4)
@@ -515,7 +525,7 @@ function dock() {
     );
   return `<nav class="teacher-dock" aria-label="Teacher navigation">
  ${tab("Home", "nav", "Overview", "house")}${tab("Review", "nav", "Submissions", "inbox")}
- ${section==="Overview"?btn("Create","quick","","tool dock-create",""):section==="Classes"?tool("Create class","class","","plus"):["Activities","Performance Tasks","Assessments"].includes(section)?tool("Create","new","","plus"):tool("Calendar","calendar","","calendar-days")}
+ ${section==="Overview"?btn("Create","quick","","tool dock-create",""):section==="Classes"?tool("Create class","class","","plus"):["Activities","Performance Tasks"].includes(section)?tool("Create","new","","plus"):tool("My account","nav","Account","circle-user-round")}
  ${tab("Class Record", "nav", "Class Record", "table-2")}${tab("More", "drawer", "", "ellipsis")}</nav>`;
 }
 const teacherPages = {
@@ -534,11 +544,6 @@ const teacherPages = {
     "Plan meaningful work and follow every response.",
     "clipboard-list",
   ],
-  Assessments: [
-    "All assessments",
-    "Browse every activity and performance task you have published.",
-    "book-open",
-  ],
   Submissions: [
     "Student submissions",
     "Review new writing and revisit your feedback.",
@@ -546,12 +551,12 @@ const teacherPages = {
   ],
   "Class Record": [
     "Class record",
-    "Follow each learner’s work across your assessments.",
+    "Review written work and performance task scores.",
     "table-2",
   ],
   Competencies: [
     "Competencies",
-    "Collect your teaching notes and learning targets.",
+    "Track learner progress and link activities or performance tasks.",
     "target",
   ],
   "Resource Library": [
@@ -634,18 +639,6 @@ function settingsForm(title,fields,saveChanges){
  };
  return f;
 }
-function weightDialog(c){
- const f=settingsForm("Class record weights",'<label>Grading preset<select id="scheme"><option value="">Custom</option><option value="30,50,20">English · Quarterly · 30 / 50 / 20</option><option value="20,50,30">English · Term · 20 / 50 / 30</option></select></label>'+["Written work","Performance tasks","Exams"].map((label,i)=>field(label+" (%)","w"+i,"number",'min="0" max="100" value="'+c.weights[i]+'"')).join("")+'<label><input type="checkbox" name="split" '+(c.split_exams?"checked":"")+'> Split exams into Test 1 (30%), Test 2 (30%) and Term exam (40%)</label><small>Weights apply to all published work in this class. The initial grade is the weighted percentage before transmutation.</small>',async x=>{
-  const weights=[+x.w0,+x.w1,+x.w2];
-  if(weights.reduce((a,b)=>a+b,0)!==100)throw Error("Weights must total 100%.");
-  await checked(api.from("classes").update({weights,split_exams:!!x.split}).eq("id",c.id));
- });
- f.querySelector("select").onchange=e=>{
-  if(!e.target.value)return;
-  e.target.value.split(",").forEach((v,i)=>f.elements["w"+i].value=v);
-  f.elements.split.checked=e.target.value==="20,50,30";
- };
-}
 function photoDialog(){
  let image;
  const f=settingsForm("Profile picture",'<input type="file" accept="image/jpeg,image/png,image/webp" required><canvas class="crop" width="240" height="240"></canvas>'+["Zoom","Horizontal","Vertical"].map((label,i)=>'<label>'+label+'<input type="range" min="'+(i?0:100)+'" max="'+(i?100:350)+'" value="'+(i?50:100)+'"></label>').join(""),async()=>{
@@ -699,7 +692,7 @@ async function teams(id){
 function checkVersion(){
  if(modal.open||document.querySelector("form,.workspace, #release-notice")||document.hidden)return;
  fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
-  if(!(v.release>14)||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
+  if(!(v.release>15)||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
   const notice=document.createElement("aside");
   notice.id="release-notice";notice.setAttribute("role","status");
   notice.innerHTML="<b>Wordside update available</b>"+btn("Update now","upgrade","","btn primary")+btn("Later","defer");
@@ -772,28 +765,22 @@ function teacherContent() {
               : "Your first class starts here",
             section === "Archive"
               ? "Classes you archive will appear here."
-              : "Create a class to organize learners and publish assessments.",
+              : "Create a class to organize learners and publish classwork.",
             "",
           ))
     );
   }
-  if (["Activities", "Performance Tasks", "Assessments"].includes(section)) {
+  if (["Activities", "Performance Tasks"].includes(section)) {
     const items = tasks().filter(
       (a) =>
-        section === "Assessments" ||
+
         a.kind === (section === "Activities" ? "Activity" : "Performance task"),
     );
-    const action =
-      section === "Performance Tasks"
-        ? "Create performance task"
-        : section === "Activities"
-          ? "Create activity"
-          : "Create assessment";
     return (
       teacherHeading(section, `${items.length} ${"total"}`) +
-      `<div class="chapter-toolbar">${btn(action, "new", "", "btn primary", "plus")}</div>` +
+      `<div class="section-picker" id="browse-rooms"></div><p hidden id="no-matches">No matching work.</p>` +
       (items.length
-        ? `<div class="chapter-grid task-grid">${items.map((a) => `<section class="chapter-card assessment-card" data-assessment="${esc(a.id)}"><div class="assessment-top">${icon(a.category === "Writing" ? "feather" : "book-open", 24)}<span>${esc(a.kind)}</span></div><h2><button type="button" data-action="task" data-value="${esc(a.id)}" class="assessment-link">${esc(a.title)}</button></h2><p>${scheduled(a) ? "Scheduled · " + fmt(a.publish_at) + "<br>" : ""}${a.kind === "Activity" ? esc(a.category) + " · " : ""}${cname(cls(a.class_id))}</p><div class="assessment-foot"><span>${icon("calendar-days", 16)} ${fmt(a.due_at)}</span>${tool("Preview","previewWork",a.id,"eye")}${tool("Students","workStudents",a.id,"users")}${tool("Open assessment", "task", a.id, "arrow-right")}</div></section>`).join("")}</div>`
+        ? `<div class="chapter-grid task-grid">${items.map((a) => `<section class="chapter-card assessment-card" data-room="${esc(a.class_id)}" data-assessment="${esc(a.id)}"><div class="assessment-top">${icon(a.category === "Writing" ? "feather" : "book-open", 24)}<span>${esc(a.kind)}</span></div><h2><button type="button" data-action="task" data-value="${esc(a.id)}" class="assessment-link">${esc(a.title)}</button></h2><p>${scheduled(a) ? "Scheduled · " + fmt(a.publish_at) + "<br>" : ""}${a.kind === "Activity" ? esc(a.category) + " · " : ""}${cname(cls(a.class_id))}</p><div class="assessment-foot"><span>${icon("calendar-days", 16)} ${fmt(a.due_at)}</span>${tool("Preview","previewWork",a.id,"eye")}${tool("Students","workStudents",a.id,"users")}${tool("Open classwork", "task", a.id, "arrow-right")}</div></section>`).join("")}</div>`
         : teacherEmpty(
             "book-open",
             "A blank page, ready for you",
@@ -820,7 +807,7 @@ function teacherContent() {
       section,
       `${notes.length} ${notes.length === 1 ? "entry" : "entries"}`,
     ) +
-    `<div class="chapter-toolbar">${add}</div>` +
+    (section==="Competencies"?'<div id="progress-panel"></div><h2>Competency library</h2>':`<div class="chapter-toolbar">${add}</div>`) +
     (notes.length
       ? `<div class="chapter-grid note-grid">${notes.map((n) => `<button class="chapter-card note-card" data-action="note" data-value="${esc(n.id)}"><span class="chapter-symbol small">${icon(section === "Competencies" ? "target" : "book-open", 20)}</span><h2>${esc(n.title)}</h2><p>${esc(n.body.slice(0, 160))}</p><span class="note-open">Open entry ${icon("arrow-right", 16)}</span></button>`).join("")}</div>`
       : teacherEmpty(
@@ -922,6 +909,20 @@ function panelSkeleton(name) {
   return `<div class="panel-ghost" aria-hidden="true">${name === "Overview" ? overview : list}</div>`;
 }
 
+function mountTools(){
+ tracker($("#progress-panel"),{data,esc,btn,submit,api,demo,show,fail,refresh:async()=>{modal.close();await load(me.role);render();toast("Links saved")}});
+ const root=$("#browse-rooms");
+ if(!root)return;
+ const cards=Array.from(document.querySelectorAll(".task-grid [data-room]"));
+ sectionPicker(root,data.classes.filter(c=>!c.archived),"wordside:"+me.id+":filter:"+section,esc,(ids,q)=>{
+  cards.forEach(card=>{
+   const c=cls(card.dataset.room);
+   const text=(c.name+" grade "+c.grade+" "+c.year+" "+card.textContent).toLowerCase();
+   card.hidden=ids.size?!ids.has(c.id):!text.includes(q);
+  });
+  $("#no-matches").hidden=!cards.length||cards.some(c=>!c.hidden);
+ });
+}
 async function revealPanel(container) {
   const ghost = container.firstElementChild;
   // A newer navigation replaces the entire container and cancels its animation.
@@ -930,6 +931,7 @@ async function revealPanel(container) {
   if (!container.isConnected || ghost !== container.firstElementChild) return;
   try {
     container.innerHTML = content();
+    mountTools();
   } catch (error) {
     container.innerHTML = empty(
       "This panel could not load. Try refreshing your classroom.",
@@ -987,10 +989,10 @@ function render(next = section, navigating = false) {
     <div class="nav-group">Workspace</div>${nav}</aside>
     <div class="body"><header class="mast"><strong>${esc(section)}</strong>
     <div class="user">${demo ? "<small>Local demo</small>" : ""}
-    ${["Overview","Classes","Activities","Performance Tasks","Assessments","Competencies"].includes(section)?btn("Create",section==="Overview"?"quick":section==="Classes"?"class":section==="Competencies"?"note":"new","","btn quick-create",section==="Overview"?"":"plus"):""}${tool("Calendar","calendar","","calendar-days")}
+    ${["Overview","Classes","Activities","Performance Tasks","Competencies"].includes(section)?btn("Create",section==="Overview"?"quick":section==="Classes"?"class":section==="Competencies"?"note":"new","","btn quick-create",section==="Overview"?"":"plus"):""}
     <button class="profile" data-action="profile" aria-haspopup="dialog" aria-label="Open account"><span class="avatar">${me.prefs?.portrait ? `<img src="${esc(me.prefs?.portrait)}" alt="">` : esc(me.name.slice(0, 1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
     </div></header><div class="content" ${shimmer ? 'aria-busy="true"' : ""}>${shimmer ? panelSkeleton(section) : content()}</div></div>${dock()}</div>`;
-    if (shimmer) revealPanel($(".library .content"));
+    if (shimmer) revealPanel($(".library .content"));else mountTools();
     scrollTo(0, 0);
     return;
   }
@@ -1010,7 +1012,7 @@ function create(
 function openClass(resume = false, kind = "") {
   show(
     "Create class",
-    `${resume ? "<p>Create a class first, then continue to your assessment.</p>" : ""}
+    `${resume ? "<p>Create a class first, then continue to your task.</p>" : ""}
     <form id="classes" data-resume="${resume}" data-kind="${kind}">
     <h3 class="form-part"><span>1</span> Class details</h3>
     ${field("Section", "name", "text", 'maxlength="100" autofocus placeholder="Dahlia"') + field("Grade", "grade", "number", 'min="1" max="12"')}
@@ -1073,7 +1075,7 @@ function studio(a, s) {
         )
       : "";
   $(".content").innerHTML =
-    `<div class="workhead">${btn("Back", "nav", section, "plain", "arrow-left")}<h1>${t ? (s ? "Check submission" : "Assessment") : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t && !s && !closed ? tool("Delete assessment", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${submitted}</div><div>${feedback}${grading}${editor}${list}</div></div>`;
+    `<div class="workhead">${btn("Back", "nav", section, "plain", "arrow-left")}<h1>${t ? (s ? "Check submission" : esc(a.kind)) : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t && !s && !closed ? tool("Delete classwork", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${submitted}</div><div>${feedback}${grading}${editor}${list}</div></div>`;
   if (editable) count();
   scrollTo(0, 0);
 }
@@ -1201,7 +1203,7 @@ document.onclick = async (e) => {
       if (+screen >= 3) {
         const info = [
           [
-            "Assessments",
+            "Classwork",
             "Publish activities and performance tasks to a class with a deadline, points and a competency.",
           ],
           [
@@ -1258,12 +1260,18 @@ document.onclick = async (e) => {
       localStorage.theme = dark ? "dark" : "light";
       theme();
     }
-    if(action==="statusTab"){taskView=v;return render()}
+    if(action==="statusTab"){
+      const query=$("#filter")?.value||"";
+      taskView=v;render();
+      const filter=$("#filter");
+      if(filter&&query){filter.value=query;filter.dispatchEvent(new Event("input",{bubbles:true}))}
+      return;
+    }
     if(action==="lrn"){
       const number=await checked(api.rpc("roster_number",{learner:v}));
       return settingsForm("Student LRN","<p>"+person(v)+"</p><label>12-digit LRN (clear to remove)<input inputmode='numeric' pattern='[0-9]{12}' maxlength='12' name='lrn' value='"+esc(number||"")+"'></label>",x=>checked(api.rpc("roster_number",{learner:v,replacement:x.lrn})));
     }
-    if(action==="weights")return weightDialog(cls(v));
+
     if(action==="photo")return photoDialog();
     if(action==="removePhoto"){await checked(api.from("learner_photos").delete().eq("id",me.id));await load(me.role);return render()}
     if(action==="teams")return await teams(v);
@@ -1294,7 +1302,7 @@ document.onclick = async (e) => {
     if (action === "profile" && isTeacher()) {
       show(
         "Teacher account",
-        profileIdentity() +
+        profileIdentity() + btn("Calendar","calendar","","member-action","calendar-days") +
           btn(
             "View profile",
             "nav",
@@ -1394,7 +1402,7 @@ document.onclick = async (e) => {
     if(action==="quick"&&section==="Overview"){
       createSource=b;
       show("Create",'<div class="pick">'+["Classroom","Activity","Performance task"].map((title,i)=>`<button type="button" aria-label="Create ${title.toLowerCase()}" data-action="${i?"quickTask":"class"}" data-value="${["","Activity","Performance task"][i]}">${title}</button>`).join("")+'</div>');
-      chooserMotion();return;
+      positionChooser();chooserMotion();return;
     }
     if (action === "quickTask") create(v);
     if(action==="new"||action==="class"||action==="quickTask"||action==="quick"){
@@ -1431,10 +1439,10 @@ document.onclick = async (e) => {
     if (action === "discardClass" || action === "discardTask") {
       const classroom = action === "discardClass";
       const title = classroom ? cls(v).name : assignment(v).title;
-      const verb = classroom ? "Delete class" : "Delete assessment";
+      const verb = classroom ? "Delete class" : "Delete classwork";
       const detail = classroom
-        ? "All assessments, submissions and feedback in this class will be permanently deleted. Student accounts will be kept."
-        : "Submissions and feedback for this assessment will also be permanently deleted.";
+        ? "All classwork, submissions and feedback in this class will be permanently deleted. Student accounts will be kept."
+        : "Submissions and feedback for this task will also be permanently deleted.";
       show(
         verb + "?",
         `<p><strong>${esc(title)}</strong></p><p>${detail}</p>
@@ -1460,7 +1468,7 @@ document.onclick = async (e) => {
           cleaned
             ? classroom
               ? "Class deleted"
-              : "Assessment deleted"
+              : "Classwork deleted"
             : "Deleted. Some private files could not be removed.",
         );
       } finally {
@@ -1529,7 +1537,7 @@ document.onclick = async (e) => {
       const n = data.journal.find((j) => j.id === v);
       show(
         section,
-        `<form id="journal" data-id="${v}">${field(section === "Calendar" ? "Date and reminder" : "Title", "title", "text", `maxlength="180" value="${esc(n?.title)}"`) + area("Notes", "body", n?.body) + `<div class="dialog-actions">${n && isTeacher() ? tool("Delete entry", "remove", n.id, "trash-2") : ""}${submit("Save entry")}</div>`}</form>`,
+        `<form id="journal" data-id="${v}">${field(section === "Calendar" ? "Date and reminder" : "Title", "title", "text", `maxlength="180" value="${esc(n?.title)}"`) + area("Notes", "body", n?.body,section==="Competencies"?'maxlength="50000"':undefined) + `<div class="dialog-actions">${n && isTeacher() ? tool("Delete entry", "remove", n.id, "trash-2") : ""}${submit("Save entry")}</div>`}</form>`,
       );
     }
     if (action === "terms")
@@ -1712,8 +1720,14 @@ document.onsubmit = async (e) => {
       await ledger.manage(f);
       await load(me.role);
       return render();
-    } else if (type === "journal")
+    } else if (type === "journal"){
+      if(section==="Competencies"){
+        x.title=x.title.trim();
+        if(!x.body.trim())x.body=x.title;
+        if(data.journal.some(n=>n.section===section&&n.id!==id&&n.title.toLowerCase()===x.title.toLowerCase()))throw Error("That competency already exists.");
+      }
       await save(type, id ? x : { ...x, section }, id);
+    }
     else await save(type, x, id);
     modal.close();
     await load(me.role);

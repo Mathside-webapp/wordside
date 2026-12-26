@@ -117,6 +117,9 @@ export async function load(role) {
   const profile = data.profiles.find((x) => x.id === user.id);
   me = profile && { ...profile, email: user.email };
   if (me?.role==='teacher') {
+    const groups=await api.rpc("record_groups");
+    if(groups.error)throw groups.error;
+    data.groups=new Map(groups.data.map(r=>[r.learner,r.roster_group]));
     const prefs=await api.from('teacher_preferences').select('portrait,archived').eq('owner_id',me.id).maybeSingle();
     if(prefs.error) throw prefs.error;
     me.prefs=prefs.data||{};
