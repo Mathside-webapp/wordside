@@ -68,6 +68,7 @@ export function sectionPicker(root, classes, key, esc, onFilter, first){
   }
   try{sessionStorage.setItem(key,JSON.stringify([...selected]))}catch{}
   refresh();
+  if(compose)root.dispatchEvent(new Event("sectionschange",{bubbles:true}));
  }
  rows.forEach((row,i)=>row.querySelector("input").onchange=e=>{
   const id=classes[i].id;

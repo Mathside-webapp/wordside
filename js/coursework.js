@@ -1,7 +1,8 @@
-import { sectionPicker } from "./sections.js?v=15";
+import { planner } from "./teams.js?v=18";
+import { sectionPicker } from "./sections.js?v=18";
 import { api, data, demo, me, save } from "./data.js?v=moon15";
 import { icon } from "./home.js?v=moon15";
-import { start, finish } from "./access.js?v=moon15";
+import { start, finish } from "./access.js?v=moon18";
 const bucket = "wordside-materials";
 const formats = [
   "image/jpeg",
@@ -79,7 +80,7 @@ export function coursework({
  <div class="choose-skill"><label>Competency (optional)<select name="competency"><option value="">None selected</option>${opts(comps)}</select></label>${btn("New", "newSkill", "", "btn", "plus")}</div>
  <div class="make-skill" hidden><label>New competency<input maxlength="180" placeholder="Identify supporting evidence"></label>${btn("Add competency", "saveSkill", "", "btn", "check")}</div>
  ${field("Total points", "points", "number", 'min="1" max="1000" value="20"')}
- <label id="group-mode">Submission mode<select name="team_size"><option value="1">Individual</option><option value="2">Pairs</option>${[3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'">Groups of '+n+'</option>').join("")}</select><small>Teams form alphabetically per section at publication. The last team may be smaller. Later enrollments work individually. One submission and score per team.</small></label>
+ <fieldset id="group-mode"></fieldset>
  ${part(3, "Publishing")}
  <label>Post to students<select name="timing"><option value="now">Immediately</option><option value="later">Schedule for later</option></select></label>
  <label hidden>Publish at (local time)<input name="release" type="datetime-local" disabled></label>
@@ -96,6 +97,7 @@ export function coursework({
       editor = get("#passage"),
       preview = get("article");
     sectionPicker(get(".section-picker"),classes,"wordside:"+me.id+":new:"+kind,esc,null,room||(classes.length===1?classes[0].id:null));
+    f.teamSettings=planner(f,data,api,esc);
     const updateKind = () => {
       const task = el.kind.value === "Performance task";
       get("#group-mode").hidden=!task;
@@ -301,6 +303,7 @@ export function coursework({
     const rows=[], uploaded=[];
     const targets=[...new Set(new FormData(f).getAll("class_id"))];
     if(!targets.length)throw Error("Select a section.");
+    const settings=new Map(targets.map(id=>[id,f.teamSettings(id)]));
     let inserting=false;
     try {
       for(const class_id of targets){
@@ -322,7 +325,7 @@ export function coursework({
       }
       rows.push({
         class_id,
-        team_size:task?Number(x.team_size||1):1,
+        ...settings.get(class_id),
         title: x.title,
         kind: x.kind,
         category: task ? "Standard" : x.category,

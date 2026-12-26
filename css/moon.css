@@ -208,3 +208,82 @@ body .room-scroll input[type=checkbox],#modal .room-scroll input[type=checkbox]{
  .library .work-controls #browse-rooms{flex:none}
  .library .work-controls .panel-create{order:-1;width:100%}
 }
+
+/* The complete artwork sits over a soft continuation of its own sky. */
+.library .welcome{
+ background:radial-gradient(ellipse at 40% 96%,#53245766,transparent 57%),linear-gradient(118deg,#21142f,#321940 75%,#22122e);
+ isolation:isolate
+}
+.library .welcome .welcome-art{
+ width:auto;max-width:100%;height:100%;object-fit:contain;object-position:right center;
+ mask-image:linear-gradient(90deg,transparent 0%,#0001 8%,#0007 19%,#000d 33%,#000 48%);
+ z-index:-1
+}
+.library .welcome .today,.library .welcome h1{position:relative;text-shadow:0 2px 12px #170a2c}
+.library .welcome .welcome-art{border-radius:0}
+.library .body>.content{background-image:radial-gradient(ellipse at 98% 0%,#e8def63d,transparent 48%),radial-gradient(ellipse at 5% 90%,#fee5be24,transparent 42%)}
+.library aside{isolation:isolate}
+.library aside>.night-sky{display:block;position:absolute;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+.drawer .night-sky{display:none}
+.night-sky i{width:var(--size);height:var(--size);position:absolute;background:#ffedb7;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);opacity:.45;animation:starlight 4.8s ease-in-out var(--lag) infinite}
+.meteor{position:absolute;left:8%;top:1%;height:1px;width:76px;opacity:0;background:linear-gradient(to right,transparent,#fff5cc);animation:falling-star 13s linear infinite}
+.meteor.second{top:57%;animation-delay:-6s;animation-duration:19s}
+.night-rider{width:100px;position:absolute;bottom:8%;left:0;opacity:0;animation:broom-flight 34s ease-in-out -25s infinite}
+@keyframes starlight{0%,100%{opacity:.16;transform:scale(.72)}50%{opacity:.96;transform:scale(1.25)}}
+@keyframes falling-star{0%,84%{opacity:0;transform:translate(-100px,-40px) rotate(30deg)}88%{opacity:1}95%,100%{opacity:0;transform:translate(250px,165px) rotate(30deg)}}
+@keyframes broom-flight{0%,77%{opacity:0;transform:translate(-110px,20px)}80%{opacity:1}87%{transform:translate(72px,-17px) rotate(-6deg)}96%{opacity:1}100%{opacity:0;transform:translate(290px,-54px) rotate(5deg)}}
+#busy .action-scene{width:min(100%,260px);height:auto;aspect-ratio:240/158;perspective:none}
+#busy .action-scene:before{display:none}
+.magic-action{display:block;width:100%;height:auto;animation:art-arrival .26s ease-out}
+.magic-action .spark{animation:starlight 1.3s ease-in-out infinite;transform-origin:center}
+.magic-action .post-bird{transform:translate(68px,74px);animation:mail-flight 2.35s ease-in-out infinite}
+.post-wing{animation:wing-beat .32s ease-in-out infinite}
+.scroll-tool{transform:translate(88px,47px) scale(.6);animation:across-page 2.7s linear infinite}
+.ink-line{stroke-dasharray:100;animation:make-ink 2.7s linear infinite}
+.erase .ink-line{animation-name:clear-ink}
+.crumbs{animation:starlight .34s infinite}
+@keyframes art-arrival{from{opacity:0;transform:scale(.9)}}
+@keyframes mail-flight{
+ 0%{opacity:0;transform:translate(24px,96px) rotate(-12deg) scale(.68)}
+ 19%{opacity:1;transform:translate(52px,68px) rotate(-8deg)}
+ 44%{transform:translate(82px,50px) rotate(7deg)}
+ 64%{opacity:1;transform:translate(116px,69px) scale(.69)}
+ 83%,100%{opacity:0;transform:translate(153px,70px) scale(.04)}
+}
+@keyframes wing-beat{50%{transform:scaleY(-.5) rotate(14deg)}}
+@keyframes across-page{
+ 0%,5%{transform:translate(73px,48px) scale(.59)}
+ 29%{transform:translate(148px,45px) scale(.59)}
+ 36%{transform:translate(73px,72px) scale(.59)}
+ 60%{transform:translate(148px,69px) scale(.59)}
+ 67%{transform:translate(73px,96px) scale(.59)}
+ 91%,100%{transform:translate(149px,93px) scale(.59)}
+}
+@keyframes make-ink{0%,5%{stroke-dashoffset:100}29%,36%{stroke-dashoffset:67}60%,67%{stroke-dashoffset:33}91%,100%{stroke-dashoffset:0}}
+@keyframes clear-ink{0%,5%{stroke-dashoffset:0}29%,36%{stroke-dashoffset:-33}60%,67%{stroke-dashoffset:-67}91%,100%{stroke-dashoffset:-100}}
+#modal #group-mode{padding:0;margin:18px 0;min-width:0;border:0}
+#group-mode legend{font-weight:700;margin-bottom:10px}
+.mode-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#modal .mode-tabs label{position:relative;margin:0;cursor:pointer}
+#modal .mode-tabs input{position:absolute;opacity:0;width:1px;min-height:0;height:1px}
+.mode-tabs span{display:block;text-align:center;border:1px solid #d9cbea;border-radius:12px;padding:12px 4px;background:#fbf8ff;font-weight:700}
+.mode-tabs input:checked+span{background:#593886;color:white;border-color:#593886}
+.mode-tabs input:focus-visible+span{outline:3px solid #b596e3;outline-offset:2px}
+#modal .team-note,.team-line p{line-height:1.6;margin:12px 0}
+#modal .team-sections>section,.team-line{border:1px solid #e0d5ee;margin:12px 0;padding:12px;border-radius:14px}
+#modal .team-sections>section{background:#fcf9ff}
+#modal .team-sections strong{display:block;margin-bottom:12px}
+#modal .team-line select{margin-bottom:8px}
+#modal .team-line small{display:block;overflow-wrap:anywhere}
+#modal .team-sections .team-line{background:#fff}
+#modal .team-sections{max-height:46dvh;overflow:auto}
+#team-dialog .room-scroll label{display:flex;align-items:center;gap:12px}
+#team-dialog .room-scroll input[type=radio]{width:18px;min-height:0;height:18px;accent-color:#684091}
+#team-dialog .room-scroll{margin-bottom:18px}
+@media(max-width:760px){
+ .library .welcome .welcome-art{width:100%;height:auto;mask-image:linear-gradient(black 85%,transparent)}
+}
+@media(prefers-reduced-motion:reduce){
+ .night-sky *,.magic-action,.magic-action *{animation:none!important}
+ .night-sky .night-rider,.night-sky .meteor{display:none}
+}

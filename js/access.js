@@ -1,3 +1,4 @@
+import { actionArt } from "./magic.js?v=18";
 import { icon } from "./home.js?v=enchanted-4";
 const busy = document.querySelector("#busy");
 busy.oncancel = (e) => e.preventDefault();
@@ -15,6 +16,7 @@ const messages = {
   classes: ["Creating class…", "Preparing your class roster."],
   performance: ["Publishing performance task…", "Adding the task to your class."],
   journal: ["Saving entry…", "Updating your personal notes."],
+  deleteAccount: ["Deleting account…", "Removing your classroom data."],
   deleteClass: ["Deleting class…", "Keeping student accounts."],
   deleteTask: ["Deleting assessment…", "Updating your class records."],
   remove: ["Deleting entry…", "Updating your workspace."],
@@ -24,6 +26,7 @@ const messages = {
   grade: ["Publishing feedback…", "Saving the score and comments."],
   answer: ["Submitting your work…", "Please keep this window open."],
   assign: ["Publishing assessment…", "Adding the task to your class."],
+  post: ["Posting to sections…","Updating your classroom."],
   teacher: ["Sending invitation…", "Preparing teacher access."],
   student: ["Creating student account…", "Preparing the sign-in details."],
   refresh: ["Refreshing your classroom…", "Checking for updates."],
@@ -31,8 +34,13 @@ const messages = {
   restore: ["Welcome back", "Opening your Wordside classroom."],
   save: ["Saving changes…", "Updating your classroom."],
 };
+const originalScene=busy.querySelector(".loader-scene").innerHTML;
 let pending = 0;
 export function loadingMessage(action) {
+  const scene=busy.querySelector(".loader-scene");
+  const art=actionArt(action);
+  scene.classList.toggle("action-scene",!!art);
+  scene.innerHTML=art||originalScene;
   const [title, caption] = messages[action] || messages.save;
   busy.querySelector("h2").textContent = title;
   busy.querySelector("p").textContent = caption;
@@ -44,7 +52,7 @@ export function start(action) {
 }
 export function finish() {
   pending = Math.max(0, pending - 1);
-  if (!pending) busy.close();
+  if (!pending){busy.close();busy.querySelector(".loader-scene").replaceChildren()}
 }
 const passwordField = (signup) => '<label>Password<span class="password-wrap"><input name="password" type="password" required autocomplete="'+(signup ? "new-password" : "current-password")+'" '+(signup?'minlength="12" placeholder="At least 12 characters"':'placeholder="Enter your password"')+'><button type="button" data-action="reveal" aria-label="Show password">'+icon("eye")+'</button></span></label>';
 export function accessForm(mode) {
@@ -86,6 +94,7 @@ export function registrationStep(form, next) {
 }
 export function friendly(error) {
   const message = String(error?.message || "");
+  if (message.startsWith("Add students to every selected"))return message;
   if (message.startsWith("Deletion could not be confirmed.")) return message;
   if (/invalid login|invalid_credentials/i.test(message))
     return "Check your sign-in details and try again.";
