@@ -4,7 +4,7 @@ A working classroom pilot for fictional records. The teacher view uses Lavender 
 
 ## Where to connect Supabase
 
-Open **[js/config.js](js/config.js)**. In the dedicated Wordside project on [Supabase](https://supabase.com/dashboard), click **Connect**. Copy the Project URL and the publishable key into the two empty strings. The publishable key is also under Project Settings → API Keys. See [js/config.example.js](js/config.example.js) for the format.
+Open **[js/config.js](js/config.js)**. In the dedicated Wordside project on [Supabase](https://supabase.com/dashboard), click **Connect**. Set the Project URL and the publishable key for your project. The publishable key is also under Project Settings → API Keys. See [js/config.example.js](js/config.example.js) for the format.
 
 | Wordside setting | Supabase value |
 | --- | --- |
@@ -54,7 +54,7 @@ supabase functions deploy create-student --project-ref YOUR_WORDSIDE_REF
 The CLI reads supabase/config.toml. Both endpoints validate the bearer token via Auth getUser before any privileged query and check the server-held role. Gateway JWT checking is disabled to allow modern signing keys. Keep the shared handler intact. Hosted functions use Supabase's built-in URL and server-only key. Do not put service credentials, database passwords or management tokens into Vite, GitHub, browser storage or chat.
 
 6. Enter the Wordside project settings as described in [Where to connect Supabase](#where-to-connect-supabase). Restart Vite. A production build without settings disables login.
-7. Choose **Create account**, register with a trusted test inbox, follow the email confirmation link and sign in as the new teacher. Create a class and a fictional student. Deliver the generated login privately and change the password in Account. Student IDs map to synthetic email addresses with no inbox. To recover a student password, a trusted operator must verify identity and reset via Auth administration. Never share demo passwords with real students.
+7. Choose **Create account**, register with a trusted test inbox, follow the email confirmation link and sign in as the new teacher. Create a class and a fictional student. Deliver the generated login privately and change the password in Account. Student IDs map to synthetic email addresses with no inbox. After verifying the student's identity, a teacher can issue a new temporary password from the roster. Never share demo passwords with real students.
 8. Publish a written task, submit from the student account, grade as teacher, request a revision and verify the next submission. Repeat with unrelated users to confirm isolation. Verify that logged-out callers cannot access records, unauthenticated function requests return 401, and students cannot provision accounts. Test recovery links, email delivery, archival, rate limits and failed provisioning in the dedicated project. A failed invitation can leave an unlinked Auth account. Inspect it before retrying. Unlinked identities have no classroom access.
 
 
@@ -138,11 +138,11 @@ and include per-item results; never retry successful items or expose generated
 credentials in logs. Share temporary credentials privately. Reset replaces the
 password but does not guarantee instant revocation of existing access tokens.
 
-These actions permanently remove database records, not archive them. The
-existing classroom archive remains the non-destructive alternative. The current
-Wordside pilot has no file/attachment storage; future file deletion must use
-authorized object-storage cleanup and retention rules before handling real
-student records.
+Archiving preserves the classroom. Deletion permanently removes its records.
+After a confirmed class or assessment deletion the teacher interface requests
+removal of the associated private files. Direct database deletions, interrupted
+uploads or connection failures may leave unreferenced objects. Include a check
+for those objects in the school's retention process.
 
 ### Regression checks
 
