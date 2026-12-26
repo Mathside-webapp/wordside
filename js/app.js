@@ -1,6 +1,6 @@
 import {rosterEditor} from "./sf1.js?v=12";
 import { coursework, scheduled } from "./coursework.js?v=moon12";
-import { records } from "./records.js?v=moon12";
+import { records } from "./records.js?v=moon13";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
 import {
@@ -111,7 +111,23 @@ function toast(msg) {
   status.textContent = msg;
   timer = setTimeout(() => (status.textContent = ""), 5000);
 }
+let createSource=null,createMotion=null;
+function chooserMotion(reverse=false){
+ if(reducedMotion.matches||!createSource?.isConnected||!modal.animate){if(reverse)modal.close();return}
+ createMotion?.cancel();
+ const from=createSource.getBoundingClientRect(),to=modal.getBoundingClientRect();
+ if(!from.width||!to.width){if(reverse)modal.close();return}
+ const dx=from.left+from.width/2-to.left-to.width/2;
+ const dy=from.top+from.height/2-to.top-to.height/2;
+ const frames=[
+ {transform:`translate(${dx}px,${dy}px) scale(${from.width/to.width},${from.height/to.height})`,opacity:.5,borderRadius:"64px"},
+ {transform:"translate(0,0) scale(1)",opacity:1,borderRadius:"26px"}
+ ];
+ createMotion=modal.animate(reverse?frames.reverse():frames,{duration:reverse?230:410,easing:reverse?"cubic-bezier(.5,0,.8,.4)":"cubic-bezier(.16,.85,.25,1)"});
+ if(reverse)createMotion.onfinish=()=>{if(modal.classList.contains("chooser"))modal.close()};
+}
 function show(title, html) {
+  createMotion?.cancel();createMotion=null;
   modal.classList.toggle("roster-import",html.includes('id="enrolSheet"'));
   modal.classList.toggle("anchored",title==="Teacher account");
   modal.classList.toggle("chooser",title==="Create");
@@ -243,6 +259,7 @@ async function login(role) {
 }
 modal.addEventListener("cancel", (e) => {
   if (accessSwitching) e.preventDefault();
+  if(modal.classList.contains("chooser")){e.preventDefault();chooserMotion(true)}
 });
 const classroomLoading = (role) =>
   loadingMessage(
@@ -498,7 +515,7 @@ function dock() {
     );
   return `<nav class="teacher-dock" aria-label="Teacher navigation">
  ${tab("Home", "nav", "Overview", "house")}${tab("Review", "nav", "Submissions", "inbox")}
- ${section==="Overview"?tool("Create","quick","","plus"):section==="Classes"?tool("Create class","class","","plus"):["Activities","Performance Tasks","Assessments"].includes(section)?tool("Create","new","","plus"):tool("Calendar","calendar","","calendar-days")}
+ ${section==="Overview"?btn("Create","quick","","tool dock-create",""):section==="Classes"?tool("Create class","class","","plus"):["Activities","Performance Tasks","Assessments"].includes(section)?tool("Create","new","","plus"):tool("Calendar","calendar","","calendar-days")}
  ${tab("Class Record", "nav", "Class Record", "table-2")}${tab("More", "drawer", "", "ellipsis")}</nav>`;
 }
 const teacherPages = {
@@ -861,7 +878,7 @@ function render(next = section, navigating = false) {
     <div class="nav-group">Workspace</div>${nav}</aside>
     <div class="body"><header class="mast"><strong>${esc(section)}</strong>
     <div class="user">${demo ? "<small>Local demo</small>" : ""}
-    ${["Overview","Classes","Activities","Performance Tasks","Assessments","Competencies"].includes(section)?btn("Create",section==="Overview"?"quick":section==="Classes"?"class":section==="Competencies"?"note":"new","","btn quick-create","plus"):""}${tool("Calendar","calendar","","calendar-days")}
+    ${["Overview","Classes","Activities","Performance Tasks","Assessments","Competencies"].includes(section)?btn("Create",section==="Overview"?"quick":section==="Classes"?"class":section==="Competencies"?"note":"new","","btn quick-create",section==="Overview"?"":"plus"):""}${tool("Calendar","calendar","","calendar-days")}
     <button class="profile" data-action="profile" aria-haspopup="dialog" aria-label="Open account"><span class="avatar">${me.prefs?.portrait ? `<img src="${esc(me.prefs?.portrait)}" alt="">` : esc(me.name.slice(0, 1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
     </div></header><div class="content" ${shimmer ? 'aria-busy="true"' : ""}>${shimmer ? panelSkeleton(section) : content()}</div></div>${dock()}</div>`;
     if (shimmer) revealPanel($(".library .content"));
@@ -1125,7 +1142,7 @@ document.onclick = async (e) => {
     }
     if (action === "forgot") reset();
     if (action === "password") password();
-    if (action === "close") modal.close();
+    if (action === "close") return modal.classList.contains("chooser")?chooserMotion(true):modal.close();
     if (action === "theme") {
       dark = !dark;
       localStorage.theme = dark ? "dark" : "light";
@@ -1242,7 +1259,11 @@ document.onclick = async (e) => {
         finish();
       }
     }
-    if(action==="quick"&&section==="Overview")show("Create",'<div class="pick">'+["Create classroom","Create activity","Create performance task"].map((title,i)=>`<button type="button" data-action="${i?"quickTask":"class"}" data-value="${["","Activity","Performance task"][i]}">${picture(i+10)}${title}</button>`).join("")+'</div>');
+    if(action==="quick"&&section==="Overview"){
+      createSource=b;
+      show("Create",'<div class="pick">'+["Classroom","Activity","Performance task"].map((title,i)=>`<button type="button" aria-label="Create ${title.toLowerCase()}" data-action="${i?"quickTask":"class"}" data-value="${["","Activity","Performance task"][i]}">${title}</button>`).join("")+'</div>');
+      chooserMotion();return;
+    }
     if (action === "quickTask") create(v);
     if(action==="new"||action==="class"||action==="quickTask"||action==="quick"){
       if(action==="class")openClass();
@@ -1401,6 +1422,10 @@ document.onclick = async (e) => {
   }
 };
 modal.addEventListener("click", (e) => {
+  if(e.target===modal&&modal.classList.contains("chooser")){
+    const r=modal.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)chooserMotion(true);
+  }
   if ((e.target===modal && modal.classList.contains("anchored")) || e.target.closest(".jump a")) modal.close();
 });
 document.onsubmit = async (e) => {

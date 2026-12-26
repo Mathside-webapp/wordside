@@ -68,10 +68,8 @@ export function records({
     `<fieldset class="themes"><legend>Choose a class cover</legend>${themes.map((t) => `<label><input type="radio" name="theme" value="${t}" ${cover(c) === t ? "checked" : ""}><span class="design ${t}"></span>${names[t]}</label>`).join("")}</fieldset>`;
   function card(c) {
     const students = members(c.id);
-    return `<section class="room-card"><button class="room-banner ${cover(c)}" data-action="roster" data-value="${c.id}"><span><small>English · Grade ${c.grade}</small><strong>${esc(c.name)}</strong><small>${esc(c.year)}</small></span></button>
- <div class="room-tools">${btn(students.length + " " + (students.length === 1 ? "learner" : "learners"), "roster", c.id, "plain", "users")}
- ${tool("Class record", "record", c.id, "table-2")}${c.archived ? "" : tool("Add students", "batch", c.id, "user-plus") + tool("Edit class", "editClass", c.id, "pencil")}
- ${tool(c.archived ? "Restore" : "Archive", "archive", c.id, c.archived ? "undo-2" : "archive")}${c.archived ? tool("Delete class", "discardClass", c.id, "trash-2") : ""}</div></section>`;
+    return `<section class="room-card"><button class="room-banner ${cover(c)}" data-action="roster" data-value="${c.id}"><span><small>English · Grade ${c.grade}</small><strong>${esc(c.name)}</strong><small>${esc(c.year)} · ${students.length} ${students.length===1?"learner":"learners"}</small></span></button>
+ <button type="button" class="room-more" data-action="roster" data-value="${c.id}" aria-label="Manage ${esc(c.name)}" title="Manage class" aria-haspopup="dialog"><span aria-hidden="true">⋮</span></button></section>`;
   }
   function table() {
     const c = cls(selected),
@@ -178,7 +176,14 @@ export function records({
     show(
       c.name + " · Roster",
       `<div id="roster" data-room="${c.id}"><p>Grade ${c.grade} · ${esc(c.year)} · ${list.length} ${list.length === 1 ? "learner" : "learners"}</p>
- <div class="row">${c.archived ? "" : btn("Add students", "batch", c.id, "btn primary", "user-plus") + (hasOthers ? btn("Enroll existing", "enroll", c.id) : "")}${btn("Class record", "record", c.id, "btn", "table-2") + btn("Export roster", "rosterExport", c.id, "plain", "file-text")}</div>
+ <div class="row roster-actions">${c.archived
+   ? btn("Restore class","archive",c.id,"btn primary","undo-2")
+   : btn("Add students","batch",c.id,"btn primary","user-plus")+
+     btn("Edit class","editClass",c.id,"btn","pencil")+
+     btn("Archive class","archive",c.id,"btn","archive")+
+     (hasOthers?btn("Enroll existing","enroll",c.id):"")}
+ ${btn("Class record","record",c.id,"btn","table-2") + btn("Export roster","rosterExport",c.id,"plain","file-text")}
+ ${c.archived?btn("Delete class","discardClass",c.id,"btn danger","trash-2"):""}</div>
  ${list.length ? '<input type="search" placeholder="Search learners" aria-label="Search learners">' : ""}
  ${list.length && !c.archived ? '<div class="row"><label><input type="checkbox" id="all-members"> Select visible</label>' + btn("Reset selected", "resetSelected", "", "plain", "key-round") + "</div>" : ""}
  ${list.map((id) => `<div class="member-line"><label>${c.archived ? "" : `<input type="checkbox" value="${id}">`}${person(id)}</label>${c.archived ? "" : tool("Reset password", "resetOne", id, "key-round") + tool("Remove from class", "removeMember", id, "x")}</div>`).join("") || "<p>No learners yet.</p>"}</div>`,

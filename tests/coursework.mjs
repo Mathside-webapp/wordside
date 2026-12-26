@@ -54,7 +54,8 @@ try {
   const post = "Through the looking glass";
   const open = () => tab.getByText(post, { exact: true }).first().click();
   await click("Classes");
-  await click("Edit class");
+  await tab.getByTitle("Manage class").first().click();
+  await press("Edit class");
   await dialog.locator(".themes label").filter({ hasText: "Enchanted Forest" }).click();
   await shot("choose-cover");
   await press("Save changes");

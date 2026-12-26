@@ -99,10 +99,12 @@ try {
   await tab.getByText("Poem recital").first().waitFor();
   await click("Classes");
   const orchid = tab.locator("section").filter({ hasText: "Orchid" });
-  await orchid.getByTitle("Archive", { exact: true }).click();
+  await orchid.getByTitle("Manage class").click();
+  await press("Archive class");
   await press("Archive class");
   await click("Archive");
-  await orchid.getByTitle("Restore").click();
+  await orchid.getByTitle("Manage class").click();
+  await press("Restore class");
   await press("Restore class");
   await click("Performance Tasks");
   await tab.getByText("Poem recital").first().click();
@@ -116,10 +118,12 @@ try {
     0,
   );
   await click("Classes");
-  await orchid.getByTitle("Archive", { exact: true }).click();
+  await orchid.getByTitle("Manage class").click();
+  await press("Archive class");
   await press("Archive class");
   await click("Archive");
-  await orchid.getByTitle("Delete class").click();
+  await orchid.getByTitle("Manage class").click();
+  await press("Delete class");
   await press("Delete class");
   await dialog.waitFor({ state: "hidden" });
   assert.equal(await orchid.count(), 0);

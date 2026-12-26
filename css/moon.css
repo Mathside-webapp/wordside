@@ -64,3 +64,32 @@ body:has(.library) #modal.roster-import{width:min(800px,96vw)}
 #enrolSheet summary{cursor:pointer}
 @media(max-width:1050px){.library .mast .quick-create{display:inline-flex;padding:8px 12px}.library .mast .user{margin-left:auto;flex:none}.library .mast strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
 @media(max-width:610px){#modal .learner-row{grid-template-columns:1fr 1fr 32px}#modal .learner-row input:first-child{grid-column:1/-1}.library .mast .quick-create{font-size:13px}.library .mast .user{gap:5px}.library .mast .quick-create svg{display:none}.library .workhead{flex-wrap:wrap}}
+body:has(.library) #modal[open].chooser{
+ width:min(850px,94vw);max-width:94vw;max-height:90dvh;box-sizing:border-box;
+ padding:clamp(26px,4vw,48px);border-radius:26px;transform-origin:center;
+ animation:none;transition:none;background:linear-gradient(135deg,#fffcf7,#f4edff);
+}
+body:has(.library) #modal.chooser h2{font-size:clamp(28px,3vw,38px);margin:0 0 26px}
+#modal.chooser .pick{gap:16px}
+#modal.chooser .pick button{display:flex;justify-content:center;align-items:center;text-align:center;
+ min-height:clamp(130px,19vh,190px);font:700 clamp(18px,2vw,24px)/1.3 playfair-display,serif;
+ padding:14px;border-radius:18px;background:#fffdf9;box-shadow:0 5px 16px #4927650a}
+#modal.chooser .pick button:nth-child(2){background:#efe5ff}
+#modal.chooser .pick button:nth-child(3){background:#fce8ed}
+#modal.chooser .pick button:is(:hover,:focus-visible){border-color:#7751a1;box-shadow:0 5px 16px #49276520}
+.library .teacher-dock .dock-create{font-size:12px;font-weight:700;padding:0;min-width:54px}
+.library .room-card{position:relative}
+.library .room-card .room-banner{padding-right:68px;height:100%}
+.library .room-more{position:absolute;top:12px;right:12px;display:grid;place-items:center;
+ background:#241833ce;color:white;border-radius:50%;width:42px;height:42px;cursor:pointer;
+ border:1px solid #ffffff69;font:700 27px/1 system-ui;padding:0}
+.library .room-more:is(:hover,:focus-visible){background:#5c3a80;outline:2px solid #fff}
+body:has(.library) #modal[open]:has(#roster){width:min(880px,95vw);max-width:95vw;max-height:90dvh;box-sizing:border-box}
+#modal #roster .roster-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin:18px 0 24px}
+#modal #roster .roster-actions button{white-space:normal;min-height:44px;padding:10px 14px;font-size:14px}
+@media(max-width:620px){
+ #modal.chooser .pick{grid-template-columns:1fr;gap:10px}
+ #modal.chooser .pick button{min-height:78px;font-size:20px}
+ #modal #roster .roster-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+ #modal #roster .roster-actions button{font-size:13px;justify-content:center;padding:8px;min-width:0}
+}
