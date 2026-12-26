@@ -1,6 +1,6 @@
 import {rosterEditor} from "./sf1.js?v=12";
-import { coursework, scheduled } from "./coursework.js?v=moon12";
-import { records } from "./records.js?v=moon13";
+import { coursework, scheduled } from "./coursework.js?v=moon14";
+import { records } from "./records.js?v=moon14";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
 import {
@@ -11,7 +11,7 @@ import {
   loadingMessage,
   updateConfirmation,
   registrationStep,
-} from "./access.js?v=moon12";
+} from "./access.js?v=moon14";
 import { home, brand, icon, art } from "./home.js?v=curtain-6";
 import {
   api,
@@ -23,7 +23,7 @@ import {
   deleteEntry,
   deleteClassroomRecord,
   provision,
-} from "./data.js?v=moon12";
+} from "./data.js?v=moon14";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
   modal = $("#modal"),
@@ -331,7 +331,7 @@ function response(s) {
       " · " +
       fmt(s.created_at) +
       (Date.parse(s.created_at) > Date.parse(a.due_at) ? " · Late" : ""),
-    r
+    s.requested?"Resubmission requested":r
       ? (r.revise ? "Revise · " : "") + r.score + "/" + a.points
       : "Awaiting review",
     "response",
@@ -593,6 +593,120 @@ function profileIdentity() {
   return `<div class="member-id"><span class="account-initial" aria-hidden="true">${photo ? `<img src="${esc(photo)}" alt="">` : esc(initials)}</span>
     <div><strong>${esc(me.name)}</strong><small>${esc(me.email || "Teacher")}</small></div></div>`;
 }
+let taskView="All";
+const photoFor=id=>data.learner_photos?.find(p=>p.id===id)?.photo;
+function statusPanel(teacherView){
+ const tabs=["All","Submitted","To Do","Missed"];
+ const rows=[];
+ for(const a of tasks().filter(a=>!scheduled(a))){
+  const ids=teacherView?data.enrollments.filter(e=>e.class_id===a.class_id).map(e=>e.student_id):[me.id];
+  for(const id of ids){
+   const s=latest(a.id,id);
+   const state=s&&!review(s.id)?.revise?"Submitted":Date.parse(a.due_at)<Date.now()?"Missed":"To Do";
+   rows.push({state,draw:()=>!teacherView?task(a):s?response(s):row(a.title,person(id)+" · "+cname(cls(a.class_id))+" · "+fmt(a.due_at),state,"workStudents",a.id)});
+  }
+ }
+ const items=rows.filter(x=>taskView==="All"||x.state===taskView);
+ return '<div class="record-tabs">'+tabs.map(t=>'<button data-action="statusTab" data-value="'+t+'" aria-pressed="'+(t===taskView)+'">'+t+' · '+rows.filter(x=>t==="All"||x.state===t).length+'</button>').join("")+'</div><input aria-label="Search tasks" id="filter" placeholder="Search by title or name">'+(items.map(x=>x.draw()).join("")||empty("No matching work yet."));
+}
+async function checked(query){
+ const {data:result,error}=await query;
+ if(error)throw error;
+ return result;
+}
+async function learnerSignIn(lrn,password){
+ const {data:tokens,error}=await api.functions.invoke("learner-login",{body:{lrn,password}});
+ if(error)throw Error("Check your LRN and password or use your student username.");
+ return api.auth.setSession(tokens);
+}
+function settingsForm(title,fields,saveChanges){
+ show(title,'<form id="setting">'+fields+submit("Save")+'</form>');
+ const f=modal.querySelector("#setting");
+ f.onsubmit=async event=>{
+  event.preventDefault();event.stopPropagation();
+  if(event.submitter.disabled)return;
+  event.submitter.disabled=true;
+  try{
+   await saveChanges(Object.fromEntries(new FormData(f)));
+   modal.close();await load(me.role);render();toast("Saved");
+  }catch(e){fail(e.code==="23505"?Error("This LRN is already used in your roster."):e)}
+  finally{event.submitter.disabled=false}
+ };
+ return f;
+}
+function weightDialog(c){
+ const f=settingsForm("Class record weights",'<label>Grading preset<select id="scheme"><option value="">Custom</option><option value="30,50,20">English · Quarterly · 30 / 50 / 20</option><option value="20,50,30">English · Term · 20 / 50 / 30</option></select></label>'+["Written work","Performance tasks","Exams"].map((label,i)=>field(label+" (%)","w"+i,"number",'min="0" max="100" value="'+c.weights[i]+'"')).join("")+'<label><input type="checkbox" name="split" '+(c.split_exams?"checked":"")+'> Split exams into Test 1 (30%), Test 2 (30%) and Term exam (40%)</label><small>Weights apply to all published work in this class. The initial grade is the weighted percentage before transmutation.</small>',async x=>{
+  const weights=[+x.w0,+x.w1,+x.w2];
+  if(weights.reduce((a,b)=>a+b,0)!==100)throw Error("Weights must total 100%.");
+  await checked(api.from("classes").update({weights,split_exams:!!x.split}).eq("id",c.id));
+ });
+ f.querySelector("select").onchange=e=>{
+  if(!e.target.value)return;
+  e.target.value.split(",").forEach((v,i)=>f.elements["w"+i].value=v);
+  f.elements.split.checked=e.target.value==="20,50,30";
+ };
+}
+function photoDialog(){
+ let image;
+ const f=settingsForm("Profile picture",'<input type="file" accept="image/jpeg,image/png,image/webp" required><canvas class="crop" width="240" height="240"></canvas>'+["Zoom","Horizontal","Vertical"].map((label,i)=>'<label>'+label+'<input type="range" min="'+(i?0:100)+'" max="'+(i?100:350)+'" value="'+(i?50:100)+'"></label>').join(""),async()=>{
+  if(!image)throw Error("Choose a valid image first.");
+  await checked(api.from("learner_photos").upsert({id:me.id,photo:canvas.toDataURL("image/jpeg",.84)}));
+ });
+ const canvas=f.querySelector("canvas"),ctx=canvas.getContext("2d");
+ function draw(){
+  if(!image)return;
+  const [z,x,y]=Array.from(f.querySelectorAll("[type=range]"),r=>r.value/100);
+  const size=Math.min(image.width,image.height)/z;
+  ctx.fillStyle="#fff";ctx.fillRect(0,0,240,240);
+  ctx.drawImage(image,(image.width-size)*x,(image.height-size)*y,size,size,0,0,240,240);
+ }
+ f.oninput=draw;
+ f.querySelector("input").onchange=async e=>{
+  image=null;
+  const file=e.target.files[0];
+  if(!file||file.size>8*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type))return fail(Error("Choose a JPG, PNG or WebP under 8 MB."));
+  try{image=await createImageBitmap(file);draw()}catch{fail(Error("Unable to read this image."))}
+ };
+}
+const pushCall=body=>checked(api.functions.invoke("wordside-push",{body}));
+async function pushSettings(enable){
+ if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))throw Error("Use a browser with notifications. On iPhone or iPad, add Wordside to your Home Screen first.");
+ if(enable&&await Notification.requestPermission()!=="granted")throw Error("Allow notifications in your browser settings first.");
+ await navigator.serviceWorker.register("./sw.js");
+ const worker=await navigator.serviceWorker.ready;
+ let sub=await worker.pushManager.getSubscription();
+ if(!enable){
+  if(sub){await sub.unsubscribe();await pushCall({action:"remove",sub:sub.toJSON()})}
+  localStorage.removeItem("wordside:alerts");
+  return;
+ }
+ const {publicKey}=await pushCall({action:"key"});
+ if(!sub)sub=await worker.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(publicKey.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0))});
+ await pushCall({action:"register",sub:sub.toJSON()});
+ localStorage.setItem("wordside:alerts",me.id);
+}
+function alertsButton(){
+ if(demo)return "";
+ const on=localStorage["wordside:alerts"]===me.id;
+ return btn(on?"Disable device notifications":"Enable device notifications","alerts",on?"off":"on",isTeacher()?"member-action":"btn","bell");
+}
+async function teams(id){
+ const list=await checked(api.rpc("work_teams",{work_id:id}));
+ const groups=new Map();
+ for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
+ show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
+}
+function checkVersion(){
+ if(modal.open||document.querySelector("form,.workspace, #release-notice")||document.hidden)return;
+ fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
+  if(!(v.release>14)||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
+  const notice=document.createElement("aside");
+  notice.id="release-notice";notice.setAttribute("role","status");
+  notice.innerHTML="<b>Wordside update available</b>"+btn("Update now","upgrade","","btn primary")+btn("Later","defer");
+  document.body.append(notice);
+ }).catch(()=>{});
+}
+
 function teacherProfile() {
   const details = [
     ["school", "School", me.school],
@@ -615,6 +729,7 @@ function teacherProfile() {
     <label class="portrait-picker">${icon("image", 17)} Choose profile picture<input type="file" id="portrait-file" accept="image/png,image/jpeg,image/webp"></label><small class="portrait-note">Synced across devices. Maximum 1 MB.</small>
     <dl>${details.map(([symbol, label, value]) => `<div><dt>${icon(symbol, 18)}${label}</dt><dd>${esc(value || "Not provided")}</dd></div>`).join("")}</dl></section>
     <section class="chapter-card"><h2>Preferences &amp; security</h2>
+      ${alertsButton()}
       ${btn("View classes", "nav", "Classes", "member-action", "users")}
       ${demo ? "" : btn("Change password", "password", "", "member-action", "key-round")}
       ${btn("Sign out", "logout", "", "member-action", "log-out")}
@@ -693,13 +808,7 @@ function teacherContent() {
     return (
       teacherHeading(section, `${waiting.length} to review`) +
       `<div class="chapter-summary">${icon("inbox", 22)} <strong>${waiting.length}</strong> awaiting feedback <span>·</span> ${submissions.length} total</div>` +
-      (submissions.length
-        ? `<section class="chapter-card"><h2>All responses</h2><label class="chapter-search">${icon("search", 18)}<input aria-label="Filter by title or name" placeholder="Find a learner or task" id="filter"></label>${submissions.map(response).join("")}</section>`
-        : teacherEmpty(
-            "inbox",
-            "Nothing to review yet",
-            "Student submissions will appear here after an assessment is published.",
-          ))
+      '<section class="chapter-card">'+statusPanel(true)+'</section>'+ (submissions.length?'<details><summary>Submission history</summary>'+submissions.map(response).join("")+'</details>':teacherEmpty("inbox","Nothing to review yet","Responses appear here after students submit."))
     );
   }
   if (section === "Class Record")
@@ -727,7 +836,7 @@ function content() {
   if (section === "Account")
     return panel(
       me.name,
-      `<p>${esc(me.role)} account</p><div class="row">${demo ? "" : btn("Change password", "password")}${btn("Switch theme", "theme") + btn("Sign out", "logout", "", "btn primary")}</div>`,
+      `<p>${esc(me.role)} account</p>${!demo&&me.role==="student"?(photoFor(me.id)?'<img class="crop" src="'+esc(photoFor(me.id))+'" alt="Profile picture">'+btn("Remove picture","removePhoto"):"")+btn("Choose profile picture","photo")+alertsButton():""}<div class="row">${demo ? "" : btn("Change password", "password")}${btn("Switch theme", "theme") + btn("Sign out", "logout", "", "btn primary")}</div>`,
     );
   if (section === "Administration")
     return panel(
@@ -735,7 +844,7 @@ function content() {
       `<p>Send an invitation only to an approved teacher’s email.</p><form id="teacher">${field("Full name", "name") + field("Email", "email", "email") + submit("Approve and send invitation")}</form>`,
     );
   if (section === "Tasks")
-    return panel(section, tasks().map(task).join("") || empty("No tasks yet."));
+    return panel(section,statusPanel(false));
   if (["Submissions", "Feedback"].includes(section))
     return panel(
       section,
@@ -885,7 +994,7 @@ function render(next = section, navigating = false) {
     scrollTo(0, 0);
     return;
   }
-  page.innerHTML = `<div class="dash ${t ? "teacher" : "student"}">${t ? "<aside>" + brand + nav + "</aside>" : ""}<div class="body"><header class="mast">${t ? btn("Menu", "drawer", "", "plain", "menu") : ""}${brand}${t ? "<strong>" + esc(section) + "</strong>" : "<nav>" + nav + "</nav>"}<div class="user">${demo ? "<small>Local demo</small>" : ""}${btn("Refresh", "refresh", "", "plain") + btn(me.name.slice(0, 1), "nav", "Account", "avatar") + btn("Sign out", "logout", "", "plain")}</div></header><div class="content">${content()}</div></div></div>`;
+  page.innerHTML = `<div class="dash ${t ? "teacher" : "student"}">${t ? "<aside>" + brand + nav + "</aside>" : ""}<div class="body"><header class="mast">${t ? btn("Menu", "drawer", "", "plain", "menu") : ""}${brand}${t ? "<strong>" + esc(section) + "</strong>" : "<nav>" + nav + "</nav>"}<div class="user">${demo ? "<small>Local demo</small>" : ""}${btn("Refresh", "refresh", "", "plain") + (photoFor(me.id)?'<button class="avatar" aria-label="Account" data-action="nav" data-value="Account"><img class="learner-photo" alt="" src="'+esc(photoFor(me.id))+'"></button>':btn(me.name.slice(0, 1), "nav", "Account", "avatar")) + btn("Sign out", "logout", "", "plain")}</div></header><div class="content">${content()}</div></div></div>`;
   scrollTo(0, 0);
 }
 function create(
@@ -926,12 +1035,12 @@ function studio(a, s) {
   }
   const instructions = panel(
     a.title,
-    `<small>${a.kind === "Activity" ? esc(a.category) : "Performance task"} · ${a.points} points · Due ${fmt(a.due_at)}</small>${a.competency ? "<p><strong>Competency</strong> · " + esc(a.competency) + "</p>" : ""}<p class="prose">${esc(a.prompt)}</p>${a.passage ? btn("A−", "size", "-1") + btn("A+", "size", "1") + '<article class="prose">' + course.prose(a.passage) + "</article>" : ""}${course.materials(a)}${multi && t && !s ? course.answers(a) : ""}`,
+    `${a.team_size>1&&!demo?btn("View team members","teams",a.id)+"<p>One person submits for the team. Feedback and scores are shared.</p>":""}<small>${a.kind === "Activity" ? esc(a.category) : "Performance task"} · ${a.points} points · Due ${fmt(a.due_at)}</small>${a.competency ? "<p><strong>Competency</strong> · " + esc(a.competency) + "</p>" : ""}<p class="prose">${esc(a.prompt)}</p>${a.passage ? btn("A−", "size", "-1") + btn("A+", "size", "1") + '<article class="prose">' + course.prose(a.passage) + "</article>" : ""}${course.materials(a)}${multi && t && !s ? course.answers(a) : ""}`,
   );
   const submitted = s
     ? panel(
         "Response · " + s.version,
-        `<b>${person(s.student_id)}</b><small>${fmt(s.created_at)}</small>${multi ? course.answers(a, s.answers) : `<article class="prose">${esc(s.body)}</article>`}`,
+        `${s.auto_count?"<p>Automatically checked · "+s.auto_correct+" of "+s.auto_count+" correct</p>":""}${s.requested?"<p>Resubmission requested · Awaiting teacher decision</p>":!demo&&!t&&!closed&&!editable&&latest(a.id)?.id===s.id?btn("Request resubmission","requestRevision",s.id):""}<b>${person(s.student_id)}</b><small>${fmt(s.created_at)}</small>${multi ? course.answers(a, s.answers) : `<article class="prose">${esc(s.body)}</article>`}`,
       )
     : "";
   const feedback = r
@@ -947,10 +1056,10 @@ function studio(a, s) {
       )
     : "";
   const grading =
-    t && s && !r && !closed
+    t && s && (!r||!demo) && !closed
       ? panel(
-          "Evaluate",
-          `<form id="grade" data-id="${s.id}">${field("Score out of " + a.points, "score", "number", `min="0" max="${a.points}"`) + area("Feedback", "feedback", "", 'required maxlength="8000"')}<label><input type="checkbox" name="revise"> Request revision</label>${submit("Publish feedback")}</form>`,
+          r?"Update score and feedback":"Evaluate",
+          `<form id="grade" data-id="${s.id}">${field("Score out of " + a.points, "score", "number", `min="0" max="${a.points}" value="${r?.score??""}"`) + area("Feedback", "feedback", r?.feedback||"", 'required maxlength="8000"')}<label><input type="checkbox" name="revise" ${r?.revise?"checked":""}> ${s.requested?"Approve resubmission (leave unchecked to decline)":"Allow revision"}</label>${submit("Publish feedback")}</form>`,
         )
       : "";
   const list =
@@ -1047,6 +1156,7 @@ const reset = () =>
     `<p>Students with a generated username should contact their school administrator.</p><form id="reset">${field("Staff email", "email", "email") + submit("Send reset link")}</form>`,
   );
 async function signOut() {
+  if(api&&localStorage["wordside:alerts"]===me.id)await pushSettings(false).catch(()=>localStorage.removeItem("wordside:alerts"));
   if (api) {
     const { error } = await api.auth.signOut({ scope: "local" });
     if (error) throw error;
@@ -1147,6 +1257,28 @@ document.onclick = async (e) => {
       dark = !dark;
       localStorage.theme = dark ? "dark" : "light";
       theme();
+    }
+    if(action==="statusTab"){taskView=v;return render()}
+    if(action==="lrn"){
+      const number=await checked(api.rpc("roster_number",{learner:v}));
+      return settingsForm("Student LRN","<p>"+person(v)+"</p><label>12-digit LRN (clear to remove)<input inputmode='numeric' pattern='[0-9]{12}' maxlength='12' name='lrn' value='"+esc(number||"")+"'></label>",x=>checked(api.rpc("roster_number",{learner:v,replacement:x.lrn})));
+    }
+    if(action==="weights")return weightDialog(cls(v));
+    if(action==="photo")return photoDialog();
+    if(action==="removePhoto"){await checked(api.from("learner_photos").delete().eq("id",me.id));await load(me.role);return render()}
+    if(action==="teams")return await teams(v);
+    if(action==="requestRevision"){
+      await checked(api.rpc("ask_revision",{sid:v}));await load(me.role);render("Tasks");return toast("Resubmission request sent");
+    }
+    if(action==="alerts"){
+      b.disabled=true;
+      try{await pushSettings(v==="on");render();toast(v==="on"?"Notifications enabled":"Notifications disabled")}finally{b.disabled=false}
+      return;
+    }
+    if(action==="defer")return $("#release-notice")?.remove();
+    if(action==="upgrade"){
+      if(modal.open||$("form,.workspace"))return toast("Finish editing before updating.");
+      const url=new URL(location.href);url.searchParams.set("build",Date.now());location.replace(url);return;
     }
     if (action === "logout") await signOut();
     if (action === "nav") {
@@ -1498,7 +1630,7 @@ document.onsubmit = async (e) => {
     }
     if (type === "login") {
       const name = x.username.trim();
-      const { error } = await api.auth.signInWithPassword({
+      const { error } = /^\d{12}$/.test(name)?await learnerSignIn(name,x.password):await api.auth.signInWithPassword({
         email: name.includes("@") ? name : name + "@student.wordside.invalid",
         password: x.password,
       });
@@ -1567,7 +1699,9 @@ document.onsubmit = async (e) => {
       localStorage.removeItem(key(id));
       next = "Tasks";
     } else if (type === "grade") {
-      await save("reviews", {
+      if(review(id)){
+        await checked(api.from("reviews").update({score:+x.score,feedback:x.feedback,revise:!!x.revise}).eq("submission_id",id).select().single());
+      }else await save("reviews", {
         submission_id: id,
         feedback: x.feedback,
         score: +x.score,
@@ -1652,6 +1786,9 @@ async function checkRelease() {
   }
 }
 setInterval(checkRelease, 60000);
+setInterval(checkVersion,60000);
+window.addEventListener("focus",checkVersion);
+checkVersion();
 document.addEventListener("visibilitychange", checkRelease);
 start("entry");
 document.querySelector("#entry-preload")?.remove();

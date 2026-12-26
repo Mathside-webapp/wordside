@@ -1,4 +1,4 @@
-import { api, data, demo } from "./data.js?v=moon12";
+import { api, data, demo } from "./data.js?v=moon14";
 import { icon } from "./home.js?v=curtain-6";
 import { zipSync, strToU8 } from "./vendor/fflate.js";
 const themes = ["Library", "Window", "Journal", "Lavender", "Quill", "Stories","Autumn","Sky","Royal","Sunrise"];
@@ -71,13 +71,28 @@ export function records({
     return `<section class="room-card"><button class="room-banner ${cover(c)}" data-action="roster" data-value="${c.id}"><span><small>English · Grade ${c.grade}</small><strong>${esc(c.name)}</strong><small>${esc(c.year)} · ${students.length} ${students.length===1?"learner":"learners"}</small></span></button>
  <button type="button" class="room-more" data-action="roster" data-value="${c.id}" aria-label="Manage ${esc(c.name)}" title="Manage class" aria-haspopup="dialog"><span aria-hidden="true">⋮</span></button></section>`;
   }
+  function weightedGrade(c,id){
+    const weights=c.weights||[30,50,20], scores=Array.from({length:5},()=>[0,0]);
+    const split=c.split_exams;
+    const parts=split?[weights[0],weights[1],weights[2]*.3,weights[2]*.3,weights[2]*.4]:weights;
+    for(const a of data.assignments){
+      if(a.class_id!==c.id||Date.parse(a.publish_at)>Date.now())continue;
+      const index=a.exam?(split?1+a.exam:2):Number(a.kind==="Performance task");
+      if(!parts[index])continue;
+      const s=latest(a.id,id),r=s&&review(s.id);
+      if(!r||r.revise)return "Pending";
+      scores[index][0]+=r.score;scores[index][1]+=a.points;
+    }
+    if(parts.some((w,i)=>w&&!scores[i][1]))return "Pending";
+    return Number(parts.reduce((sum,w,i)=>w?sum+w*scores[i][0]/scores[i][1]:sum,0).toFixed(2));
+  }
   function table() {
     const c = cls(selected),
       items = data.assignments
         .filter(
           (a) =>
             a.class_id === selected &&
-            a.kind === kind &&
+            (a.exam ? kind==="Exams" : a.kind === kind) &&
             !(Date.parse(a.publish_at) > Date.now()),
         )
         .sort((a, b) => a.due_at.localeCompare(b.due_at));
@@ -105,6 +120,7 @@ export function records({
       );
       return {
         name: data.profiles.find((p) => p.id === id)?.name || "Former learner",
+        initial:weightedGrade(c,id),
         entries,
         total,
       };
@@ -114,7 +130,7 @@ export function records({
     const headings = [
       "Learner",
       ...items.map((a) => a.title + " / " + a.points),
-      "Points / " + max,
+      "Points / " + max,"Initial grade (%)",
     ];
     return {
       exportFile: () =>
@@ -124,14 +140,15 @@ export function records({
             ...rows.map((r) => [
               r.name,
               ...r.entries.map((e) => e.label),
-              r.total,
+              r.total,r.initial,
             ]),
           ],
           c.name + " - " + kind,
         ),
       html: `<div class="record-filters"><label>Choose a class<select id="record-room">${data.classes.map((x) => `<option value="${x.id}" ${x.id === selected ? "selected" : ""}>Grade ${x.grade} · ${esc(x.name)} · ${esc(x.year)}${x.archived ? " (archived)" : ""}</option>`).join("")}</select></label>
- <div class="row">${btn("View roster", "roster", c.id, "btn", "users") + btn("Export Excel", "excel", "", "btn primary", "table-2")}</div></div>
- <div class="record-tabs">${["Activity", "Performance task"].map((k, i) => `<button data-action="recordKind" data-value="${k}" aria-pressed="${kind === k}">${icon(i ? "clipboard-list" : "files", 16)}${i ? "Performance Tasks" : "Written Works"}</button>`).join("")}</div>
+ <div class="row">${btn("View roster", "roster", c.id, "btn", "users") + (demo||c.archived?"":btn("Weights","weights",c.id)) + btn("Export Excel", "excel", "", "btn primary", "table-2")}</div></div>
+ <p>Initial grade · Written work / Performance / Exams · ${(c.weights||[30,50,20]).join(" / ")}%. Pending until all weighted components are graded.</p>
+ <div class="record-tabs">${["Activity", "Performance task","Exams"].map((k, i) => `<button data-action="recordKind" data-value="${k}" aria-pressed="${kind === k}">${icon(i ? "clipboard-list" : "files", 16)}${i===2?"Exams":i ? "Performance Tasks" : "Written Works"}</button>`).join("")}</div>
  ${
    items.length
      ? `<div class="record-scroll" role="region" aria-label="Scores" tabindex="0"><table><thead><tr>${headings.map((t) => '<th scope="col">' + esc(t) + "</th>").join("")}</tr></thead>
@@ -139,7 +156,7 @@ export function records({
    .slice(15 * page, 15 * page + 15)
    .map(
      (r) =>
-       `<tr><th scope="row">${esc(r.name)}</th>${r.entries.map((e) => "<td>" + (e.s ? btn(String(e.label) + (e.revise ? " · Revise" : ""), "response", e.s.id, "plain") : "—") + "</td>").join("")}<td><b>${r.total}</b></td></tr>`,
+       `<tr><th scope="row">${esc(r.name)}</th>${r.entries.map((e) => "<td>" + (e.s ? btn(String(e.label) + (e.revise ? " · Revise" : ""), "response", e.s.id, "plain") : "—") + "</td>").join("")}<td><b>${r.total}</b></td><td>${r.initial}</td></tr>`,
    )
    .join("")}</tbody></table></div>
  <p>${rows.length ? "Select a score or pending response to review it. Totals include graded work only." : "No learners enrolled."}</p>
@@ -186,7 +203,7 @@ export function records({
  ${c.archived?btn("Delete class","discardClass",c.id,"btn danger","trash-2"):""}</div>
  ${list.length ? '<input type="search" placeholder="Search learners" aria-label="Search learners">' : ""}
  ${list.length && !c.archived ? '<div class="row"><label><input type="checkbox" id="all-members"> Select visible</label>' + btn("Reset selected", "resetSelected", "", "plain", "key-round") + "</div>" : ""}
- ${list.map((id) => `<div class="member-line"><label>${c.archived ? "" : `<input type="checkbox" value="${id}">`}${person(id)}</label>${c.archived ? "" : tool("Reset password", "resetOne", id, "key-round") + tool("Remove from class", "removeMember", id, "x")}</div>`).join("") || "<p>No learners yet.</p>"}</div>`,
+ ${list.map((id) => `<div class="member-line"><label>${c.archived ? "" : `<input type="checkbox" value="${id}">`}${data.learner_photos?.find(p=>p.id===id)?'<img class="learner-photo" alt="" src="'+esc(data.learner_photos.find(p=>p.id===id).photo)+'">':""}${person(id)}</label>${c.archived ? "" : (demo?"":btn("LRN","lrn",id,"plain")) + tool("Reset password", "resetOne", id, "key-round") + tool("Remove from class", "removeMember", id, "x")}</div>`).join("") || "<p>No learners yet.</p>"}</div>`,
     );
     const root = document.getElementById("roster");
     root.oninput = (e) => {
@@ -226,7 +243,7 @@ export function records({
     show(
       remove ? "Remove learner?" : "Reset passwords?",
       `<p>${ids.map(person).join(", ")}</p><p>${remove ? "The account and submitted work will be kept." : "The current passwords will stop working. Share each new password privately."}</p>
- <form id="members" data-room="${root.dataset.room}" data-op="${remove ? "remove-student" : "reset-student-passwords"}" data-ids="${ids.join(",")}"><div class="dialog-actions">${btn("Cancel", "roster", root.dataset.room) + submit(remove ? "Remove learner" : "Reset passwords")}</div></form>`,
+ <form id="members" data-room="${root.dataset.room}" data-op="${remove ? "remove-student" : "reset-student-passwords"}" data-ids="${ids.join(",")}">${!remove&&ids.length>1?'<label><input type="checkbox" name="shared"> Use one shared password for everyone selected</label><small>Individual passwords are safer. Ask learners to change a shared password immediately.</small>':""}<div class="dialog-actions">${btn("Cancel", "roster", root.dataset.room) + submit(remove ? "Remove learner" : "Reset passwords")}</div></form>`,
     );
   }
   async function manage(f) {
@@ -247,7 +264,7 @@ export function records({
       )
         throw Error("Enter 1 to 20 student names, up to 100 characters each.");
     } else if (op === "remove-student") body.student_id = ids[0];
-    else body.student_ids = ids;
+    else {body.student_ids=ids;body.shared=!!f.elements.shared?.checked;}
     const { data: result, error } = await api.functions.invoke(op, { body });
     if (error) throw error;
     if (result.results) {

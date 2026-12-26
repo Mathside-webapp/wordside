@@ -1,0 +1,17 @@
+import {readFileSync} from "node:fs";
+import assert from "node:assert/strict";
+const read=name=>readFileSync(new URL("../js/"+name+".js",import.meta.url),"utf8");
+const records=read("records"),app=read("app");
+const data={assignments:[0,0,1,2,3].map((exam,id)=>({exam,id,kind:id===1?"Performance task":"Activity",points:10,class_id:"test"}))};
+let scores=[8,9,10,8,6];
+const grade=Function("data","latest","review",records.slice(records.indexOf("function weightedGrade"),records.indexOf("function table()"))+";return weightedGrade")(data,id=>({id}),id=>scores[id]==null?null:{score:scores[id]});
+const c={id:"test",weights:[20,50,30],split_exams:true};
+assert.equal(grade(c,"s"),84.4);
+scores[4]=null;
+assert.equal(grade(c,"s"),"Pending");
+c.weights=[40,60,0];
+assert.equal(grade(c,"s"),86);
+const version=JSON.parse(readFileSync(new URL("../version.json",import.meta.url)));
+assert.ok(app.includes("v.release>"+version.release));
+assert.match(app,/modal.open\|\|\$\("form,.workspace"\)/);
+console.log("Passed weighted, incomplete, custom, release and update checks");

@@ -2,6 +2,7 @@ import { api, demo } from "./supabase.js";
 export { api, demo };
 const tables = [
   "profiles",
+  "learner_photos",
   "classes",
   "enrollments",
   "assignments",

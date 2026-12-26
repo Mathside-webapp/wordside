@@ -102,7 +102,7 @@ export function managementHandler(operation: Operation, createService: () => Ser
       if (action === "reset-student-password") {
         if (!uuid(authorized_student) || authorized_student !== target)
           return reply(403, { error: "Permission denied" });
-        const password = temporaryPassword();
+        const password = input.batchPassword ?? temporaryPassword();
         const { error: passwordError } = await db.auth.admin.updateUserById(authorized_student, { password });
         if (passwordError) return reply(409, { error: "Password reset could not be completed" });
         return reply(200, { ok: true, temporary_password: password });
@@ -179,12 +179,13 @@ function studentBatch(
     const results=[];
     // Process sequentially to avoid spamming Auth; partial failures are returned
     // explicitly. Do not retry successful creations, since each creates a new account.
+    const batchPassword=kind==="reset" && input.shared===true ? temporaryPassword() : undefined;
     for(let i=0;i<list.length;i++){
       const detail=kind==="create"?{name:list[i].name.trim()}:{student_id:list[i]};
       try{
         const response=await single(new Request(req.url,{method:"POST",
           headers:{authorization:auth,"content-type":"application/json"},
-          body:JSON.stringify({...detail,class_id:input.class_id,confirm:true})}));
+          body:JSON.stringify({...detail,batchPassword,class_id:input.class_id,confirm:true})}));
         const data=await response.json().catch(()=>({}));
         if(response.status===401&&i===0) return json({error:"Invalid session"},401);
         results.push({index:i,...detail,ok:response.ok,status:response.status,...(response.ok
@@ -204,3 +205,4 @@ function studentBatch(
 return studentBatch;
 })();
 Deno.serve(studentBatch("reset",manage("reset-student-password")));
+

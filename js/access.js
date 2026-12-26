@@ -48,7 +48,7 @@ export function finish() {
 }
 const passwordField = (signup) => '<label>Password<span class="password-wrap"><input name="password" type="password" required autocomplete="'+(signup ? "new-password" : "current-password")+'" '+(signup?'minlength="12" placeholder="At least 12 characters"':'placeholder="Enter your password"')+'><button type="button" data-action="reveal" aria-label="Show password">'+icon("eye")+'</button></span></label>';
 export function accessForm(mode) {
-  if (mode !== "signup") return `<form id="login"><label>Email or student username<input required name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Email or username"></label>${passwordField(false)}<button class="textlink" type="button" data-action="forgot">Forgot password?</button><button type="submit" class="btn primary">${icon("log-in")}Sign in</button></form>`;
+  if (mode !== "signup") return `<form id="login"><label>Email, student username or LRN<input required name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Email, username or 12-digit LRN"></label>${passwordField(false)}<button class="textlink" type="button" data-action="forgot">Forgot password?</button><button type="submit" class="btn primary">${icon("log-in")}Sign in</button></form>`;
   return `<form id="signup" data-step="0"><section class="reg-section" data-registration-step="0">
   <label>Email address<input required name="username" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@school.edu"></label>
   ${passwordField(true)}
@@ -108,7 +108,7 @@ export function friendly(error) {
   if (/error sending confirmation|confirmation email/i.test(message))
     return "The verification email could not be sent. Please try again later.";
   if (
-    /^(Please shorten the questions|Enter 1 to 20 student names|Student accounts are unavailable in the demo|Please sign in again|Your passwords|Enter your full name|Enter your teacher email|Enter your school|Enter your grade levels|Accept the terms|Account creation failed|Select an active class|Permission denied)/.test(
+    /^(Check your LRN|Use a browser with notifications|Allow notifications|Each accepted answer|Choose a valid image|Choose a JPG|Unable to read this image|This LRN|Weights must total|Please shorten the questions|Enter 1 to 20 student names|Student accounts are unavailable in the demo|Please sign in again|Your passwords|Enter your full name|Enter your teacher email|Enter your school|Enter your grade levels|Accept the terms|Account creation failed|Select an active class|Permission denied)/.test(
       message,
     ) &&
     !/(supabase|mathside)/i.test(message)
@@ -116,4 +116,5 @@ export function friendly(error) {
     return message;
   return "We couldn’t complete that action. Please try again or contact your school administrator.";
 }
+
 

@@ -48,3 +48,8 @@ verify_jwt = false
 
 [functions.enroll-roster]
 verify_jwt = false
+
+[functions.learner-login]
+verify_jwt = false
+[functions.wordside-push]
+verify_jwt = false

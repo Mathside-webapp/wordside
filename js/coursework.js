@@ -1,6 +1,6 @@
-import { api, data, demo, me, save } from "./data.js?v=moon12";
+import { api, data, demo, me, save } from "./data.js?v=moon14";
 import { icon } from "./home.js?v=curtain-6";
-import { start, finish } from "./access.js?v=moon12";
+import { start, finish } from "./access.js?v=moon14";
 const bucket = "wordside-materials";
 const formats = [
   "image/jpeg",
@@ -80,6 +80,8 @@ export function coursework({
  <div class="choose-skill"><label>Competency (optional)<select name="competency"><option value="">None selected</option>${opts(comps)}</select></label>${btn("New", "newSkill", "", "btn", "plus")}</div>
  <div class="make-skill" hidden><label>New competency<input maxlength="180" placeholder="Identify supporting evidence"></label>${btn("Add competency", "saveSkill", "", "btn", "check")}</div>
  ${field("Total points", "points", "number", 'min="1" max="1000" value="20"')}
+ <div data-activity><label>Class record<select name="exam"><option value="0">Written work</option><option value="1">Test 1 / Quarterly assessment</option><option value="2">Test 2</option><option value="3">Term exam</option></select></label></div>
+ <label id="group-mode">Submission mode<select name="team_size"><option value="1">Individual</option><option value="2">Pairs</option>${[3,4,5,6,7,8,9,10].map(n=>'<option value="'+n+'">Groups of '+n+'</option>').join("")}</select><small>Teams form alphabetically per section at publication. The last team may be smaller. Later enrollments work individually. One submission and score per team.</small></label>
  ${part(3, "Publishing")}
  <label>Post to students<select name="timing"><option value="now">Immediately</option><option value="later">Schedule for later</option></select></label>
  <label hidden>Publish at (local time)<input name="release" type="datetime-local" disabled></label>
@@ -110,6 +112,7 @@ export function coursework({
     boxes.forEach(b=>b.onchange=count);count();
     const updateKind = () => {
       const task = el.kind.value === "Performance task";
+      get("#group-mode").hidden=!task;
       f.querySelectorAll("[data-activity]").forEach((box) => {
         box.hidden = task;
         box
@@ -145,6 +148,7 @@ export function coursework({
       if (t === el.kind) updateKind();
       if (t === el.timing) timing();
       if (t.matches(".q-type")) {
+        t.closest("fieldset").querySelector(".key-line").hidden=t.value==="Essay";
         const box = t.closest("fieldset").querySelector(".choice-area");
         box.hidden = t.value !== "Multiple choice";
         box.querySelectorAll("input").forEach((i) => (i.disabled = box.hidden));
@@ -249,6 +253,7 @@ export function coursework({
         card.className = "q-card";
         card.innerHTML = `<legend></legend><div class="option-line"><select class="q-type" aria-label="Response format">${opts(["Multiple choice", "Short answer", "Essay"])}</select>${tool("Remove question", "removeQuestion", "", "trash-2")}</div>
      <label>Question<textarea required maxlength="2000" placeholder="What would you like students to answer?"></textarea></label>
+     <label class="key-line">Accepted answers (optional)<textarea maxlength="2000" placeholder="One per line. Use the exact choice text."></textarea><small>Case and surrounding spaces are ignored. Key every question for automatic scoring with equal points.</small></label>
      <div class="choice-area"><div class="choices"></div>${btn("Add choice", "option", "", "plain", "plus")}</div>`;
         get(".question-list").append(card);
         renumber();
@@ -298,11 +303,13 @@ export function coursework({
       ? []
       : Array.from(f.querySelectorAll(".q-card"), (card) => ({
           type: card.querySelector("select").value,
+          accepted: card.querySelector("select").value==="Essay"?[]:card.querySelector(".key-line textarea").value.split(/\n/).map(v=>v.trim()).filter(Boolean),
           text: card.querySelector("textarea").value.trim(),
           choices: Array.from(card.querySelectorAll("input:enabled"), (i) =>
             i.value.trim(),
           ),
         }));
+    for(const q of questions)if(q.choices.length&&q.accepted.some(v=>!q.choices.some(c=>c.toLowerCase()===v.toLowerCase())))throw Error("Each accepted answer must match a choice.");
     if (JSON.stringify(questions).length > 99000)
       throw Error("Please shorten the questions or choices before publishing.");
     const rows=[], uploaded=[];
@@ -329,6 +336,7 @@ export function coursework({
       }
       rows.push({
         class_id,
+        team_size:task?Number(x.team_size||1):1, exam:task?0:Number(x.exam||0),
         title: x.title,
         kind: x.kind,
         category: task ? "Standard" : x.category,
