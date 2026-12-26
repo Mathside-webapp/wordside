@@ -20,7 +20,7 @@ import {
   deleteEntry,
   deleteClassroomRecord,
   provision,
-} from "./data.js?v=library-8";
+} from "./data.js?v=profile-9";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
   modal = $("#modal"),
@@ -485,13 +485,46 @@ function teacherHeading(name, count = "") {
 function teacherEmpty(symbol, title, description, action = "") {
   return `<div class="chapter-empty">${icon(symbol, 29)}<strong>${title}</strong><p>${description}</p>${action}</div>`;
 }
+function profileIdentity() {
+  const initials = me.name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => word[0])
+    .join("")
+    .toUpperCase();
+  return `<div class="member-id"><span class="account-initial" aria-hidden="true">${esc(initials)}</span>
+    <div><strong>${esc(me.name)}</strong><small>${esc(me.email || "Teacher")}</small></div></div>`;
+}
+function teacherProfile() {
+  const details = [
+    ["school", "School", me.school],
+    ["graduation-cap", "Grade levels", me.grade_levels],
+    ["book-open", "Subject", "English"],
+    [
+      "calendar-days",
+      "Member since",
+      me.created_at &&
+        new Date(me.created_at).toLocaleDateString("en", {
+          month: "long",
+          year: "numeric",
+        }),
+    ],
+  ];
+  return (
+    teacherHeading("Account") +
+    `<div class="chapter-grid profile-grid">
+    <section class="chapter-card">${profileIdentity()}
+    <dl>${details.map(([symbol, label, value]) => `<div><dt>${icon(symbol, 18)}${label}</dt><dd>${esc(value || "Not provided")}</dd></div>`).join("")}</dl></section>
+    <section class="chapter-card"><h2>Preferences &amp; security</h2>
+      ${btn("Switch theme", "theme", "", "member-action", "moon")}
+      ${demo ? "" : btn("Change password", "password", "", "member-action", "key-round")}
+      ${btn("Sign out", "logout", "", "member-action", "log-out")}</section></div>`
+  );
+}
 function teacherContent() {
   if (section === "Overview") return dashboard();
-  if (section === "Account")
-    return (
-      teacherHeading(section) +
-      `<div class="chapter-grid"><section class="chapter-card account-card"><div class="account-initial">${esc(me.name.slice(0, 1))}</div><div><span class="chapter-eyebrow">Teacher account</span><h2>${esc(me.name)}</h2><p>Your classroom, preferences, and access.</p></div></section><section class="chapter-card"><h2>${icon("settings-2", 20)} Preferences</h2><div class="chapter-actions">${demo ? "" : btn("Change password", "password", "", "btn", "key-round")}${btn("Switch theme", "theme", "", "btn", "moon")}${btn("Sign out", "logout", "", "btn", "log-out")}</div></section></div>`
-    );
+  if (section === "Account") return teacherProfile();
   if (section === "Classes" || section === "Archive") {
     const classes = data.classes.filter(
       (c) => !!c.archived === (section === "Archive"),
@@ -823,7 +856,7 @@ function render(next = section, navigating = false) {
     <div class="body"><header class="mast">${tool("Menu", "drawer", "", "menu")}<strong>${esc(section)}</strong>
     <div class="user">${demo ? "<small>Local demo</small>" : ""}
     ${tool("Refresh", "refresh", "", "refresh-cw")}${tool("Sign out", "logout", "", "log-out")}
-    <button class="profile" data-action="nav" data-value="Account" aria-label="Open account"><span class="avatar">${esc(me.name.slice(0, 1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
+    <button class="profile" data-action="profile" aria-haspopup="dialog" aria-label="Open account"><span class="avatar">${esc(me.name.slice(0, 1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
     </div></header><div class="content" ${shimmer ? 'aria-busy="true"' : ""}>${shimmer ? panelSkeleton(section) : content()}</div></div></div>`;
     if (shimmer) revealPanel($(".library .content"));
     scrollTo(0, 0);
@@ -847,6 +880,11 @@ function create() {
     "Listening",
   ];
   const performance = section === "Performance Tasks";
+  const fixedKind = performance
+    ? "Performance task"
+    : section === "Activities"
+      ? "Activity"
+      : null;
   const title = performance
     ? "Create performance task"
     : section === "Activities"
@@ -855,7 +893,7 @@ function create() {
   show(
     title,
     `<form id="assign" class="workspace">
-    <div>${
+    <div><h3 class="form-part"><span>1</span> Instructions</h3>${
       field("Title", "title", "text", 'autofocus maxlength="180"') +
       select("Category", "category", types) +
       area(
@@ -871,7 +909,7 @@ function create() {
         'required maxlength="8000"',
       )
     }</div>
-    <div>${
+    <div><h3 class="form-part"><span>2</span> Class and deadline</h3>${
       select(
         "Class",
         "class_id",
@@ -880,13 +918,9 @@ function create() {
           name: "Grade " + c.grade + " · " + c.name + " · " + c.year,
         })),
       ) +
-      select(
-        "Type",
-        "kind",
-        performance
-          ? ["Performance task", "Activity"]
-          : ["Activity", "Performance task"],
-      ) +
+      (fixedKind
+        ? `<input type="hidden" name="kind" value="${fixedKind}">`
+        : select("Type", "kind", ["Activity", "Performance task"])) +
       field("Deadline (local time)", "due_at", "datetime-local") +
       field("Points", "points", "number", 'min="1" max="1000" value="20"') +
       '<label>Competency (optional)<input name="competency" maxlength="250"></label>'
@@ -898,7 +932,11 @@ function openClass(resume = false) {
   show(
     "Create class",
     `${resume ? "<p>Create a class first, then continue to your assessment.</p>" : ""}
-    <form id="classes" data-resume="${resume}">${field("Section", "name", "text", "autofocus") + field("Grade", "grade", "number", 'min="1" max="12"') + field("School year", "year", "text", 'placeholder="2026–27"')}
+    <form id="classes" data-resume="${resume}">
+    <h3 class="form-part"><span>1</span> Class details</h3>
+    ${field("Section", "name", "text", 'autofocus placeholder="Dahlia"') + field("Grade", "grade", "number", 'min="1" max="12"')}
+    <h3 class="form-part"><span>2</span> School year</h3>
+    ${field("School year", "year", "text", 'placeholder="2026–27"')}
     <div class="dialog-actions">${btn("Cancel", "close") + submit("Create class")}</div></form>`,
   );
 }
@@ -1087,6 +1125,29 @@ document.onclick = async (e) => {
     if (action === "nav") {
       modal.close();
       render(v, true);
+    }
+    if (action === "profile" && isTeacher()) {
+      show(
+        "Teacher account",
+        profileIdentity() +
+          btn(
+            "View profile",
+            "nav",
+            "Account",
+            "member-action",
+            "circle-user-round",
+          ) +
+          (demo
+            ? ""
+            : btn(
+                "Change password",
+                "password",
+                "",
+                "member-action",
+                "key-round",
+              )) +
+          btn("Sign out", "logout", "", "member-action", "log-out"),
+      );
     }
     if (action === "drawer")
       show(

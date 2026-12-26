@@ -57,6 +57,29 @@ try {
       window.progress.push(document.querySelector("#busy-title").textContent),
     ).observe(document.querySelector("#busy-title"), { childList: true });
   });
+  await tab.setViewportSize({ width: 390, height: 844 });
+  await click("Open account");
+  await press("View profile");
+  await tab.getByText("Willow Grove School").waitFor();
+  await tab.locator(".content").getByText("teacher@example.org").waitFor();
+  await fits();
+  await shot("profile");
+  for (const [page, label, kind] of [
+    ["Activities", "Create activity", "Activity"],
+    ["Performance Tasks", "Create performance task", "Performance task"],
+  ]) {
+    await click("Menu");
+    await press(page);
+    await click(label);
+    await fits();
+    assert.equal(await dialog.locator("select[name=kind]").count(), 0);
+    assert.equal(await dialog.locator("[name=kind]").inputValue(), kind);
+    await shot("new-" + kind.split(" ")[0]);
+    await press("Cancel");
+  }
+  await click("Menu");
+  await press("Classes");
+  await tab.setViewportSize({ width: 1440, height: 920 });
   await click("Create class");
   await fill("name", "Orchid");
   await fill("grade", "7");

@@ -1124,3 +1124,122 @@ body.night:has(.library) #modal:not(.access-box) {
 .library .assessment-link:focus-visible {
   color: var(--purple);
 }
+
+/* Teacher identity and classroom forms */
+.member-id,
+.member-action,
+.profile-grid dt,
+#modal .form-part {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.member-id {
+  padding-bottom: 20px;
+  overflow-wrap: anywhere;
+}
+.member-id > div {
+  min-width: 0;
+}
+.member-id .account-initial {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  flex: none;
+  background: #eee4ff;
+  color: #583487;
+  font:
+    700 22px playfair-display,
+    serif;
+  border-radius: 50%;
+}
+.member-id strong {
+  font:
+    700 22px playfair-display,
+    serif;
+}
+.member-id small {
+  display: block;
+  font-size: 13px;
+  margin-top: 4px;
+}
+.member-action {
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 6px;
+  font-weight: 650;
+  border-top: 1px solid #9b82ba45;
+  text-align: left;
+}
+.member-action:hover {
+  color: var(--purple);
+  background: #a37ddc12;
+}
+.member-action svg,
+.profile-grid dt svg {
+  color: var(--purple);
+}
+.profile-grid {
+  align-items: start;
+}
+.profile-grid dl {
+  margin: 0;
+}
+.profile-grid dl > div {
+  border-top: var(--line);
+  padding: 14px 0;
+  overflow-wrap: anywhere;
+}
+.profile-grid dt {
+  font-size: 12px;
+  gap: 9px;
+}
+.profile-grid dd {
+  font-weight: 700;
+  margin: 4px 0 0 27px;
+}
+#modal .form-part {
+  font:
+    700 18px playfair-display,
+    serif;
+  margin: 0 0 12px;
+  gap: 8px;
+}
+#modal .form-part span {
+  background: #eee4fc;
+  color: #64419a;
+  font:
+    700 13px plus-jakarta-sans,
+    sans-serif;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 26px;
+  height: 26px;
+}
+#modal #classes {
+  gap: 0;
+}
+@media (max-width: 780px) {
+  body:has(.library)
+    #modal
+    :is(#assign, #classes)
+    :is(input, select, textarea) {
+    font-size: 16px;
+    max-width: 100%;
+  }
+  #modal :is(#assign, #classes) .dialog-actions {
+    position: sticky;
+    bottom: -20px;
+    background: white;
+    padding: 12px 0 16px;
+    z-index: 1;
+  }
+  #modal :is(#assign, #classes) {
+    scroll-padding-bottom: 80px;
+  }
+  #modal:has(#assign, #classes) {
+    scroll-padding-bottom: 85px;
+  }
+}

@@ -61,6 +61,14 @@ export async function load(role) {
   if (demo) {
     const all = sample();
     me = all.profiles.find((x) => x.role === role);
+    if (role === "teacher")
+      me = {
+        ...me,
+        email: "teacher@example.org",
+        school: "Willow Grove School",
+        grade_levels: "Grade 8",
+        created_at: "2026-06-01",
+      };
     const enrolled = all.enrollments.filter((x) => x.student_id === me.id);
     data = { ...all, journal: all.journal.filter((x) => x.owner_id === me.id) };
     if (role === "student") {
@@ -103,7 +111,8 @@ export async function load(role) {
     }),
   );
   data = Object.fromEntries(result);
-  me = data.profiles.find((x) => x.id === user.id);
+  const profile = data.profiles.find((x) => x.id === user.id);
+  me = profile && { ...profile, email: user.email };
   if (!me)
     throw Error(
       "No Wordside profile exists. Confirm your registration email or contact Wordside support.",
