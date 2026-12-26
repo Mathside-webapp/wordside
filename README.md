@@ -60,9 +60,7 @@ The CLI reads supabase/config.toml. Both endpoints validate the bearer token via
 
 ## Classroom management functions — install after existing Wordside setup
 
-The source for the expanded backend is prepared in GitHub. This is a separate
-installation stage; committing these files does not apply the hosted SQL or deploy
-the functions, and it does not add new buttons to the pilot UI.
+Install database changes and deploy the functions separately from the static website. Skip scripts that are already installed.
 
 **Existing hosted Wordside:** do not rerun the initial SQL or the optional admin
 bootstrap. Check that the verified teacher registration migration is installed.
@@ -76,7 +74,7 @@ table locks. It does not change authentication providers, existing roles or
 existing RLS policies. Do not run the script in Mathside.
 
 For a new Wordside project, install `01-wordside.sql`, then the verified teacher
-registration migration, then `03-classroom-management.sql`. The
+registration migration, then `03-classroom-management.sql`, then [04-teaching.sql](supabase/sql/04-teaching.sql). The
 `02-bootstrap-admin.sql` file remains optional. The management script is
 intentionally a numbered SQL Editor script, not an additional CLI migration;
 do not use both installation methods for the same schema.
@@ -165,15 +163,25 @@ student isolation, and returned temporary credentials. Run Supabase security
 advisors after the SQL is applied.
 
 
+## Classwork and records
+
+[04-teaching.sql](supabase/sql/04-teaching.sql) adds class themes, questions, answers, release times and a private storage bucket. The hosted project already has this update. For another project, apply it once in the SQL Editor after the earlier scripts. No scheduled function is required.
+
+- Choose a cover while creating or editing a class. Open the cover to search the roster, enroll learners, create accounts or reset passwords in batches of up to 20. Removing a learner keeps the account and submissions.
+- Activities support multiple choice, short answers and essays in one assignment. Use the passage toolbar for headings, bold and italic text. Preview before publishing. A new competency saves immediately to the teacher’s list.
+- Attach up to three files per activity or performance task, each up to 10 MiB. Supported types are PDF, DOCX, TXT, JPEG, PNG and WebP. Demo files last for the current page session only. The hosted site uploads files privately when you submit the form. Release is enforced by the database clock. The teacher enters a local date and time before the deadline. Student Home and Tasks check for new scheduled posts every minute while visible. A refresh also fetches the latest work.
+- In Class Record, choose a class and either Written Works or Performance Tasks. Select a response to review it. The Excel export includes every learner on the selected tab, across all pages. Scores reflect the latest submission. Ungraded work contributes no earned points. Totals are raw points. The browser builds the workbook locally using [fflate](js/vendor/fflate-LICENSE.txt).
+
 ## Local checks
 
 - `npm test` runs the migration in embedded PostgreSQL with simulated Supabase roles and Auth identities. It checks isolation, enrollment, submission versions, grading and privileges.
 - `npm run test:edge` runs Deno handler tests using simulated network responses.
 - `npm run test:flow` runs Chromium against an already running unconfigured demo at http://127.0.0.1:5173. Set CHROMIUM to your executable if it differs from /usr/bin/chromium.
+- `node tests/coursework.mjs` tests a fictional class, a mixed-question activity, scheduled publication, an attachment, a student submission, feedback and Excel export with Vite running on port 5173.
 - `npm run build` compiles the site. Run again after configuring the dedicated project.
 
 ## Pilot boundaries
 
-Teachers can create and archive classes, provision students, publish whole-class activities or performance tasks, review responses, score and request revisions. Students can recover drafts on the same device, submit, read feedback and revise. Scores reflect individual submissions. The notebook, resource library, competency list and calendar reminders use private text entries. The calendar lists deadlines. Refresh to load other users’ changes.
+Teachers can create and archive classes, provision students, publish whole-class activities or performance tasks, review responses, score and request revisions. Students can recover drafts on the same device, submit, read feedback and revise. Scores reflect individual submissions. The notebook, resource library, competency list and calendar reminders use private text entries. The student calendar lists deadlines. Refresh to load other users’ changes.
 
-All categories currently accept written answers with manual evaluation. Rich text, anchored annotations, automatic checking, audio and file handling, reusable rubrics, formal grade computations, imports and exports, notification delivery, offline synchronization, production audit and retention tooling are pending. No production deployment or Cloudflare resources are included. Before handling real students, implement school-approved privacy and consent notices, data retention and backups, review local draft storage on shared devices, enforce account recovery and credential rotation, complete abuse protection and authorization testing, and verify regulatory and grading requirements. Use separate staging and production projects after approval.
+Teachers grade each submission manually. Anchored annotations, automatic checking, audio, reusable rubrics, formal grade computations, data imports, notification delivery, offline synchronization, production audit and retention tooling are pending. No production deployment or Cloudflare resources are included. Before handling real students, implement school-approved privacy and consent notices, data retention and backups, review local draft storage on shared devices, enforce account recovery and credential rotation, complete abuse protection and authorization testing, and verify regulatory and grading requirements. Use separate staging and production projects after approval.

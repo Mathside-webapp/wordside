@@ -75,8 +75,10 @@ export async function load(role) {
       data.classes = all.classes.filter((c) =>
         enrolled.some((e) => e.class_id === c.id),
       );
-      data.assignments = all.assignments.filter((a) =>
-        data.classes.some((c) => c.id === a.class_id),
+      data.assignments = all.assignments.filter(
+        (a) =>
+          data.classes.some((c) => c.id === a.class_id) &&
+          !(Date.parse(a.publish_at) > Date.now()),
       );
       data.submissions = all.submissions.filter((x) => x.student_id === me.id);
     }
@@ -138,12 +140,16 @@ export async function save(table, values, id) {
         ...values,
       });
     localStorage.setItem(store, JSON.stringify(all));
+    if (table === "journal" && !id) return all.journal.at(-1);
   } else {
     const q = api.from(table);
-    const { error } = await (id
+    const { data: row, error } = await (id
       ? q.update(values).eq("id", id).select().single()
-      : q.insert(values));
+      : table === "journal"
+        ? q.insert(values).select().single()
+        : q.insert(values));
     if (error) throw error;
+    return row;
   }
 }
 export async function provision(role, values) {

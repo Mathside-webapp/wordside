@@ -10,6 +10,8 @@ const messages = {
   signup: ["Creating your account…", "Preparing your teacher registration."],
   reset: ["Sending your reset link…", "Checking your email address."],
   password: ["Updating your password…", "Saving your new sign-in details."],
+  schedule:["Scheduling publication…","Saving your release time."],
+  members:["Updating the roster…","Preparing your class accounts."],
   classes: ["Creating class…", "Preparing your class roster."],
   performance: ["Publishing performance task…", "Adding the task to your class."],
   journal: ["Saving entry…", "Updating your personal notes."],
@@ -106,7 +108,7 @@ export function friendly(error) {
   if (/error sending confirmation|confirmation email/i.test(message))
     return "The verification email could not be sent. Please try again later.";
   if (
-    /^(Please sign in again|Your passwords|Enter your full name|Enter your teacher email|Enter your school|Enter your grade levels|Accept the terms|Account creation failed|Select an active class|Permission denied)/.test(
+    /^(Please shorten the questions|Enter 1 to 20 student names|Student accounts are unavailable in the demo|Please sign in again|Your passwords|Enter your full name|Enter your teacher email|Enter your school|Enter your grade levels|Accept the terms|Account creation failed|Select an active class|Permission denied)/.test(
       message,
     ) &&
     !/(supabase|mathside)/i.test(message)

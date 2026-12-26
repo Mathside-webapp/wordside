@@ -31,7 +31,6 @@ try {
     "Class Record",
     "Competencies",
     "Resource Library",
-    "Calendar",
     "Archive",
     "Account",
   ];
@@ -39,7 +38,7 @@ try {
     await page.setViewportSize({ width, height: 850 });
     for (const name of panels) {
       if (width === 390) {
-        await page.getByRole("button", { name: "Menu" }).click();
+        await page.getByRole("button", { name: "More" }).click();
         await page
           .locator("#modal")
           .getByRole("button", { name, exact: true })

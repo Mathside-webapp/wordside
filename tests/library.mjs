@@ -68,7 +68,7 @@ try {
     ["Activities", "Create activity", "Activity"],
     ["Performance Tasks", "Create performance task", "Performance task"],
   ]) {
-    await click("Menu");
+    await click("More");
     await press(page);
     await click(label);
     await fits();
@@ -77,7 +77,7 @@ try {
     await shot("new-" + kind.split(" ")[0]);
     await press("Cancel");
   }
-  await click("Menu");
+  await click("More");
   await press("Classes");
   await tab.setViewportSize({ width: 1440, height: 920 });
   await click("Create class");
@@ -155,7 +155,7 @@ try {
     await press("Cancel");
   }
   await tab.setViewportSize({ width: 390, height: 844 });
-  await click("Menu");
+  await click("More");
   await press("Performance Tasks");
   await click("Create performance task");
   await fits();
@@ -191,7 +191,7 @@ try {
   );
   await press("Cancel");
   await click("Account");
-  await click("Switch theme");
+  await click("View classes");
   await click("Overview");
   await fits();
   await shot("night-library");
