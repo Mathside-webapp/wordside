@@ -182,3 +182,29 @@ body .room-scroll input[type=checkbox],#modal .room-scroll input[type=checkbox]{
 .section-picker .room-scroll label strong{overflow-wrap:anywhere}
 #assign .clip-control:hover{background:#e4d4fb}
 #modal #linkSkills .room-scroll label{grid-template-columns:auto minmax(0,1fr)}
+
+/* Keep the book and window within the banner at every width. */
+.library .welcome{background:#241334;gap:16px;padding:34px 4%;justify-content:center}
+.library .welcome .welcome-art{position:absolute;inset:0 0 0 auto;width:100%;height:100%;max-width:none;object-fit:contain;object-position:right center;z-index:-2;pointer-events:none;mask-image:linear-gradient(to right,transparent 12%,#0005 38%,black 62%)}
+.library .welcome h1{margin:0;max-width:54%}
+.library .work-controls{display:flex;align-items:flex-start;gap:16px;margin:24px 0;flex-wrap:wrap}
+.library .work-controls #browse-rooms{flex:1 1 320px;margin:0}
+.library .work-controls .panel-create{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:12px 19px;border-radius:14px;font-size:14px;color:white;background:#16774f}
+.library .work-controls .panel-create:hover{filter:brightness(.92)}
+.library #progress-panel .chapter-card{padding:clamp(16px,2vw,28px)}
+.library #progress-panel .skill-filters{gap:14px}
+.library #progress-panel .skill-summary{margin:20px 0 14px;line-height:1.6}
+.library #progress-panel .record-scroll>p{margin:0;padding:20px 18px;line-height:1.65}
+.library #progress-panel .record-scroll+small{display:block;margin-top:16px;line-height:1.65}
+.library #progress-panel table{width:100%;border-collapse:collapse}
+.library #progress-panel :is(td,th){padding:14px 16px;line-height:1.5;border-bottom:1px solid #eee8f6}
+.library #progress-panel thead th{background:#f6f1fc;color:#452e62}
+.library #progress-panel .skill-actions{margin:16px 0 20px;gap:14px}
+@media(max-width:760px){
+ .library .welcome{padding:0 0 24px;min-height:0;gap:12px}
+ .library .welcome .welcome-art{position:static;order:-1;height:auto;width:100%;display:block;mask-image:linear-gradient(black 92%,transparent)}
+ .library .welcome :is(h1,.today){margin:0 20px;max-width:calc(100% - 40px)}
+ .library .work-controls{flex-direction:column;align-items:stretch;margin:18px 0;gap:12px}
+ .library .work-controls #browse-rooms{flex:none}
+ .library .work-controls .panel-create{order:-1;width:100%}
+}

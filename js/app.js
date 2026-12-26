@@ -436,8 +436,7 @@ function overview(pending, active) {
   return `<div class="welcome">
     <div class="today">${icon("calendar-days", 17)}${date}</div>
     <h1>Hello, ${esc(me.name)}!</h1>
-    <div class="row">${btn("Create class", "class", "", "btn", "plus")}
-    ${btn("Activity","quickTask","Activity","btn","plus") + btn("Performance task","quickTask","Performance task","btn","plus")}</div>
+    <img class="welcome-art" src="./assets/moon-library.webp" alt="">
     </div>
     <div class="counts">${metrics
       .map(
@@ -693,7 +692,7 @@ let postponedRelease=0;
 function checkVersion(){
  if(modal.open||document.querySelector("form,.workspace, #release-notice")||document.hidden)return;
  fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
-  if(!(v.release>16)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
+  if(!(v.release>17)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
   const notice=document.createElement("dialog");
   notice.id="release-notice";
   notice.setAttribute("aria-labelledby","release-title");
@@ -785,7 +784,8 @@ function teacherContent() {
     );
     return (
       teacherHeading(section, `${items.length} ${"total"}`) +
-      `<div class="section-picker" id="browse-rooms"></div><p hidden id="no-matches">No matching work.</p>` +
+      `<div class="work-controls"><div class="section-picker" id="browse-rooms"></div>
+       ${btn(section==="Activities"?"Create activity":"Create performance task","new","","btn primary panel-create","plus")}</div><p hidden id="no-matches">No matching work.</p>` +
       (items.length
         ? `<div class="chapter-grid task-grid">${items.map((a) => `<section class="chapter-card assessment-card" data-room="${esc(a.class_id)}" data-assessment="${esc(a.id)}"><div class="assessment-top">${icon(a.category === "Writing" ? "feather" : "book-open", 24)}<span>${esc(a.kind)}</span></div><h2><button type="button" data-action="task" data-value="${esc(a.id)}" class="assessment-link">${esc(a.title)}</button></h2><p>${scheduled(a) ? "Scheduled · " + fmt(a.publish_at) + "<br>" : ""}${a.kind === "Activity" ? esc(a.category) + " · " : ""}${cname(cls(a.class_id))}</p><div class="assessment-foot"><span>${icon("calendar-days", 16)} ${fmt(a.due_at)}</span>${tool("Preview","previewWork",a.id,"eye")}${tool("Students","workStudents",a.id,"users")}${tool("Open classwork", "task", a.id, "arrow-right")}</div></section>`).join("")}</div>`
         : teacherEmpty(
