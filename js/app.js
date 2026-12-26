@@ -689,14 +689,21 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
+let postponedRelease=0;
 function checkVersion(){
  if(modal.open||document.querySelector("form,.workspace, #release-notice")||document.hidden)return;
  fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
-  if(!(v.release>15)||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
-  const notice=document.createElement("aside");
-  notice.id="release-notice";notice.setAttribute("role","status");
-  notice.innerHTML="<b>Wordside update available</b>"+btn("Update now","upgrade","","btn primary")+btn("Later","defer");
+  if(!(v.release>16)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
+  const notice=document.createElement("dialog");
+  notice.id="release-notice";
+  notice.setAttribute("aria-labelledby","release-title");
+  notice.setAttribute("aria-describedby","release-copy");
+  notice.innerHTML='<h2 id="release-title">Wordside update available</h2>'+
+   '<p id="release-copy">Reload Wordside to get the latest changes.</p>'+
+   '<div class="release-actions">'+btn("Later","defer")+btn("Update now","upgrade","","btn primary")+'</div>';
+  notice.onclose=()=>{postponedRelease=v.release;notice.remove()};
   document.body.append(notice);
+  notice.showModal();
  }).catch(()=>{});
 }
 
@@ -1283,7 +1290,7 @@ document.onclick = async (e) => {
       try{await pushSettings(v==="on");render();toast(v==="on"?"Notifications enabled":"Notifications disabled")}finally{b.disabled=false}
       return;
     }
-    if(action==="defer")return $("#release-notice")?.remove();
+    if(action==="defer")return $("#release-notice")?.close();
     if(action==="upgrade"){
       if(modal.open||$("form,.workspace"))return toast("Finish editing before updating.");
       const url=new URL(location.href);url.searchParams.set("build",Date.now());location.replace(url);return;

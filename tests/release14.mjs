@@ -32,3 +32,22 @@ const version=JSON.parse(readFileSync(new URL("../version.json",import.meta.url)
 assert.ok(app.includes("v.release>"+version.release));
 assert.match(app,/modal.open\|\|\$\("form,.workspace"\)/);
 console.log("Passed class record, two sheets, competency progress, revisions and update checks");
+
+// A sidebar's minimum height must never apply to the update prompt.
+const modal={open:true};
+let notice=null,release=version.release,editing=false;
+const document={
+ body:{append(n){notice=n}},
+ querySelector(){return editing||notice},
+ createElement(tag){return {tag,setAttribute(){},showModal(){this.open=true},remove(){notice=null}}}
+};
+const check=Function("document","modal","btn","fetch",app.slice(app.indexOf("let postponedRelease"),app.indexOf("function teacherProfile"))+";return checkVersion")(document,modal,String,async()=>({json:async()=>({release})}));
+async function poll(){check();await new Promise(resolve=>setImmediate(resolve))}
+await poll();assert.equal(notice,null);
+modal.open=false;await poll();assert.equal(notice,null);
+release++;editing=true;await poll();assert.equal(notice,null);
+editing=false;await poll();assert.equal(notice.tag,"dialog");assert.ok(notice.open);
+assert.match(notice.innerHTML,/Later.*Update now/);
+notice.onclose();await poll();assert.equal(notice,null);
+release++;await poll();assert.ok(notice.open);
+console.log("Passed modal, edit protection, dismissal and newer release checks");
