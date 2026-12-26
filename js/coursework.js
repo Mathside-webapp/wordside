@@ -413,6 +413,15 @@ export function coursework({
       })
       .join("");
   }
+  function libraryFiles() {
+    return data.assignments.flatMap((assignment) =>
+      (assignment.attachments || []).map((file, index) => ({
+        assignment,
+        file,
+        index,
+      })),
+    );
+  }
   return {
     compose,
     validate,
@@ -420,6 +429,7 @@ export function coursework({
     cleanup,
     download,
     materials,
+    libraryFiles,
     prose,
     answers,
   };

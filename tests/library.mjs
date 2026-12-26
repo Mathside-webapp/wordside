@@ -123,7 +123,7 @@ try {
   await press("Delete class");
   await dialog.waitFor({ state: "hidden" });
   assert.equal(await orchid.count(), 0);
-  await click("Resource Library");
+  await click("Competencies");
   await click("New entry");
   await fill("title", "Personal reading list");
   await fill("body", "Poetry");

@@ -512,7 +512,8 @@ function profileIdentity() {
     .map((word) => word[0])
     .join("")
     .toUpperCase();
-  return `<div class="member-id"><span class="account-initial" aria-hidden="true">${esc(initials)}</span>
+  const photo = localStorage.getItem(`wordside:portrait:${me.id}`);
+  return `<div class="member-id"><span class="account-initial" aria-hidden="true">${photo ? `<img src="${esc(photo)}" alt="">` : esc(initials)}</span>
     <div><strong>${esc(me.name)}</strong><small>${esc(me.email || "Teacher")}</small></div></div>`;
 }
 function teacherProfile() {
@@ -534,6 +535,7 @@ function teacherProfile() {
     teacherHeading("Account") +
     `<div class="chapter-grid profile-grid">
     <section class="chapter-card">${profileIdentity()}
+    <label class="portrait-picker">${icon("image", 17)} Choose profile picture<input type="file" id="portrait-file" accept="image/png,image/jpeg,image/webp"></label><small class="portrait-note">Saved on this device for now. Maximum 1 MB.</small>
     <dl>${details.map(([symbol, label, value]) => `<div><dt>${icon(symbol, 18)}${label}</dt><dd>${esc(value || "Not provided")}</dd></div>`).join("")}</dl></section>
     <section class="chapter-card"><h2>Preferences &amp; security</h2>
       ${btn("View classes", "nav", "Classes", "member-action", "users")}
@@ -543,6 +545,20 @@ function teacherProfile() {
 }
 function teacherContent() {
   if (section === "Overview") return dashboard();
+  if (section === "Resource Library") {
+    const files = course
+      .libraryFiles()
+      .filter(
+        ({ file }) =>
+          !JSON.parse(
+            localStorage.getItem(`wordside:archive:${me.id}`) || "[]",
+          ).includes(file.path),
+      );
+    return (
+      teacherHeading(section) +
+      `<div class="chapter-toolbar">${btn("Archived files", "libraryArchive", "", "btn", "archive")}</div><div class="chapter-grid materials-grid">${files.map(({ assignment, file, index }) => `<section class="chapter-card material-card"><span class="chapter-symbol">${icon(file.type.startsWith("image/") ? "image" : "file-text", 23)}</span><h2>${esc(file.name)}</h2><p>${esc(assignment.title)} · ${cname(cls(assignment.class_id))}</p><div class="row">${btn("Open", "material", assignment.id + ":" + index, "btn", "eye")}${btn("Archive", "archiveMaterial", file.path, "btn", "archive")}${btn("Delete", "deleteMaterial", assignment.id + ":" + index, "btn", "trash-2")}</div></section>`).join("") || teacherEmpty("library", "No materials yet", "Files attached to your activities and performance tasks appear here.")}</div>`
+    );
+  }
   if (section === "Account") return teacherProfile();
   if (section === "Classes" || section === "Archive") {
     const classes = data.classes.filter(
@@ -787,7 +803,7 @@ function render(next = section, navigating = false) {
     <div class="body"><header class="mast"><strong>${esc(section)}</strong>
     <div class="user">${demo ? "<small>Local demo</small>" : ""}
     ${btn("Create", "quick", "", "btn quick-create", "plus")}${tool("Refresh", "refresh", "", "refresh-cw")}${tool("Sign out", "logout", "", "log-out")}
-    <button class="profile" data-action="profile" aria-haspopup="dialog" aria-label="Open account"><span class="avatar">${esc(me.name.slice(0, 1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
+    <button class="profile" data-action="profile" aria-haspopup="dialog" aria-label="Open account"><span class="avatar">${localStorage.getItem(`wordside:portrait:${me.id}`) ? `<img src="${esc(localStorage.getItem(`wordside:portrait:${me.id}`))}" alt="">` : esc(me.name.slice(0, 1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
     </div></header><div class="content" ${shimmer ? 'aria-busy="true"' : ""}>${shimmer ? panelSkeleton(section) : content()}</div></div>${dock()}</div>`;
     if (shimmer) revealPanel($(".library .content"));
     scrollTo(0, 0);
@@ -922,6 +938,27 @@ document.oninput = (e) => {
             .includes(e.target.value.toLowerCase())),
       );
 };
+document.addEventListener("change", async (event) => {
+  if (event.target.id !== "portrait-file") return;
+  const file = event.target.files[0];
+  if (
+    !file ||
+    !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
+    file.size > 1048576
+  )
+    return toast("Choose a JPG, PNG or WebP image under 1 MB.");
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      localStorage.setItem(`wordside:portrait:${me.id}`, reader.result);
+      render("Account");
+      toast("Profile picture saved on this device");
+    } catch {
+      toast("This device cannot save the picture. Try a smaller image.");
+    }
+  };
+  reader.readAsDataURL(file);
+});
 
 const password = () =>
   show(
@@ -1064,6 +1101,65 @@ document.onclick = async (e) => {
     if (action === "material") {
       const [aid, i] = v.split(":");
       await course.download(assignment(aid), +i);
+    }
+    if (action === "libraryArchive") {
+      const archived = JSON.parse(
+        localStorage.getItem(`wordside:archive:${me.id}`) || "[]",
+      );
+      show(
+        "Archived materials",
+        course
+          .libraryFiles()
+          .filter(({ file }) => archived.includes(file.path))
+          .map(
+            ({ assignment, file, index }) =>
+              `<div class="archived-file"><strong>${esc(file.name)}</strong><small>${esc(assignment.title)}</small>${btn("Open", "material", assignment.id + ":" + index)}${btn("Restore", "restoreMaterial", file.path)}</div>`,
+          )
+          .join("") || "<p>No archived materials.</p>",
+      );
+    }
+    if (action === "archiveMaterial" || action === "restoreMaterial") {
+      const key = `wordside:archive:${me.id}`;
+      const archived = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+      if (action === "archiveMaterial") archived.add(v);
+      else archived.delete(v);
+      localStorage.setItem(key, JSON.stringify([...archived]));
+      if (modal.open) modal.close();
+      render("Resource Library");
+      toast(
+        action === "archiveMaterial"
+          ? "Material archived"
+          : "Material restored",
+      );
+    }
+    if (action === "deleteMaterial") {
+      const [aid, index] = v.split(":");
+      const file = assignment(aid)?.attachments?.[+index];
+      if (file)
+        show(
+          "Delete material?",
+          `<p>${esc(file.name)} will be removed from this assignment.</p><div class="dialog-actions">${btn("Cancel", "close")}${btn("Delete material", "confirmDeleteMaterial", v, "btn primary", "trash-2")}</div>`,
+        );
+    }
+    if (action === "confirmDeleteMaterial") {
+      const [aid, index] = v.split(":");
+      const a = assignment(aid),
+        file = a?.attachments?.[+index];
+      if (!file) return;
+      start("remove");
+      try {
+        const attachments = a.attachments.filter((_, i) => i !== +index);
+        await save("assignments", { attachments }, aid);
+        await course.cleanup([file]);
+        modal.close();
+        await load(me.role);
+        render("Resource Library");
+        toast("Material deleted");
+      } catch (error) {
+        fail(error);
+      } finally {
+        finish();
+      }
     }
     if (action === "quick")
       show(
