@@ -341,3 +341,18 @@ dialog.word-ask{margin:auto;inset:0;width:min(430px,92vw);height:fit-content;max
  background-size:360px 240px,cover}
 .library .quiet,.library .chapter-empty{background-repeat:no-repeat;background-position:right top,center}
 @media(max-width:1050px){.library .mast{background-image:radial-gradient(circle,#ffe3a6 1px,transparent 2px);background-size:39px 31px}}
+.output-box,#grade details,#attempt-change{display:grid;gap:12px;min-width:0;padding:16px;margin:16px 0;border:1px solid #ab8eca66;border-radius:16px;background:#ae89ea0c;overflow-wrap:anywhere}
+.output-box legend,#grade summary,.output-box summary{font-weight:700;padding:5px}
+.output-box summary,#grade summary{cursor:pointer}
+.output-box .btn,#answer .output-box label.btn{width:fit-content;max-width:100%;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+#answer .output-box label.btn{position:relative;display:inline-flex;border:1px dashed #9a76c6;padding:12px 18px}
+#answer .output-box input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+#answer .output-box label.btn:focus-within{outline:3px solid #9673d8}
+#answer .output-box .room-scroll label{display:flex;align-items:center;gap:10px;min-height:42px}
+#answer .output-box .room-scroll input{width:18px;min-height:18px;height:18px}
+.output-box [data-files]>div,.output-box .member-line{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;border-bottom:1px solid #9f83bf44}
+.output-box button.danger{background:#a42644;color:white}
+#grade details label{display:grid;gap:6px;margin:12px 0;overflow-wrap:anywhere}
+#grade details textarea,#attempt-change textarea{min-height:84px;width:100%}
+#linkSkills select[multiple]{height:auto;min-height:135px}
+#connection-state{position:fixed;left:50%;bottom:5rem;transform:translateX(-50%);width:min(460px,90vw);z-index:9999;background:#342250;color:white;padding:14px;border-radius:14px;text-align:center;pointer-events:none}

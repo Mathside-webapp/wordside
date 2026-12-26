@@ -1,12 +1,14 @@
+import {filePicker,bindFiles,sendOutput,getOutput,peerPicker} from "./outputs.js?v=20";
+import {reviewTools,annotate,reviewImages} from "./review.js?v=20";
 import {inbox,groupWork} from "./inbox.js?v=19";
 import {ask} from "./dialogs.js?v=19";
-import { collaborative, modes, manageTeam } from "./teams.js?v=18";
+import { collaborative, modes, manageTeam } from "./teams.js?v=20";
 import { nightSky } from "./magic.js?v=19";
 import { sectionPicker } from "./sections.js?v=18";
-import { tracker } from "./tracker.js?v=15";
+import { tracker, progressRows } from "./tracker.js?v=20";
 import {rosterEditor} from "./sf1.js?v=19";
-import { coursework, scheduled } from "./coursework.js?v=moon19";
-import { records } from "./records.js?v=moon19";
+import { coursework, scheduled } from "./coursework.js?v=moon20";
+import { records } from "./records.js?v=moon20";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
 import {
@@ -29,7 +31,7 @@ import {
   deleteEntry,
   deleteClassroomRecord,
   provision,
-} from "./data.js?v=moon15";
+} from "./data.js?v=moon20";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
   modal = $("#modal"),
@@ -306,16 +308,18 @@ const latest = (id, sid = me.id) =>
   data.submissions
     .filter((s) => s.assignment_id === id && s.student_id === sid)
     .sort((a, b) => b.version - a.version)[0];
+const toolsForReview=()=>reviewTools({data,btn,esc,person,show,submit,checked,api,load,render,modal,me,start,finish,ask,toast});
+const lastVersion=id=>Math.max(latest(id)?.version||0,...(data.cleared||[]).filter(s=>s.assignment_id===id&&s.student_id===me.id).map(s=>s.version));
 const tasks = () =>
   data.assignments
-    .filter((x) => !cls(x.class_id)?.archived)
+    .filter((x) => !x.archived&&!cls(x.class_id)?.archived)
     .sort((a, b) => a.due_at.localeCompare(b.due_at));
 const work = () =>
   data.submissions
-    .filter((s) => !cls(assignment(s.assignment_id).class_id).archived)
+    .filter((s) => assignment(s.assignment_id)&&!assignment(s.assignment_id).archived&&!cls(assignment(s.assignment_id).class_id).archived&&(!isTeacher()||!s.sender||s.sender===s.student_id))
     .sort((a, b) => b.created_at.localeCompare(a.created_at));
 const key = (id) =>
-  "draft:" + me.id + ":" + id + ":" + (latest(id)?.version || 0);
+  "draft:" + me.id + ":" + id + ":" + lastVersion(id);
 const empty = (text) => `<p class="empty">${text}</p>`;
 function row(title, sub, label, action, id, i = "book-open") {
   return `<button class="task" data-action="${action}" data-value="${esc(id)}"><span class="badge">${icon(i)}</span><span><b>${esc(title)}</b><small>${sub}</small></span><strong>${esc(label)}</strong>${icon("chevron-right", 16)}</button>`;
@@ -325,12 +329,12 @@ function task(a,group=[a]) {
   const s = latest(a.id),
     r = s && review(s.id);
   const state = isTeacher()
-    ? data.submissions.filter((x) => group.some(item=>item.id===x.assignment_id) && !review(x.id))
+    ? data.submissions.filter((x) => group.some(item=>item.id===x.assignment_id) && (!x.sender||x.sender===x.student_id)&&latest(x.assignment_id,x.student_id)?.id===x.id && !review(x.id))
         .length + " to check"
     : r?.revise
       ? "Revise"
       : r
-        ? "Graded"
+        ? r.score==null?"Not rated":"Graded"
         : s
           ? "Submitted"
           : localStorage.getItem(key(a.id))
@@ -361,7 +365,7 @@ function response(s) {
       fmt(s.created_at) +
       (Date.parse(s.created_at) > Date.parse(a.due_at) ? " · Late" : ""),
     s.requested?"Resubmission requested":r
-      ? (r.revise ? "Revise · " : "") + r.score + "/" + a.points
+      ? r.score==null?"Not rated":(r.revise ? "Revise · " : "") + r.score + "/" + a.points
       : "Awaiting review",
     "response",
     s.id,
@@ -480,7 +484,7 @@ function overview(pending, active) {
 }
 function dashboard() {
   const t = isTeacher(),
-    pending = work().filter((s) => !review(s.id)),
+    pending = work().filter((s) => latest(s.assignment_id,s.student_id)?.id===s.id&&!review(s.id)),
     graded = work().filter((s) => review(s.id)),
     active = data.classes.filter((c) => !c.archived);
   const open = tasks().filter(
@@ -702,7 +706,7 @@ function alertsButton(){
 }
 async function teams(id){
  const a=assignment(id);
- if(collaborative(a))return manageTeam(a,{show,api,me,esc,teacher:isTeacher(),closed:cls(a.class_id).archived,submit,checked,refresh:async()=>{
+ if(collaborative(a))return manageTeam(a,{show,api,me,esc,teacher:isTeacher(),closed:a.archived||cls(a.class_id).archived||!!latest(id)?.frozen,submit,checked,refresh:async()=>{
   modal.close();await load(me.role);await studio(assignment(id),isTeacher()?null:latest(id));toast("Team saved");
  }});
 
@@ -715,7 +719,7 @@ let postponedRelease=0;
 function checkVersion(){
  if(modal.open||document.querySelector("form,.workspace, #release-notice")||document.hidden)return;
  fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
-  if(!(v.release>19)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
+  if(!(v.release>20)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
   const notice=document.createElement("dialog");
   notice.id="release-notice";
   notice.setAttribute("aria-labelledby","release-title");
@@ -785,12 +789,13 @@ function teacherContent() {
       (section === "Classes"
         ? `<div class="chapter-toolbar">${btn("Create class", "class", "", "btn primary", "plus")}</div>`
         : "") +
+      (section==="Archive"?data.assignments.filter(a=>a.archived).map(a=>row(a.title,cname(cls(a.class_id)),"Archived","task",a.id,"archive")).join(""):"")+
       (classes.length
         ? `<div class="chapter-grid class-grid">${classes.map(ledger.card).join("")}</div>`
         : teacherEmpty(
             "school",
             section === "Archive"
-              ? "The archive is clear"
+              ? "No archived classes"
               : "Your first class starts here",
             section === "Archive"
               ? "Classes you archive will appear here."
@@ -817,7 +822,7 @@ function teacherContent() {
   }
   if (section === "Submissions") {
     const submissions = work();
-    const waiting = submissions.filter((s) => !review(s.id));
+    const waiting = submissions.filter((s) => latest(s.assignment_id,s.student_id)?.id===s.id&&!review(s.id));
     return (
       teacherHeading(section, `${waiting.length} to review`) +
       `<div class="chapter-summary">${icon("inbox", 22)} <strong>${waiting.length}</strong> awaiting feedback <span>·</span> ${submissions.length} total</div>` +
@@ -843,6 +848,10 @@ function teacherContent() {
         ))
   );
 }
+function profileArchive(){
+ const rows=data.assignments.filter(a=>a.archived||cls(a.class_id)?.archived);
+ return rows.length?"<details><summary>Archived work</summary>"+rows.map(task).join("")+"</details>":"";
+}
 function content() {
   if (isTeacher()) return teacherContent();
   if (!section || ["Overview", "Home"].includes(section)) return dashboard();
@@ -857,7 +866,8 @@ function content() {
       `<p>Send an invitation only to an approved teacher’s email.</p><form id="teacher">${field("Full name", "name") + field("Email", "email", "email") + submit("Approve and send invitation")}</form>`,
     );
   if (section === "Tasks")
-    return panel(section,statusPanel(false));
+    return panel(section,statusPanel(false)+profileArchive());
+  if(section==="Academic Progress")return panel(section,progressRows(data,"all").filter(r=>r.learner===me.id).map(r=>`<details class="output-box"><summary>${esc(r.skill)} · ${esc(r.room.name)} · ${r.percent==null?"Pending":Math.round(r.percent)+"%"}</summary>${r.note?"<p>"+esc(r.note.level)+" · "+esc(r.note.reason)+"</p>":""}${r.items.map(({a})=>task(a)).join("")}</details>`).join("")||empty("No competencies linked yet."))+panel("Classwork",tasks().map(task).join(""));
   if (["Submissions", "Feedback"].includes(section))
     return panel(
       section,
@@ -969,6 +979,7 @@ async function revealPanel(container) {
 }
 
 function render(next = section, navigating = false) {
+  if($("#answer")&&me)try{sessionStorage.removeItem("wordside-open:"+me.id)}catch{}
   const shimmer =
     navigating &&
     isTeacher() &&
@@ -1048,10 +1059,10 @@ function openClass(resume = false, kind = "") {
   );
 }
 async function studio(a,s){
- let teamNote="",canSend=true;
+ let teamNote="",peers="",canSend=true;
  if(!demo&&collaborative(a)){
   let label="Manage teams";
-  let note="Only the designated "+(a.team_mode==="class"?"class representative":"leader")+" submits. Scores and feedback are shared.";
+  let note="Only the designated "+(a.team_mode==="class"?"class representative":"leader")+" submits. The teacher can adjust individual marks.";
   if(!isTeacher()){
    const target=$(".content");
    const marker=document.createElement("p");
@@ -1062,16 +1073,17 @@ async function studio(a,s){
    catch(error){if(marker.isConnected){render();fail(error)}return}
    if(!marker.isConnected)return;
    const mine=team.find(m=>m.member===me.id),lead=team.find(m=>m.leads);
-   canSend=!!mine?.leads;
+   canSend=!!mine?.leads||(!mine?.num&&a.student_formed);
+   if(!mine?.num&&canSend)peers=peerPicker(a,team,me.id,esc);
    label=mine?.num?(canSend&&!cls(a.class_id).archived&&team.length>1&&a.team_mode!=="pair"?"Team and participation":"View team"):a.student_formed?"Choose teammates":"Team details";
    note=mine?.num?(canSend?"You submit for everyone.":lead?esc(lead.display_name)+" submits for everyone.":"Ask your teacher to select a new leader."):a.student_formed?"Choose available classmates before submitting.":"Ask your teacher about your team placement.";
   }
-  teamNote='<p><b>'+modes[a.team_mode]+'</b> · '+note+'</p>'+btn(label,"teams",a.id);
+  teamNote='<p><b>'+modes[a.team_mode]+'</b> · '+note+'</p>'+(peers?'':btn(label,"teams",a.id));
  }
 
   const t = isTeacher(),
     r = s && review(s.id),
-    closed = cls(a.class_id).archived;
+    closed = a.archived||cls(a.class_id).archived||!!s?.frozen||!!(s&&latest(a.id,s.student_id)?.id!==s.id);
   const editable =
     canSend && !t && !closed && (!s || (r?.revise && latest(a.id)?.id === s.id));
   const answer = localStorage.getItem(key(a.id)) ?? s?.body ?? "";
@@ -1084,31 +1096,31 @@ async function studio(a,s){
   }
   const instructions = panel(
     a.title,
-    `${teamNote || (a.team_size>1&&!demo?btn("View team members","teams",a.id)+"<p>One person submits for the team. Feedback and scores are shared.</p>":"")}<small>${a.kind === "Activity" ? esc(a.category) : "Performance task"} · ${a.points} points · Due ${fmt(a.due_at)}</small>${a.competency ? "<p><strong>Competency</strong> · " + esc(a.competency) + "</p>" : ""}<p class="prose">${esc(a.prompt)}</p>${a.passage ? btn("A−", "size", "-1") + btn("A+", "size", "1") + '<article class="prose">' + course.prose(a.passage) + "</article>" : ""}${course.materials(a)}${multi && t && !s ? course.answers(a) : ""}`,
+    `${teamNote || (a.team_size>1&&!demo?btn("View team members","teams",a.id)+"<p>One person submits for the team. Feedback and scores are shared.</p>":"")}<small>${a.kind === "Activity" ? esc(a.category) : "Performance task"} · ${a.points} points · Attachments ${a.require_output?"required":"optional"} · Due ${fmt(a.due_at)}</small>${a.competency ? "<p><strong>Competency</strong> · " + esc(a.competency) + "</p>" : ""}<p class="prose">${esc(a.prompt)}</p>${a.passage ? btn("A−", "size", "-1") + btn("A+", "size", "1") + '<article class="prose">' + course.prose(a.passage) + "</article>" : ""}${course.materials(a)}${multi && t && !s ? course.answers(a) : ""}`,
   );
   const submitted = s
     ? panel(
         "Response · " + s.version,
-        `${s.auto_count?"<p>Automatically checked · "+s.auto_correct+" of "+s.auto_count+" correct</p>":""}${s.requested?"<p>Resubmission requested · Awaiting teacher decision</p>":canSend&&!demo&&!t&&!closed&&!editable&&latest(a.id)?.id===s.id?btn("Request resubmission","requestRevision",s.id):""}<b>${person(s.student_id)}</b><small>${fmt(s.created_at)}</small>${multi ? course.answers(a, s.answers) : `<article class="prose">${esc(s.body)}</article>`}`,
+        `${s.auto_count?"<p>Automatically checked · "+s.auto_correct+" of "+s.auto_count+" correct</p>":""}${s.requested?"<p>Resubmission requested · Awaiting teacher decision</p>":a.allow_retry!==false&&canSend&&!demo&&!t&&!closed&&!editable&&latest(a.id)?.id===s.id?btn("Request resubmission","requestRevision",s.id):""}<b>${person(s.student_id)}</b><small>${fmt(s.created_at)}</small>${(s.outputs||[]).map((file,i)=>btn("Download · "+file.name,"output",s.id+":"+i)).join("")}${multi ? course.answers(a, s.answers) : `<article class="prose">${esc(s.body)}</article>`}`,
       )
     : "";
   const feedback = r
     ? panel(
-        "Feedback · " + r.score + "/" + a.points,
-        `<p class="prose">${esc(r.feedback)}</p>${r.revise ? "Revision requested" : ""}`,
+        "Feedback · " + (r.score==null?"Not rated":r.score + "/" + a.points),
+        `<p class="prose">${esc(r.feedback)}</p>${(r.annotations||[]).map((n,i)=>typeof n==="string"&&n?"<p><b>"+(multi?"Answer "+(i+1):"Written response")+"</b> · "+esc(n)+"</p>":"").join("")}${r.adjustment_note?"<p>Individual mark · "+esc(r.adjustment_note)+"</p>":""}${r.revise ? "Revision requested" : ""}`,
       )
     : "";
   const editor = editable
     ? panel(
         a.category === "Writing" ? "Writing Studio" : "Your answer",
-        `<form id="answer" data-id="${a.id}">${multi ? course.answers(a, values, true) : area("Response", "body", answer)}<small id="count"></small><div class="row">${btn("Save draft", "draft", a.id)}${submit(s ? "Submit revision" : "Submit")}</div></form>`,
+        `<form id="answer" data-id="${a.id}">${multi ? course.answers(a, values, true) : area("Response", "body", answer,'maxlength="50000"')}<small id="count"></small>${peers}${filePicker(a)}<div class="row">${btn("Save draft", "draft", a.id)}${submit(s ? "Submit revision" : "Submit")}</div></form>`,
       )
     : "";
   const grading =
-    t && s && (!r||!demo) && !closed
+    t && s && (!r||!demo) && !closed && (!s.sender||s.sender===s.student_id)
       ? panel(
           r?"Update score and feedback":"Evaluate",
-          `<form id="grade" data-id="${s.id}">${field("Score out of " + a.points, "score", "number", `min="0" max="${a.points}" value="${r?.score??""}"`) + area("Feedback", "feedback", r?.feedback||"", 'required maxlength="8000"')}<label><input type="checkbox" name="revise" ${r?.revise?"checked":""}> ${s.requested?"Approve resubmission (leave unchecked to decline)":"Allow revision"}</label>${submit("Publish feedback")}</form>`,
+          `<form id="grade" data-id="${s.id}">${field("Score out of " + a.points, "score", "number", `min="0" max="${a.points}" value="${r?.team_base??r?.score??""}"`) + area("Feedback", "feedback", r?.feedback||"", 'required maxlength="8000"')}${annotate(s,a,r,esc)}<label ${a.allow_retry===false?"hidden":""}><input type="checkbox" name="revise" ${r?.revise?"checked":""}> ${s.requested?"Approve resubmission (leave unchecked to decline)":"Allow revision"}</label>${submit("Publish feedback")}</form>`,
         )
       : "";
   const list =
@@ -1116,14 +1128,18 @@ async function studio(a,s){
       ? panel(
           "Submissions",
           data.submissions
-            .filter((x) => x.assignment_id === a.id)
+            .filter((x) => x.assignment_id === a.id&&(!x.sender||x.sender===x.student_id))
             .map(response)
             .join("") || empty("No responses yet."),
         )
       : "";
   $(".content").innerHTML =
-    `<div class="workhead">${btn("Back", "nav", section, "plain", "arrow-left")}<h1>${t ? (s ? "Check submission" : esc(a.kind)) : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t && !s && !closed ? tool("Delete classwork", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${submitted}</div><div>${feedback}${grading}${editor}${list}</div></div>`;
-  if (editable) count();
+    `<div class="workhead">${btn("Back", "nav", section, "plain", "arrow-left")}<h1>${t ? (s ? "Check submission" : esc(a.kind)) : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t&&!s&&!demo&&!cls(a.class_id).archived?btn(a.archived?"Reopen missing only":"Archive","archiveWork",a.id):""}${t && !s && !closed ? tool("Delete classwork", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${submitted}<div id="image-reviews"></div></div><div>${feedback}${grading}${t&&s&&!closed&&!demo?toolsForReview().controls(a,s,r):""}${editor}${list}${(data.cleared||[]).filter(x=>x.assignment_id===a.id).map(x=>"<p>Cleared · "+person(x.student_id)+" · v"+x.version+" · "+esc(x.cleared)+" · "+fmt(x.cleared_at)+"</p>").join("")}</div></div>`;
+  if(s?.outputs?.length&&api)reviewImages($("#image-reviews"),s,r,api,!!$("#grade"));
+  if (editable){
+   count();bindFiles($("#answer"),key(a.id));
+   try{sessionStorage.setItem("wordside-open:"+me.id,a.id)}catch{}
+  }
   scrollTo(0, 0);
 }
 function responseValues() {
@@ -1148,7 +1164,7 @@ function draft() {
   $("#count").textContent += " · Saved on this device";
 }
 function fail(error) {
-  const msg = friendly(error);
+  const msg = /^(Wait for draft|Attach the required|Enter a response|Offline[.]|Sign in to upload|Select a classmate|Choose fewer|Upload failed|Submission unconfirmed)/.test(error?.message)?error.message:friendly(error);
   if (modal.open) modal.querySelector("[role=alert]").textContent = msg;
   else toast(msg);
 }
@@ -1225,10 +1241,10 @@ function expandFrom(source,open,target){
 function assessmentPopup(id,preview){
  const a=assignment(id);if(!a)return;
  const members=data.enrollments.filter(e=>e.class_id===a.class_id);
- const info=`${collaborative(a)&&!preview?btn("Manage teams","teams",id):""}<p>${cname(cls(a.class_id))} · ${a.points} points · Due ${fmt(a.due_at)}</p>`;
+ const info=`${collaborative(a)&&!preview?btn("Manage teams","teams",id):""}<p>${cname(cls(a.class_id))} · ${a.points} points · Attachments ${a.require_output?"required":"optional"} · Due ${fmt(a.due_at)}</p>`;
  show(preview?"Student preview":"Students",`<h3>${esc(a.title)}</h3>`+info+(preview?
  `<p class="prose">${esc(a.prompt)}</p><article class="prose">${course.prose(a.passage||"")}</article>${course.materials(a)}<div class="preview-sheet">${a.questions?.length?course.answers(a,[],true):'<textarea aria-label="Response" placeholder="Your response"></textarea>'}</div>`:
- members.map(e=>{const last=latest(id,e.student_id),r=last&&review(last.id);return `<div class="member-line"><strong>${person(e.student_id)}</strong><span>${r?r.revise?"Revision requested":r.score+"/"+a.points:last?"Submitted":scheduled(a)?"Scheduled":Date.parse(a.due_at)<Date.now()?"Missed":"To do"}</span>${last?tool("Review submission","reviewWork",last.id,"eye"):""}</div>`}).join("")||picture(1)+"No students enrolled."));
+ members.map(e=>{const last=latest(id,e.student_id),r=last&&review(last.id);return `<div class="member-line"><strong>${person(e.student_id)}</strong><span>${r?r.revise?"Revision requested":r.score==null?"Not rated":r.score+"/"+a.points:last?"Submitted":scheduled(a)?"Scheduled":Date.parse(a.due_at)<Date.now()?"Missed":"To do"}</span>${last?tool("Review submission","reviewWork",last.id,"eye"):""}</div>`}).join("")||picture(1)+"No students enrolled."));
 }
 document.onclick = async (e) => {
   if(!e.target.closest("button")&&e.target.closest(".assessment-card")){e.target.closest(".assessment-card").querySelector(".assessment-link").click();return}
@@ -1325,6 +1341,9 @@ document.onclick = async (e) => {
     if(action==="requestRevision"){
       await checked(api.rpc("ask_revision",{sid:v}));await load(me.role);render("Tasks");return toast("Resubmission request sent");
     }
+    if(action==="onlineRetry")return location.reload();
+    if(action==="output"){const [sid,i]=v.split(":");return await getOutput(api,data.submissions.find(x=>x.id===sid).outputs[i])}
+    if(["archiveWork","override","clearAttempt","decline"].includes(action))return await toolsForReview().action(action,v);
     if(action==="inbox")return await notices.open();
     if(action==="alerts"){
       b.disabled=true;
@@ -1658,6 +1677,7 @@ document.onsubmit = async (e) => {
     if (!x.terms)
       return fail(Error("Accept the terms before creating an account."));
   }
+  if(type==="answer"&&!navigator.onLine){try{draft()}catch{}return toast("Offline. Reconnect and submit when ready.")}
   if(type==="answer"&&!await ask("Submit your work?","This version will be sent to your teacher.","Submit"))return;
   if(type==="teacher"&&!await ask("Invite teacher?","Send an approved teacher invitation to "+x.email+"?","Send invitation"))return;
   send.disabled = true;
@@ -1755,21 +1775,22 @@ document.onsubmit = async (e) => {
           "Please shorten your answers. The combined limit is 74,000 characters.",
         );
 
-      await save("submissions", {
+      await sendOutput({form:f,a:assignment(id),api,user:me.id,save,key:key(id),progress:text=>$("#busy-caption").textContent=text,payload:{
         assignment_id: id,
-        version: (latest(id)?.version || 0) + 1,
+        version: lastVersion(id) + 1,
         answers,
         body: answers.length
           ? "Responses to " + answers.length + " questions"
           : x.body,
-      });
-      localStorage.removeItem(key(id));
+      }});
       next = "Tasks";
     } else if (type === "grade") {
+      const annotations=Array.from(f.querySelectorAll("[data-comment]"),el=>el.value).concat(f.ink||[]);
+      if(JSON.stringify(annotations).length>29000)return toast("Shorten comments or undo a few pen strokes before publishing.");
       if(review(id)){
-        await checked(api.from("reviews").update({score:+x.score,feedback:x.feedback,revise:!!x.revise}).eq("submission_id",id).select().single());
+        await checked(api.from("reviews").update({annotations,score:+x.score,feedback:x.feedback,revise:!!x.revise}).eq("submission_id",id).select().single());
       }else await save("reviews", {
-        submission_id: id,
+        submission_id: id,annotations,
         feedback: x.feedback,
         score: +x.score,
         revise: !!x.revise,
@@ -1882,15 +1903,37 @@ if (api) {
         try {
           await load();
         } catch (err) {
-          await api.auth.signOut({ scope: "local" });
+          if(!navigator.onLine||/fetch|network|connection/i.test(err.message)){show("Offline","<p>Drafts are kept on this device. Reconnect to resume.</p>"+btn("Retry","onlineRetry"));return}
           throw err;
         }
         classroomLoading(me.role);
         render("");
         if (invited) password();
+        else if(me.role==="student"){
+          const last=sessionStorage.getItem("wordside-open:"+me.id),a=assignment(last);
+          if(a&&!a.archived&&!cls(a.class_id)?.archived&&await ask("Resume your work?",a.title+" · Check your saved draft and submission status.","Open work"))await studio(a,latest(last));
+          else sessionStorage.removeItem("wordside-open:"+me.id);
+        }
       }
     })
     .catch(fail)
     .finally(finish);
 } else finish();
 
+
+if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+function connectivity(){
+ const note=document.getElementById("connection-state")||document.createElement("div");
+ note.id="connection-state";note.setAttribute("role","status");
+ if(!navigator.onLine){
+  note.textContent="Offline · Keep writing. Reconnect before submitting.";
+  document.body.append(note);
+ }else{
+  note.remove();
+  if($("#answer"))toast("Back online. Check your draft and submit when ready.");
+  else if($("#modal [data-action=onlineRetry]"))location.reload();
+ }
+}
+window.addEventListener("online",connectivity);
+window.addEventListener("offline",connectivity);
+connectivity();

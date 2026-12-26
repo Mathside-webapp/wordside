@@ -1,6 +1,6 @@
-import { planner } from "./teams.js?v=18";
+import { planner } from "./teams.js?v=20";
 import { sectionPicker } from "./sections.js?v=18";
-import { api, data, demo, me, save } from "./data.js?v=moon15";
+import { api, data, demo, me, save } from "./data.js?v=moon20";
 import { icon } from "./home.js?v=moon15";
 import { start, finish } from "./access.js?v=moon19";
 const bucket = "wordside-materials";
@@ -82,13 +82,15 @@ export function coursework({
  ${field("Total points", "points", "number", 'min="1" max="1000" value="20"')}
  <fieldset id="group-mode"></fieldset>
  ${part(3, "Publishing")}
+ <label>Student attachments<select name="output"><option value="optional">Optional</option><option value="required">Require at least one file</option></select></label>
+ <label>Another attempt<select name="retry"><option value="yes">With teacher approval</option><option value="no">Single attempt</option></select></label>
  <label>Post to students<select name="timing"><option value="now">Immediately</option><option value="later">Schedule for later</option></select></label>
  <label hidden>Publish at (local time)<input name="release" type="datetime-local" disabled></label>
  <label>Deadline reminder<select name="reminder_hours"><option value="0">Off</option><option value="24">24 hours before</option><option value="48">48 hours before</option><option value="72">72 hours before</option></select></label>
  ${field("Deadline (local time)", "due_at", "datetime-local")}
  <small>${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}</small></div>
  <div class="questions" data-activity>${part(4, "Questions")}<div class="question-list"></div>
- ${btn("Add question", "addQuestion", "", "btn", "plus")}<small> Without questions, students submit one written response.</small></div>
+ ${btn("Add question", "addQuestion", "", "btn", "plus")}<small> Without questions, students can submit text or a file.</small></div>
  <div class="dialog-actions">${btn("Cancel", "close") + submit("Publish to sections")}</div></form>`,
     );
     const f = document.getElementById("assign"),
@@ -334,7 +336,7 @@ export function coursework({
         prompt: x.prompt,
         competency: x.competency,
         points: +x.points,
-        reminder_hours:Number(x.reminder_hours||0),
+        require_output:x.output==="required",allow_retry:x.retry!=="no",reminder_hours:Number(x.reminder_hours||0),
         due_at: new Date(x.due_at).toISOString(),
         publish_at:
           x.timing === "later" ? new Date(x.release).toISOString() : null,

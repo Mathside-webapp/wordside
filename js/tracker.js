@@ -7,25 +7,29 @@ export function progressRows(data,scope){
   const key=s.student_id+"/"+s.assignment_id;
   if(!submissions.has(key)||submissions.get(key).version<s.version)submissions.set(key,s);
  }
- for(const a of data.assignments){
+ for(const work of data.assignments){
+  for(const competency of new Set([work.competency,...(work.extra_skills||[])])){
+  const a={...work,competency};
   if(!a.competency||Date.parse(a.publish_at)>Date.now())continue;
   if(!index.has(a.class_id))index.set(a.class_id,[]);
   index.get(a.class_id).push(a);
+  }
  }
  const rows=[];
  for(const e of data.enrollments){
   const c=classes.get(e.class_id);
-  if(!c||(scope==="active"&&c.archived)||(scope==="archive"&&!c.archived))continue;
+  if(!c)continue;
   const skills=new Map();
   for(const a of index.get(c.id)||[]){
+   if(scope==="active"&&(c.archived||a.archived)||scope==="archive"&&!(c.archived||a.archived))continue;
    let row=skills.get(a.competency);
    if(!row){
-    row={name:names.get(e.student_id)||"Learner",room:c,skill:a.competency,earned:0,possible:0,graded:0,submitted:0,items:[]};
+    row={learner:e.student_id,note:data.skill_notes?.find(n=>n.room===c.id&&n.learner===e.student_id&&n.skill===a.competency),name:names.get(e.student_id)||"Learner",room:c,skill:a.competency,earned:0,possible:0,graded:0,submitted:0,items:[]};
     skills.set(a.competency,row);rows.push(row);
    }
    const s=submissions.get(e.student_id+"/"+a.id),r=s&&marks.get(s.id);
    if(s)row.submitted++;
-   if(r&&!r.revise){row.graded++;row.earned+=r.score;row.possible+=a.points}
+   if(r&&!r.revise&&r.score!=null){row.graded++;row.earned+=r.score;row.possible+=a.points}
    row.items.push({a,s,r});
   }
  }
@@ -35,7 +39,7 @@ export function tracker(root,{data,esc,btn,show,submit,api,demo,refresh,fail}){
  if(!root||root.dataset.ready)return;
  root.dataset.ready="true";
  const notes=data.journal.filter(n=>n.section==="Competencies");
- const titles=[...new Set([...notes.map(n=>n.title),...data.assignments.map(a=>a.competency)].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+ const titles=[...new Set([...notes.map(n=>n.title),...data.assignments.flatMap(a=>[a.competency,...(a.extra_skills||[])])].filter(Boolean))].sort((a,b)=>a.localeCompare(b));
  const options=vals=>vals.map(([id,text])=>'<option value="'+esc(id)+'">'+esc(text)+'</option>').join("");
  const rooms=options(data.classes.map(c=>[c.id,c.grade+" · "+c.name+" · "+c.year]));
  const skills=options(titles.map(t=>[t,t]));
@@ -65,7 +69,18 @@ export function tracker(root,{data,esc,btn,show,submit,api,demo,refresh,fail}){
    '<tr><th><button type="button" class="plain" data-evidence="'+i+'">'+esc(r.name)+'</button><small>'+esc(r.room.name)+'</small></th><td>'+esc(r.skill)+'</td><td>'+r.submitted+' / '+r.items.length+'</td><td>'+r.graded+'</td><td>'+(r.percent==null?"Pending":'<progress max="100" value="'+r.percent+'"></progress> '+Number(r.percent.toFixed(1))+'%')+'</td></tr>').join("")+'</tbody></table>':"<p>No matching progress yet. Link published work to a competency to track results.</p>";
   root.querySelectorAll("[data-evidence]").forEach(b=>b.onclick=()=>{
    const r=matches[+b.dataset.evidence];
-   show(r.name,"<h3>"+esc(r.skill)+"</h3><p>"+esc(r.room.name)+" · "+r.earned+" / "+r.possible+" graded points</p>"+r.items.map(({a,s,r})=>'<div class="member-line"><span>'+esc(a.title)+'</span><b>'+(r?r.revise?"Revise":r.score+" / "+a.points:s?"Awaiting review":Date.parse(a.due_at)<Date.now()?"Missed":"To do")+'</b>'+(s?btn("View","reviewWork",s.id):"")+'</div>').join(""));
+   show(r.name,"<h3>"+esc(r.skill)+"</h3><p>"+esc(r.room.name)+" · "+r.earned+" / "+r.possible+" graded points</p>"+r.items.map(({a,s,r})=>'<div class="member-line"><span>'+esc(a.title)+'</span><b>'+(r?r.revise?"Revise":r.score==null?"Not rated":r.score+" / "+a.points:s?"Awaiting review":Date.parse(a.due_at)<Date.now()?"Missed":"To do")+'</b>'+(s?btn("View","reviewWork",s.id):"")+'</div>').join(""));
+   if(!demo&&!r.room.archived){
+    const form=document.createElement("form");
+    form.innerHTML='<label>Teacher judgment<select name="level">'+options(["Beginning","Developing","Proficient","Advanced"].map(x=>[x,x]))+'</select></label><label>Evidence or next step<textarea required maxlength="1000" name="reason"></textarea></label>'+submit("Save judgment");
+    if(r.note){form.elements.level.value=r.note.level;form.elements.reason.value=r.note.reason}
+    document.querySelector("#modal [role=alert]").before(form);
+    form.onsubmit=async e=>{
+     e.preventDefault();e.stopPropagation();e.submitter.disabled=true;
+     const {error}=await api.from("skill_notes").upsert({learner:r.learner,room:r.room.id,skill:r.skill,level:form.elements.level.value,reason:form.elements.reason.value},{onConflict:"room,learner,skill"});
+     if(error){fail(error);e.submitter.disabled=false}else await refresh();
+    };
+   }
   });
  }
  function compute(){rows=progressRows(data,scope.value);draw()}
@@ -80,7 +95,7 @@ export function tracker(root,{data,esc,btn,show,submit,api,demo,refresh,fail}){
  root.querySelector('[data-action="linkWork"]').onclick=()=>{
   const work=data.assignments.filter(a=>data.classes.some(c=>c.id===a.class_id&&!c.archived));
   if(!work.length)return show("Link activities","<p>Create an activity or performance task first.</p>");
-  show("Link activities",'<form id="linkSkills"><label>Competency<select name="skill" required><option value="">Choose a competency</option>'+skills+'<option value="__unlink__">Remove link</option></select></label><input type="search" aria-label="Find work" placeholder="Search task or section"><p>Selected work will use this competency in place of any existing link.</p><div class="room-scroll">'+work.map(a=>'<label><input name="work" type="checkbox" value="'+esc(a.id)+'"><strong>'+esc(a.title)+'</strong><small>'+esc(data.classes.find(c=>c.id===a.class_id).name)+' · '+esc(a.kind)+' · '+esc(a.competency||"Unlinked")+'</small></label>').join("")+'</div>'+submit("Save links")+'</form>');
+  show("Link activities",'<form id="linkSkills"><label>Competency<select name="skill" multiple required size="5">'+skills+'<option value="__unlink__">Remove all links</option></select></label><input type="search" aria-label="Find work" placeholder="Search task or section"><p>Select one or more competencies to replace the links for each checked task.</p><div class="room-scroll">'+work.map(a=>'<label><input name="work" type="checkbox" value="'+esc(a.id)+'"><strong>'+esc(a.title)+'</strong><small>'+esc(data.classes.find(c=>c.id===a.class_id).name)+' · '+esc(a.kind)+' · '+esc([a.competency,...(a.extra_skills||[])].filter(Boolean).join(", ")||"Unlinked")+'</small></label>').join("")+'</div>'+submit("Save links")+'</form>');
   const f=document.querySelector("#linkSkills");
   f.querySelector("[type=search]").oninput=e=>f.querySelectorAll(".room-scroll label").forEach(l=>l.hidden=!l.textContent.toLowerCase().includes(e.target.value.toLowerCase().trim()));
   f.onsubmit=async e=>{
@@ -89,7 +104,9 @@ export function tracker(root,{data,esc,btn,show,submit,api,demo,refresh,fail}){
    if(!ids.length||demo){f.nextElementSibling.textContent=demo?"Sign in to save links.":"Select at least one task.";return}
    e.submitter.disabled=true;
    try{
-    const {error,data:changed}=await api.from("assignments").update({competency:field.selectedIndex===field.options.length-1?"":field.value}).in("id",ids).select("id");
+    const chosen=new FormData(f).getAll("skill");
+    if(chosen.includes("__unlink__")&&chosen.length>1){f.nextElementSibling.textContent="Choose links or remove all.";return}
+    const {error,data:changed}=await api.from("assignments").update({competency:chosen[0]==="__unlink__"?"":chosen[0],extra_skills:chosen.slice(1)}).in("id",ids).select("id");
     if(error)throw error;
     if(changed.length!==ids.length)throw Error("Some tasks were unavailable.");
     await refresh();

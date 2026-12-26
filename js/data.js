@@ -8,6 +8,7 @@ const tables = [
   "assignments",
   "submissions",
   "reviews",
+  "skill_notes",
   "journal",
 ];
 const store = "wordside:sample:1";
@@ -89,7 +90,8 @@ export async function load(role) {
     data: { user },
     error,
   } = await api.auth.getUser();
-  if (error || !user) throw Error("Please sign in again.");
+  if(error)throw error;
+  if (!user) throw Error("Please sign in again.");
   const result = await Promise.all(
     tables.map(async (t) => {
       const rows = [];
@@ -114,6 +116,8 @@ export async function load(role) {
     }),
   );
   data = Object.fromEntries(result);
+  data.cleared=data.submissions.filter(s=>s.cleared);
+  data.submissions=data.submissions.filter(s=>!s.cleared);
   const profile = data.profiles.find((x) => x.id === user.id);
   me = profile && { ...profile, email: user.email };
   if (me?.role==='teacher') {

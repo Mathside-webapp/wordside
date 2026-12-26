@@ -12,14 +12,14 @@ export function arrange(ids,mode,count,random=false){
 export function planner(f,data,api,esc){
  const root=f.querySelector("#group-mode"),plans=new Map();
  root.innerHTML='<legend>Submission mode</legend><div class="mode-tabs">'+Object.entries(modes).map(([k,v])=>'<label><input type="radio" name="collab" value="'+k+'" '+(k==="individual"?"checked":"")+'><span>'+v+'</span></label>').join("")+'</div><label class="formation">Teams selected by<select><option value="students">Students</option><option value="teacher">Teacher</option></select></label><label class="limit">Maximum group size<select>'+Array.from({length:9},(_,i)=>'<option '+(i===2?'selected':'')+'>'+(i+2)+'</option>').join('')+'</select></label><p class="team-note"></p><div class="team-sections"></div>';
- const get=q=>root.querySelector(q),mode=()=>f.elements.collab.value, manual=()=>mode()==="class"||get("select").value==="teacher";
+ const get=q=>root.querySelector(q),mode=()=>f.elements.collab.value, manual=()=>mode()==="class"||(mode()==="group"&&get("select").value==="teacher");
  const people=new Map(data.profiles.map(p=>[p.id,p.name]));
  const name=id=>people.get(id)||"Learner";
  const selected=()=>Array.from(f.querySelectorAll('[name="class_id"]:checked'),n=>n.value);
  function render(){
   const type=mode(),area=get(".team-sections");
   get(".limit").hidden=type!=="group"||manual();
-  get(".formation").hidden=!["group","pair"].includes(type);
+  get(".formation").hidden=type!=="group";
   area.replaceChildren();
   get(".team-note").textContent=type==="individual"?"Each learner submits separately.":type==="class"?"Choose one representative per section to submit for the whole class.":manual()?"Review teams and select one leader per team. Only the leader submits.":"Students select available classmates. The team creator submits for everyone.";
   if(type==="individual"||!manual())return;
@@ -86,7 +86,7 @@ export async function manageTeam(a,{show,api,me,esc,teacher,closed,refresh,submi
  const rate=ratingMode&&!teacher&&!closed&&rows.some(r=>r.member===me.id&&r.leads)&&peers.length>0;
  const marks=ratingMode&&(teacher||rate)?await checked(api.rpc("participation_marks",{work_id:a.id})):[];
  const mark=id=>marks.find(x=>x.member===id)?.mark;
- const inputs=rate?'<h3>Participation</h3><p>Only you and your teacher can see these ratings. They do not change scores.</p>'+peers.map(p=>'<label>'+esc(p.display_name)+'<select required data-peer="'+p.member+'"><option value="">Rate from 1 to 5</option>'+[1,2,3,4,5].map(n=>'<option '+(mark(p.member)===n?"selected":"")+'>'+n+'</option>').join("")+'</select></label>').join("")+submit("Save ratings"):"";
+ const inputs=rate?'<h3>Participation</h3><p>Only you and your teacher see the ratings. '+(a.adjust_members?'Each point below 5 reduces the member’s mark by one, down to zero. Unrated members remain pending.':'This older task keeps shared marks.')+'</p>'+peers.map(p=>'<label>'+esc(p.display_name)+'<select required data-peer="'+p.member+'"><option value="">Rate from 1 to 5</option>'+[1,2,3,4,5].map(n=>'<option '+(mark(p.member)===n?"selected":"")+'>'+n+'</option>').join("")+'</select></label>').join("")+submit("Save ratings"):"";
  const summary=teams.map(n=>{
   const list=rows.filter(r=>r.num===n);
   return '<section class="team-line"><strong>'+(n?modes[a.team_mode]+(a.team_mode==="class"?"":" "+n):"Not yet grouped")+'</strong><p>'+list.map(r=>esc(r.display_name)+(r.leads?" ("+role+")":teacher&&mark(r.member)?" · "+mark(r.member)+"/5":"")).join(" · ")+'</p>'+
@@ -109,7 +109,7 @@ export async function manageTeam(a,{show,api,me,esc,teacher,closed,refresh,submi
    }else if(rate){
     const ratings=Array.from(form.querySelectorAll("[data-peer]"),el=>({member:el.dataset.peer,mark:Number(el.value)}));
     await checked(api.rpc("rate_participation",{work_id:a.id,ratings}));
-    form.closest("dialog").close();
+    await refresh();
     return;
    }else if(teacher&&!closed){
     for(const field of form.querySelectorAll("[data-lead]")){

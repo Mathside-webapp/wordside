@@ -1,5 +1,5 @@
 import {credentials,progress} from "./dialogs.js?v=19";
-import { api, data, demo } from "./data.js?v=moon15";
+import { api, data, demo } from "./data.js?v=moon20";
 import { icon } from "./home.js?v=moon15";
 import { zipSync, strToU8 } from "./vendor/fflate.js";
 const themes = ["Library", "Window", "Journal", "Lavender", "Quill", "Stories","Autumn","Sky","Royal","Sunrise"];
@@ -30,6 +30,10 @@ function spreadsheet(rows,filename,tabs=[{name:"Roster",rows}]){
   const body=rows.map((row,r)=>'<row r="'+(r+2)+'" ht="'+(r?30:52)+'" customHeight="1">'+row.map((v,j)=>{
     const total=scores&&j===last-1;
     const style=!r?(total||i===1?3:2):!j?4+r%2:total?8:scores&&j===1?(v==="Male"?9:v==="Female"?10:6):v==="To review"?11:6+r%2;
+    if(scores&&r&&last>4&&j>=last-2){
+     const range="C"+(r+2)+":"+col(last-2)+(r+2);
+     return j===last-1?'<c s="'+style+'"><f>SUM('+range+')</f><v>'+v+'</v></c>':'<c s="'+style+'" t="str"><f>(COUNTA('+range+')-COUNTIF('+range+', "—"))&amp;"/'+(last-4)+'"</f><v>'+v+'</v></c>';
+    }
     return cell(v,style);
   }).join("")+'</row>').join("");
   put("xl/worksheets/sheet"+(i+1)+".xml",'<worksheet xmlns="'+sheet+'"><sheetViews><sheetView workbookViewId="0"><pane xSplit="1" ySplit="2" topLeftCell="B3" activePane="bottomRight" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="'+last+'" width="21" customWidth="1"/></cols><sheetData><row r="1" ht="32" customHeight="1">'+cell(filename+"  ·  "+name,1)+'</row>'+body+'</sheetData><autoFilter ref="A2:'+end+(rows.length+1)+'"/><mergeCells count="1"><mergeCell ref="A1:'+end+'1"/></mergeCells></worksheet>');
@@ -103,7 +107,7 @@ export function records({
           r = s && review(s.id);
         return {
           s,
-          label: r ? r.score : s ? "To review" : "—",
+          label: r ? r.revise?"Revise":r.score??"Not rated" : s ? "To review" : "—",
           revise: r?.revise,
         };
       });
@@ -115,10 +119,11 @@ export function records({
         name: data.profiles.find((p) => p.id === id)?.name || "Former learner",
         gender:["Male","Female","Unspecified"][group(id)],
         entries,
+        completed:entries.filter(e=>e.s).length+"/"+items.length,
         total,
       };
     });
-    const headings=["Learner","Gender",...items.map(a=>a.title+" / "+a.points),"Total score / "+max];
+    const headings=["Learner","Gender",...items.map(a=>a.title+(a.archived?" (archived)":"")+" / "+a.points),"Submitted","Total score / "+max];
     return {c,items,rows,headings};
     }
     const {c,items,rows,headings}=collect(kind);
@@ -127,7 +132,7 @@ export function records({
     return {
       exportFile:()=>spreadsheet([], "Grade "+c.grade+" - "+c.name+" - "+c.year,["Activity","Performance task"].map((k,i)=>{
        const part=collect(k);
-       return {name:i?"Performance Tasks":"Written Works",rows:[part.headings,...part.rows.map(r=>[r.name,r.gender,...r.entries.map(e=>e.label),r.total])]};
+       return {name:i?"Performance Tasks":"Written Works",rows:[part.headings,...part.rows.map(r=>[r.name,r.gender,...r.entries.map(e=>e.label),r.completed,r.total])]};
       })),
       html: `<div class="record-filters"><label>Choose a class<select id="record-room">${data.classes.map((x) => `<option value="${x.id}" ${x.id === selected ? "selected" : ""}>Grade ${x.grade} · ${esc(x.name)} · ${esc(x.year)}${x.archived ? " (archived)" : ""}</option>`).join("")}</select></label>
  <div class="row">${btn("View roster", "roster", c.id, "btn", "users") + btn("Export Excel", "excel", "", "btn primary", "table-2")}</div></div>
@@ -139,7 +144,7 @@ export function records({
    .slice(15 * page, 15 * page + 15)
    .map(
      (r) =>
-       `<tr><th scope="row">${esc(r.name)}</th><td><span class="gender-tag" data-group="${r.gender}">${r.gender}</span></td>${r.entries.map((e) => "<td>" + (e.s ? btn(String(e.label) + (e.revise ? " · Revise" : ""), "response", e.s.id, "plain") : "—") + "</td>").join("")}<td><b>${r.total}</b></td></tr>`,
+       `<tr><th scope="row">${esc(r.name)}</th><td><span class="gender-tag" data-group="${r.gender}">${r.gender}</span></td>${r.entries.map((e) => "<td>" + (e.s ? btn(String(e.label), "response", e.s.id, "plain") : "—") + "</td>").join("")}<td>${r.completed}</td><td><b>${r.total}</b></td></tr>`,
    )
    .join("")}</tbody></table></div>
  <p>${rows.length ? "Select a score or pending response to review it. Totals include graded work only." : "No learners enrolled."}</p>
