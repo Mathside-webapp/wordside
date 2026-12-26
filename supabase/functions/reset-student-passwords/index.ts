@@ -27,7 +27,7 @@ type ServiceClient = {
     getUser(token: string): Promise<{ data: { user: { id: string } | null }; error: unknown }>;
     admin: {
       deleteUser(id: string): Promise<unknown>;
-      updateUserById(id: string, attrs: { password: string }): Promise<{ error: unknown }>;
+      updateUserById(id: string, attrs: { password: string }): Promise<{ data?: {user?: {email?:string}|null}; error: unknown }>;
     };
   };
   rpc(name: string, params: Record<string, unknown>): PromiseLike<{ data: unknown; error: DbError | null }>;
@@ -103,9 +103,10 @@ export function managementHandler(operation: Operation, createService: () => Ser
         if (!uuid(authorized_student) || authorized_student !== target)
           return reply(403, { error: "Permission denied" });
         const password = input.batchPassword ?? temporaryPassword();
-        const { error: passwordError } = await db.auth.admin.updateUserById(authorized_student, { password });
+        const { data: accountData,error: passwordError } = await db.auth.admin.updateUserById(authorized_student, { password });
         if (passwordError) return reply(409, { error: "Password reset could not be completed" });
-        return reply(200, { ok: true, temporary_password: password });
+        const email=accountData?.user?.email||"";
+        return reply(200, { ok: true, username:email.endsWith("@student.wordside.invalid")?email.split("@")[0]:"",temporary_password: password });
       }
 
       // Auth deletions are based solely on IDs authorized and queued by the DB.
@@ -147,8 +148,7 @@ export function manage(operation: Operation) {
 
 
 const studentBatch = (() => {
-// Bulk adapters reuse the single-student handlers. No role, identity, or
-// password is accepted from the browser. Each child request is separately authorized.
+// Validate chosen passwords before changes. Each child request is separately authorized.
 const headers = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
@@ -176,6 +176,9 @@ function studentBatch(
       return json({error:"Enter valid names for all students"},400);
     if(kind==="reset"&&(!list.every(uuid)||new Set(list.map((id:string)=>id.toLowerCase())).size!==list.length))
       return json({error:"Select distinct, valid student accounts"},400);
+    const chosen=input.passwords;
+    if(chosen!==undefined&&(!Array.isArray(chosen)||chosen.length!==list.length||!chosen.every((p:unknown)=>typeof p==="string"&&p.trim()===p&&p.length>=12&&new TextEncoder().encode(p).length<=72)))
+      return json({error:"Use passwords of 12 characters to 72 bytes without surrounding spaces."},400);
     const results=[];
     // Process sequentially to avoid spamming Auth; partial failures are returned
     // explicitly. Do not retry successful creations, since each creates a new account.
@@ -185,11 +188,11 @@ function studentBatch(
       try{
         const response=await single(new Request(req.url,{method:"POST",
           headers:{authorization:auth,"content-type":"application/json"},
-          body:JSON.stringify({...detail,batchPassword,class_id:input.class_id,confirm:true})}));
+          body:JSON.stringify({...detail,batchPassword:chosen?.[i]??batchPassword,class_id:input.class_id,confirm:true})}));
         const data=await response.json().catch(()=>({}));
         if(response.status===401&&i===0) return json({error:"Invalid session"},401);
         results.push({index:i,...detail,ok:response.ok,status:response.status,...(response.ok
-          ?kind==="create"?{username:data.username,password:data.password}:{temporary_password:data.temporary_password}
+          ?kind==="create"?{username:data.username,password:data.password}:{username:data.username,temporary_password:data.temporary_password}
           :{error:data.error??"Student operation failed"})});
         if(response.status===401||(kind==="create"&&[403,429].includes(response.status)))break;
       }catch{

@@ -1,3 +1,5 @@
+import {ask,progress,credentials} from "./dialogs.js?v=19";
+import {start,finish} from "./access.js?v=moon19";
 function studentImportCell(value) {
   if (value === null || value === undefined) return '';
   return String(value).replace(/\s+/g, ' ').trim();
@@ -119,7 +121,7 @@ function sheetJS(){
   document.head.append(script);
  });
 }
-export function rosterEditor(room,{esc,show,api,demo,data,refresh}){
+export function rosterEditor(room,{esc,show,api,demo,data,refresh,excel}){
  show("Add students",`<form id="enrolSheet"><label>Import DepEd SF1<input type="file" accept=".xls,.xlsx"></label>
  <p>Review names, sex and optional 12-digit LRNs. Only confirmed rows are sent. Existing matching accounts keep their passwords.</p>
  <div class="members-list"></div>
@@ -170,26 +172,31 @@ export function rosterEditor(room,{esc,show,api,demo,data,refresh}){
   e.preventDefault();e.stopPropagation();if(submit.disabled)return;
   const rows=review();if(submit.disabled)return;
   if(demo){status.textContent="Preview only. Account creation requires a signed-in teacher.";return}
-  if(!confirm("Process "+rows.length+" learners for this class? Matching LRNs and names will be enrolled without resetting passwords."))return;
+  if(!await ask("Create student accounts?","Process "+rows.length+" "+(rows.length===1?"learner":"learners")+" for this class? Matching LRNs and names will be enrolled without changing existing passwords.","Create accounts"))return;
+  start("enrolling");
   form.inert=true;submit.disabled=true;
   const dlg=form.closest("dialog"),block=e=>e.preventDefault();
   dlg.addEventListener("cancel",block);dlg.querySelector(".close").disabled=true;
   const results=[];
   try{
-   for(let i=0;i<rows.length;i+=10){
-    status.textContent="Processing "+(i+1)+"–"+Math.min(i+10,rows.length)+" of "+rows.length+"…";
-    const {data:batch,error}=await api.functions.invoke("enroll-roster",{body:{class_id:room,confirm:true,students:rows.slice(i,i+10)}});
+   for(let i=0;i<rows.length;i+=2){
+    status.textContent="Processing "+(i+1)+"–"+Math.min(i+2,rows.length)+" of "+rows.length+"…";
+    progress(status.textContent);
+    const {data:batch,error}=await api.functions.invoke("enroll-roster",{body:{class_id:room,confirm:true,students:rows.slice(i,i+2)}});
     if(error||!batch?.results)break;
     results.push(...batch.results);
     if(batch.processed<batch.requested||batch.results.some(r=>r.status===429))break;
    }
+  }catch{
+   // Preserve confirmed credentials when later batches are interrupted.
   }finally{
    dlg.removeEventListener("cancel",block);
-   show("Student accounts",`<p>${results.filter(r=>r.ok).length} of ${rows.length} completed. Share each sign-in privately. Passwords are shown once. Check the roster before retrying incomplete rows.</p>`+rows.map((r,i)=>{
-    const out=results[i];return `<div class="account-result"><b>${esc(r.name)}</b> ${out?.ok?out.existing?"Enrolled · existing account":`<code>${esc(out.username)}</code> <code>${esc(out.password)}</code>`:esc(out?.error||"Unconfirmed · check roster")}</div>`
-   }).join(""));
-   dlg.addEventListener("close",()=>{if(!dlg.open)dlg.replaceChildren()},{once:true});
-   await refresh();
+   finish();
+   credentials(show,esc,rows.map((r,i)=>{
+    const out=results[i];
+    return {name:r.name,username:out?.username,password:out?.ok?out.password:"",status:out?.ok&&out.existing?"Enrolled · existing password unchanged":out?.error};
+   }),excel);
+   try{await refresh()}catch{dlg.querySelector("[role=alert]").textContent="Refresh the roster after saving these details."}
   }
  }
 }

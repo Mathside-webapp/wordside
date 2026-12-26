@@ -2,7 +2,7 @@ import { planner } from "./teams.js?v=18";
 import { sectionPicker } from "./sections.js?v=18";
 import { api, data, demo, me, save } from "./data.js?v=moon15";
 import { icon } from "./home.js?v=moon15";
-import { start, finish } from "./access.js?v=moon18";
+import { start, finish } from "./access.js?v=moon19";
 const bucket = "wordside-materials";
 const formats = [
   "image/jpeg",
@@ -84,6 +84,7 @@ export function coursework({
  ${part(3, "Publishing")}
  <label>Post to students<select name="timing"><option value="now">Immediately</option><option value="later">Schedule for later</option></select></label>
  <label hidden>Publish at (local time)<input name="release" type="datetime-local" disabled></label>
+ <label>Deadline reminder<select name="reminder_hours"><option value="0">Off</option><option value="24">24 hours before</option><option value="48">48 hours before</option><option value="72">72 hours before</option></select></label>
  ${field("Deadline (local time)", "due_at", "datetime-local")}
  <small>${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}</small></div>
  <div class="questions" data-activity>${part(4, "Questions")}<div class="question-list"></div>
@@ -333,6 +334,7 @@ export function coursework({
         prompt: x.prompt,
         competency: x.competency,
         points: +x.points,
+        reminder_hours:Number(x.reminder_hours||0),
         due_at: new Date(x.due_at).toISOString(),
         publish_at:
           x.timing === "later" ? new Date(x.release).toISOString() : null,

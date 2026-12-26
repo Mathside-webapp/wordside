@@ -287,3 +287,57 @@ body .room-scroll input[type=checkbox],#modal .room-scroll input[type=checkbox]{
  .night-sky *,.magic-action,.magic-action *{animation:none!important}
  .night-sky .night-rider,.night-sky .meteor{display:none}
 }
+
+/* Classroom actions and the private inbox */
+dialog.word-ask{margin:auto;inset:0;width:min(430px,92vw);height:fit-content;max-height:90dvh;background:#fffcf8;color:#362445;padding:26px;border:1px solid #e7d9fa;border-radius:22px;box-shadow:0 20px 90px #24133344}
+.word-ask::backdrop{background:#21102d80;backdrop-filter:blur(5px)}
+.word-ask h2{margin:0;font:700 25px Georgia,serif}
+.word-ask p,.credential{line-height:1.65;overflow-wrap:anywhere}
+.word-ask form>div,.credential-buttons,.library .assessment-foot{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.word-ask form>div{grid-template-columns:repeat(2,minmax(0,1fr))}
+.word-ask button,.credential-buttons button,.library .assessment-foot button.tool,#roster .member-line button{width:100%;min-width:0;max-width:none;min-height:44px;height:100%;display:flex;align-items:center;justify-content:center;white-space:normal;padding:6px}
+.credential-buttons button,.word-bell,.notice-entry button{font:inherit;color:#462b64;background:#f1eaff;border:0;border-radius:12px;cursor:pointer}
+.credential-buttons button{font-weight:700;font-size:clamp(12px,2.7vw,14px);overflow-wrap:anywhere;min-height:52px}
+.credential-buttons button:last-child{background:#167653;color:white}
+.credential-buttons button:disabled{opacity:.55;cursor:default}
+#modal:has(.credential-buttons),#modal:has(#notice-list){width:min(650px,95vw);max-height:92dvh;height:auto}
+.credential-buttons{position:sticky;top:0;background:white;padding-block:6px;z-index:1}
+.credential-results,#members .reset-inputs,#notice-list,.section-choices{max-height:45dvh;overflow:auto;overscroll-behavior:contain;margin-top:12px}
+.credential{border-top:1px solid #e3d9ed;padding:13px 2px}
+.credential label,.section-choices,#members .reset-inputs{display:grid;gap:8px}
+.credential code{white-space:pre-wrap;overflow-wrap:anywhere;background:#f7f4fa;padding:6px;border-radius:6px}
+#members .reveal-reset:not([hidden]){display:flex;align-items:center;gap:8px}
+#members .reveal-reset input{width:auto}
+#roster .member-line:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr) repeat(3,48px);gap:6px}
+#roster .member-line label{overflow-wrap:anywhere;min-width:0}
+.library .assessment-foot>span{grid-column:1/-1;padding-block:6px}
+#modal.chooser .pick{grid-auto-rows:1fr}
+.mast .user .word-bell{position:relative;display:inline-grid;place-items:center;flex:0 0 40px;width:40px;height:40px;padding:0;border:1px solid #d1b8ed;background:#f6f0ff;color:#4e2a78}
+.word-bell span:not(:empty){position:absolute;top:-5px;right:-6px;min-width:20px;padding:2px 4px;color:white;background:#b21e49;font:700 12px/16px system-ui;border-radius:20px}
+.notice-actions{display:flex;flex-wrap:wrap;gap:8px}
+.notice-entry{display:grid;grid-template-columns:minmax(0,1fr) 46px;margin-bottom:6px;border:1px solid #e6ddee;border-radius:12px;overflow:hidden}
+.notice-entry button{background:white;text-align:left;padding:12px;display:grid;gap:5px;overflow-wrap:anywhere;border-radius:0}
+.notice-entry button[data-dismiss]{place-items:center;color:#ad2644}
+.notice-entry.unread button{background:#f5efff}
+.notice-entry.unread{border-left:4px solid #7944aa}
+.notice-entry button:hover,.credential-buttons button:hover{filter:brightness(.95)}
+@media(max-width:580px){
+ #roster .member-line:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #roster .member-line label{grid-column:1/-1}
+ .library .mast .profile span:not(.avatar),.dash.student .mast .brand span{display:none}
+ .dash.student .mast .user{gap:4px;flex-wrap:wrap}
+ .library .mast strong{min-width:0}
+ #modal:has(.credential-buttons){padding:14px}
+}
+/* Stars sit above the sidebar texture and never receive pointer events. */
+.library aside>.night-sky{z-index:1}
+.library aside>.night-sky i{background:#ffedac;animation-duration:3s}
+.library .night-sky .meteor{height:2px;width:100px;filter:drop-shadow(0 0 4px #ffc763);animation:shoot-across 6s linear infinite}
+.library .night-sky .meteor.second{animation-delay:2.8s;animation-duration:8s}
+.library .night-sky .night-rider{animation-delay:-24s;animation-duration:28s}
+@keyframes shoot-across{0%{opacity:0;transform:translate(-127px,0) rotate(29deg)}6%,16%{opacity:1}24%,100%{opacity:0;transform:translate(315px,242px) rotate(29deg)}}
+.library .body>.content,.library .chapter-empty,.library .quiet{
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 240'%3E%3Cpath d='M24 67L59 37 97 53 133 21M237 179L273 206 306 170 341 181' fill='none' stroke='%23d4bde8'/%3E%3Cg fill='%23b397d3'%3E%3Ccircle cx='24' cy='67' r='2'/%3E%3Ccircle cx='97' cy='53' r='3'/%3E%3Ccircle cx='133' cy='21' r='2'/%3E%3Ccircle cx='237' cy='179' r='2'/%3E%3Ccircle cx='273' cy='206' r='3'/%3E%3Ccircle cx='341' cy='181' r='2'/%3E%3Cpath id='s' d='M59 27Q60 36 68 37Q60 38 59 47Q58 38 50 37Q58 36 59 27'/%3E%3Cuse href='%23s' x='247' y='133'/%3E%3Cuse href='%23s' x='109' y='107' fill='%23d4a55f'/%3E%3Cpath d='M310 32a13 13 0 1 0 15 18a15 15 0 0 1-15-18' fill='%23dbb36c'/%3E%3C/g%3E%3C/svg%3E"),linear-gradient(125deg,#efe5ff99,#fff9ed55);
+ background-size:360px 240px,cover}
+.library .quiet,.library .chapter-empty{background-repeat:no-repeat;background-position:right top,center}
+@media(max-width:1050px){.library .mast{background-image:radial-gradient(circle,#ffe3a6 1px,transparent 2px);background-size:39px 31px}}

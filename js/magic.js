@@ -1,5 +1,5 @@
 // Inline vector scenes inherit the duration of each real network operation.
-const twinkles=Array.from({length:28},(_,i)=>'<i style="left:'+(3+(i*47)%94)+'%;top:'+(2+(i*37)%96)+'%;--lag:-'+(i%10)*.47+'s;--size:'+(i%4===0?8:3)+'px"></i>').join("");
+const twinkles=Array.from({length:48},(_,i)=>'<i style="left:'+(3+(i*39)%94)+'%;top:'+(2+(i*37)%96)+'%;--lag:-'+(i%10)*.47+'s;--size:'+(i%4===0?12:6)+'px"></i>').join("");
 export const nightSky=`<div class="night-sky" aria-hidden="true">${twinkles}<b class="meteor"></b><b class="meteor second"></b>
 <svg class="night-rider" viewBox="0 0 136 88" fill="#080611">
 <circle cx="68" cy="41" r="33" fill="#ffd690" opacity=".55"/>

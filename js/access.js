@@ -12,6 +12,8 @@ const messages = {
   reset: ["Sending your reset link…", "Checking your email address."],
   password: ["Updating your password…", "Saving your new sign-in details."],
   schedule:["Scheduling publication…","Saving your release time."],
+  enrolling:["Creating student accounts…","Preparing student sign-ins."],
+  resetting:["Resetting passwords…","Preparing secure sign-ins."],
   members:["Updating the roster…","Preparing your class accounts."],
   classes: ["Creating class…", "Preparing your class roster."],
   performance: ["Publishing performance task…", "Adding the task to your class."],
@@ -94,6 +96,7 @@ export function registrationStep(form, next) {
 }
 export function friendly(error) {
   const message = String(error?.message || "");
+  if(message.startsWith("Use up to 72 bytes"))return message;
   if (message.startsWith("Add students to every selected"))return message;
   if (message.startsWith("Deletion could not be confirmed.")) return message;
   if (/invalid login|invalid_credentials/i.test(message))

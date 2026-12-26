@@ -1,3 +1,4 @@
+import {credentials,progress} from "./dialogs.js?v=19";
 import { api, data, demo } from "./data.js?v=moon15";
 import { icon } from "./home.js?v=moon15";
 import { zipSync, strToU8 } from "./vendor/fflate.js";
@@ -217,16 +218,26 @@ export function records({
           )
         : [id];
     const remove = action === "removeMember";
-    if (!ids.length || ids.length > 20) {
+    if (!ids.length) {
       modal.querySelector("[role=alert]").textContent =
-        "Select 1 to 20 learners.";
+        "Select at least one learner.";
       return;
     }
-    show(
-      remove ? "Remove learner?" : "Reset passwords?",
-      `<p>${ids.map(person).join(", ")}</p><p>${remove ? "The account and submitted work will be kept." : "The current passwords will stop working. Share each new password privately."}</p>
- <form id="members" data-room="${root.dataset.room}" data-op="${remove ? "remove-student" : "reset-student-passwords"}" data-ids="${ids.join(",")}">${!remove&&ids.length>1?'<label><input type="checkbox" name="shared"> Use one shared password for everyone selected</label><small>Individual passwords are safer. Ask learners to change a shared password immediately.</small>':""}<div class="dialog-actions">${btn("Cancel", "roster", root.dataset.room) + submit(remove ? "Remove learner" : "Reset passwords")}</div></form>`,
-    );
+    if(remove)return show("Remove learner?",`<p>${person(id)} will leave the class. Their account and work will be kept.</p><form id="members" data-op="remove-student" data-room="${root.dataset.room}" data-ids="${id}"><div class="dialog-actions">${btn("Cancel","roster",root.dataset.room)+submit("Remove learner")}</div></form>`);
+    const passwordBox=(label)=>'<label>'+label+'<input type="password" required minlength="12" maxlength="72" autocomplete="new-password"></label>';
+    show("Reset passwords",`<form id="members" data-room="${root.dataset.room}" data-op="reset-student-passwords" data-ids="${ids.join(",")}">
+    <p>Choose a new password for ${ids.length} learner${ids.length===1?"":"s"}. Use 12–72 characters. This replaces the password across all classes.</p>
+    <label>Reset mode<select name="mode"><option value="each">Individual passwords</option>${ids.length>1?'<option value="shared">One password for everyone</option>':""}<option value="auto">Generate unique passwords</option></select></label>
+    <div class="reset-inputs"></div><label class="reveal-reset"><input type="checkbox" name="reveal"> Show passwords</label>
+    <div class="dialog-actions">${btn("Cancel","roster",root.dataset.room)+submit("Reset passwords")}</div></form>`);
+    const f=modal.querySelector("#members"),mode=f.elements.mode,box=f.querySelector(".reset-inputs");
+    function update(){
+      f.elements.reveal.checked=false;
+      f.querySelector(".reveal-reset").hidden=mode.value==="auto";
+      box.innerHTML=mode.value==="each"?ids.map(id=>passwordBox(person(id))).join(""):"<p>"+ids.map(person).join(", ")+"</p>"+(mode.value==="shared"?passwordBox("Shared password")+"<small>Ask everyone to change it immediately.</small>":"");
+    }
+    mode.onchange=update;update();
+    f.elements.reveal.onchange=e=>box.querySelectorAll("input").forEach(i=>i.type=e.target.checked?"text":"password");
   }
   async function manage(f) {
     if (demo) throw Error("Student accounts are unavailable in the demo.");
@@ -246,7 +257,24 @@ export function records({
       )
         throw Error("Enter 1 to 20 student names, up to 100 characters each.");
     } else if (op === "remove-student") body.student_id = ids[0];
-    else {body.student_ids=ids;body.shared=!!f.elements.shared?.checked;}
+    else {
+      const inputs=Array.from(f.querySelectorAll(".reset-inputs input"));
+      const invalid=inputs.find(i=>i.value.trim()!==i.value||new TextEncoder().encode(i.value).length>72);
+      if(invalid)throw Error("Use up to 72 bytes and remove spaces at the beginning or end.");
+      const passwords=f.elements.mode.value==="auto"?null:ids.map((_,i)=>inputs[f.elements.mode.value==="shared"?0:i].value);
+      const results=[];
+      for(let i=0;i<ids.length;i+=2){
+        progress("Resetting "+(i+1)+"–"+Math.min(i+2,ids.length)+" of "+ids.length+" learners…");
+        try{
+          const {data:batch,error}=await api.functions.invoke(op,{body:{...body,student_ids:ids.slice(i,i+2),passwords:passwords?.slice(i,i+2)}});
+          if(error||!batch?.results)break;
+          results.push(...batch.results);
+          if(batch.processed<batch.requested||batch.results.some(r=>r.status===429))break;
+        }catch{break}
+      }
+      credentials(show,esc,ids.map((id,i)=>({name:data.profiles.find(p=>p.id===id)?.name,username:results[i]?.username,password:results[i]?.ok?results[i].temporary_password:"",status:results[i]?.error})),spreadsheet,"Password reset results");
+      return;
+    }
     const { data: result, error } = await api.functions.invoke(op, { body });
     if (error) throw error;
     if (result.results) {
@@ -329,6 +357,6 @@ export function records({
     }
     return true;
   }
-  return { card, covers, record, act, manage };
+  return { card, covers, record, act, manage, spreadsheet };
 }
 

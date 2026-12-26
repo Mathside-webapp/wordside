@@ -1,10 +1,12 @@
+import {inbox,groupWork} from "./inbox.js?v=19";
+import {ask} from "./dialogs.js?v=19";
 import { collaborative, modes, manageTeam } from "./teams.js?v=18";
-import { nightSky } from "./magic.js?v=18";
+import { nightSky } from "./magic.js?v=19";
 import { sectionPicker } from "./sections.js?v=18";
 import { tracker } from "./tracker.js?v=15";
-import {rosterEditor} from "./sf1.js?v=12";
-import { coursework, scheduled } from "./coursework.js?v=moon18";
-import { records } from "./records.js?v=moon15";
+import {rosterEditor} from "./sf1.js?v=19";
+import { coursework, scheduled } from "./coursework.js?v=moon19";
+import { records } from "./records.js?v=moon19";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
 import {
@@ -15,7 +17,7 @@ import {
   loadingMessage,
   updateConfirmation,
   registrationStep,
-} from "./access.js?v=moon18";
+} from "./access.js?v=moon19";
 import { home, brand, icon, art } from "./home.js?v=moon15";
 import {
   api,
@@ -116,6 +118,19 @@ function toast(msg) {
   timer = setTimeout(() => (status.textContent = ""), 5000);
 }
 let createSource=null,createMotion=null;
+const notices=inbox({api,icon,esc,show,fmt,toast,settings:alertsButton,current:()=>section&&me?.id,
+ openWork:async n=>{
+  if(document.querySelector(".workspace, #answer, #grade")){modal.querySelector("[role=alert]").textContent="Finish or close your current work before opening this update.";return}
+  const user=me.id;
+  await load(me.role);
+  if(me.id!==user||!modal.open||!modal.querySelector("#notice-list"))return;
+  const a=assignment(n.work);
+  if(!a)throw Error("Unavailable task");
+  modal.close();
+  render(isTeacher()?"Submissions":"Tasks");
+  const response=n.response&&data.submissions.find(x=>x.id===n.response);
+  await studio(a,response||(!isTeacher()?latest(a.id):null));
+ }});
 function positionChooser(){
  if(!modal.open||!modal.classList.contains("chooser")||!createSource?.isConnected)return;
  const b=createSource.getBoundingClientRect(),r=modal.getBoundingClientRect();
@@ -173,6 +188,7 @@ function theme() {
   document.body.classList.toggle("night", night);
 }
 function landing() {
+  notices.reset();
   section = "";
   theme();
   page.innerHTML = home();
@@ -304,11 +320,12 @@ const empty = (text) => `<p class="empty">${text}</p>`;
 function row(title, sub, label, action, id, i = "book-open") {
   return `<button class="task" data-action="${action}" data-value="${esc(id)}"><span class="badge">${icon(i)}</span><span><b>${esc(title)}</b><small>${sub}</small></span><strong>${esc(label)}</strong>${icon("chevron-right", 16)}</button>`;
 }
-function task(a) {
+function task(a,group=[a]) {
+  if(!Array.isArray(group))group=[a];
   const s = latest(a.id),
     r = s && review(s.id);
   const state = isTeacher()
-    ? data.submissions.filter((x) => x.assignment_id === a.id && !review(x.id))
+    ? data.submissions.filter((x) => group.some(item=>item.id===x.assignment_id) && !review(x.id))
         .length + " to check"
     : r?.revise
       ? "Revise"
@@ -424,7 +441,7 @@ function closeAccount(){
 function overview(pending, active) {
   const metrics = [
     [active.length, "Active classes", "Classes", 0],
-    [tasks().filter(a=>a.kind==="Activity").length, "Activities", "Activities", 1],
+    [groupWork(tasks().filter(a=>a.kind==="Activity")).length, "Activities", "Activities", 1],
     [pending.length, "Awaiting review", "Submissions", 2],
   ];
   const date = new Date().toLocaleDateString("en", {
@@ -452,10 +469,9 @@ function overview(pending, active) {
       "Upcoming deadlines",
       "calendar-days",
       "Calendar",
-      tasks()
-        .filter((a) => Date.parse(a.due_at) > Date.now())
+      groupWork(tasks().filter(a=>Date.parse(a.due_at)>Date.now()).sort((a,b)=>Date.parse(a.due_at)-Date.parse(b.due_at)))
         .slice(0, 4)
-        .map(task)
+        .map(group=>`<div data-work-ids="${group.map(a=>a.id).join(",")}">${task(group[0],group)}</div>`)
         .join(""),
       "No upcoming deadlines.",
     )}
@@ -699,7 +715,7 @@ let postponedRelease=0;
 function checkVersion(){
  if(modal.open||document.querySelector("form,.workspace, #release-notice")||document.hidden)return;
  fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
-  if(!(v.release>18)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
+  if(!(v.release>19)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
   const notice=document.createElement("dialog");
   notice.id="release-notice";
   notice.setAttribute("aria-labelledby","release-title");
@@ -784,17 +800,13 @@ function teacherContent() {
     );
   }
   if (["Activities", "Performance Tasks"].includes(section)) {
-    const items = tasks().filter(
-      (a) =>
-
-        a.kind === (section === "Activities" ? "Activity" : "Performance task"),
-    );
+    const items = groupWork(tasks().filter(a=>a.kind===(section==="Activities"?"Activity":"Performance task")));
     return (
       teacherHeading(section, `${items.length} ${"total"}`) +
       `<div class="work-controls"><div class="section-picker" id="browse-rooms"></div>
        ${btn(section==="Activities"?"Create activity":"Create performance task","new","","btn primary panel-create","plus")}</div><p hidden id="no-matches">No matching work.</p>` +
       (items.length
-        ? `<div class="chapter-grid task-grid">${items.map((a) => `<section class="chapter-card assessment-card" data-room="${esc(a.class_id)}" data-assessment="${esc(a.id)}"><div class="assessment-top">${icon(a.category === "Writing" ? "feather" : "book-open", 24)}<span>${esc(a.kind)}${collaborative(a)?" · "+modes[a.team_mode]:""}</span></div><h2><button type="button" data-action="task" data-value="${esc(a.id)}" class="assessment-link">${esc(a.title)}</button></h2><p>${scheduled(a) ? "Scheduled · " + fmt(a.publish_at) + "<br>" : ""}${a.kind === "Activity" ? esc(a.category) + " · " : ""}${cname(cls(a.class_id))}</p><div class="assessment-foot"><span>${icon("calendar-days", 16)} ${fmt(a.due_at)}</span>${tool("Preview","previewWork",a.id,"eye")}${tool("Students","workStudents",a.id,"users")}${tool("Open classwork", "task", a.id, "arrow-right")}</div></section>`).join("")}</div>`
+        ? `<div class="chapter-grid task-grid">${items.map(group=>{const a=group[0];return `<section class="chapter-card assessment-card" data-room="${group.map(t=>t.class_id).join(",")}" data-work-ids="${group.map(t=>t.id).join(",")}" data-assessment="${esc(a.id)}"><div class="assessment-top">${icon(a.category === "Writing" ? "feather" : "book-open", 24)}<span>${esc(a.kind)}${collaborative(a)?" · "+modes[a.team_mode]:""}</span></div><h2><button type="button" data-action="task" data-value="${esc(a.id)}" class="assessment-link">${esc(a.title)}</button></h2><p>${scheduled(a) ? "Scheduled · " + fmt(a.publish_at) + "<br>" : ""}${a.kind === "Activity" ? esc(a.category) + " · " : ""}${group.map(t=>cname(cls(t.class_id))).join(" · ")}</p><div class="assessment-foot"><span>${icon("calendar-days", 16)} ${fmt(a.due_at)}</span>${tool("Preview","previewWork",a.id,"eye")}${tool("Students","workStudents",a.id,"users")}${tool("Open classwork", "task", a.id, "arrow-right")}</div></section>`}).join("")}</div>`
         : teacherEmpty(
             "book-open",
             "A blank page, ready for you",
@@ -930,9 +942,9 @@ function mountTools(){
  const cards=Array.from(document.querySelectorAll(".task-grid [data-room]"));
  sectionPicker(root,data.classes.filter(c=>!c.archived),"wordside:"+me.id+":filter:"+section,esc,(ids,q)=>{
   cards.forEach(card=>{
-   const c=cls(card.dataset.room);
-   const text=(c.name+" grade "+c.grade+" "+c.year+" "+card.textContent).toLowerCase();
-   card.hidden=ids.size?!ids.has(c.id):!text.includes(q);
+   const rooms=card.dataset.room.split(",").map(cls);
+   const text=(rooms.map(c=>c.name+" grade "+c.grade+" "+c.year).join(" ")+" "+card.textContent).toLowerCase();
+   card.hidden=ids.size?!rooms.some(c=>ids.has(c.id)):!text.includes(q);
   });
   $("#no-matches").hidden=!cards.length||cards.some(c=>!c.hidden);
  });
@@ -1004,13 +1016,13 @@ function render(next = section, navigating = false) {
     <div class="body"><header class="mast"><strong>${esc(section)}</strong>
     <div class="user">${demo ? "<small>Local demo</small>" : ""}
     ${["Overview","Classes","Activities","Performance Tasks","Competencies"].includes(section)?btn("Create",section==="Overview"?"quick":section==="Classes"?"class":section==="Competencies"?"note":"new","","btn quick-create",section==="Overview"?"":"plus"):""}
-    <button class="profile" data-action="profile" aria-haspopup="dialog" aria-label="Open account"><span class="avatar">${me.prefs?.portrait ? `<img src="${esc(me.prefs?.portrait)}" alt="">` : esc(me.name.slice(0, 1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
+    ${notices.bell()}<button class="profile" data-action="profile" aria-haspopup="dialog" aria-label="Open account"><span class="avatar">${me.prefs?.portrait ? `<img src="${esc(me.prefs?.portrait)}" alt="">` : esc(me.name.slice(0, 1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
     </div></header><div class="content" ${shimmer ? 'aria-busy="true"' : ""}>${shimmer ? panelSkeleton(section) : content()}</div></div>${dock()}</div>`;
     if (shimmer) revealPanel($(".library .content"));else mountTools();
     scrollTo(0, 0);
     return;
   }
-  page.innerHTML = `<div class="dash ${t ? "teacher" : "student"}">${t ? "<aside>" + brand + nav + "</aside>" : ""}<div class="body"><header class="mast">${t ? btn("Menu", "drawer", "", "plain", "menu") : ""}${brand}${t ? "<strong>" + esc(section) + "</strong>" : "<nav>" + nav + "</nav>"}<div class="user">${demo ? "<small>Local demo</small>" : ""}${btn("Refresh", "refresh", "", "plain") + (photoFor(me.id)?'<button class="avatar" aria-label="Account" data-action="nav" data-value="Account"><img class="learner-photo" alt="" src="'+esc(photoFor(me.id))+'"></button>':btn(me.name.slice(0, 1), "nav", "Account", "avatar")) + btn("Sign out", "logout", "", "plain")}</div></header><div class="content">${content()}</div></div></div>`;
+  page.innerHTML = `<div class="dash ${t ? "teacher" : "student"}">${t ? "<aside>" + brand + nav + "</aside>" : ""}<div class="body"><header class="mast">${t ? btn("Menu", "drawer", "", "plain", "menu") : ""}${brand}${t ? "<strong>" + esc(section) + "</strong>" : "<nav>" + nav + "</nav>"}<div class="user">${demo ? "<small>Local demo</small>" : ""}${notices.bell()}${btn("Refresh", "refresh", "", "plain") + (photoFor(me.id)?'<button class="avatar" aria-label="Account" data-action="nav" data-value="Account"><img class="learner-photo" alt="" src="'+esc(photoFor(me.id))+'"></button>':btn(me.name.slice(0, 1), "nav", "Account", "avatar")) + btn("Sign out", "logout", "", "plain")}</div></header><div class="content">${content()}</div></div></div>`;
   scrollTo(0, 0);
 }
 function create(
@@ -1313,9 +1325,10 @@ document.onclick = async (e) => {
     if(action==="requestRevision"){
       await checked(api.rpc("ask_revision",{sid:v}));await load(me.role);render("Tasks");return toast("Resubmission request sent");
     }
+    if(action==="inbox")return await notices.open();
     if(action==="alerts"){
       b.disabled=true;
-      try{await pushSettings(v==="on");render();toast(v==="on"?"Notifications enabled":"Notifications disabled")}finally{b.disabled=false}
+      try{await pushSettings(v==="on");if(modal.open&&$("#notice-list"))await notices.open();else render();toast(v==="on"?"Notifications enabled":"Notifications disabled")}finally{b.disabled=false}
       return;
     }
     if(action==="defer")return $("#release-notice")?.close();
@@ -1328,7 +1341,20 @@ document.onclick = async (e) => {
       modal.close();
       render(v, true);
     }
-    if(action==="batch"&&isTeacher())return rosterEditor(v,{esc,show,api,demo,data,refresh:async()=>{await load(me.role);render()}});
+    if(action==="batch"&&isTeacher())return rosterEditor(v,{excel:ledger.spreadsheet,esc,show,api,demo,data,refresh:async()=>{await load(me.role);render()}});
+    const grouped=b.closest("[data-work-ids]");
+    if(grouped&&["task","previewWork","workStudents"].includes(action)){
+      const all=grouped.dataset.workIds.split(",").map(assignment);
+      if(all.length>1){
+        const selected=new Set(Array.from(document.querySelectorAll("#browse-rooms input:checked"),x=>x.value));
+        const subset=all.filter(a=>!selected.size||selected.has(a.class_id));
+        if(subset.length===1){
+          if(action==="task")return studio(subset[0]);
+          return assessmentPopup(subset[0].id,action==="previewWork");
+        }
+        return show("Choose section",'<p>Choose a section. Each section keeps its own roster, submissions and scores.</p><div class="section-choices">'+subset.map(a=>btn("Grade "+cls(a.class_id).grade+" · "+cls(a.class_id).name+" · "+cls(a.class_id).year,action,a.id)).join("")+'</div>');
+      }
+    }
     if(action==="previewWork"||action==="workStudents")return expandFrom(b.closest(".assessment-card")||b,()=>assessmentPopup(v,action==="previewWork"),()=>modal);
     if(action==="reviewWork"){modal.close();const sub=data.submissions.find(x=>x.id===v);return studio(assignment(sub.assignment_id),sub)}
     if(action==="roster"&&isTeacher())return expandFrom(b.closest(".room-card"),()=>ledger.act(action,v),()=>modal);
@@ -1632,10 +1658,11 @@ document.onsubmit = async (e) => {
     if (!x.terms)
       return fail(Error("Accept the terms before creating an account."));
   }
-  if(type==="answer"&&!confirm("Submit this version to your teacher?"))return;
+  if(type==="answer"&&!await ask("Submit your work?","This version will be sent to your teacher.","Submit"))return;
+  if(type==="teacher"&&!await ask("Invite teacher?","Send an approved teacher invitation to "+x.email+"?","Send invitation"))return;
   send.disabled = true;
   start(
-    type==="members"&&f.dataset.op==="remove-student"?"remove":type === "assign" && x.timing === "later"
+    type==="members"&&f.dataset.op==="reset-student-passwords"?"resetting":type==="members"&&f.dataset.op==="remove-student"?"remove":type === "assign" && x.timing === "later"
       ? "schedule"
       : type === "classes" && id
         ? "save"
@@ -1706,11 +1733,6 @@ document.onsubmit = async (e) => {
       );
     }
     if (type === "student" || type === "teacher") {
-      if (
-        type === "teacher" &&
-        !confirm("Send an approved teacher invitation to " + x.email + "?")
-      )
-        return;
       const result = await provision(type, x);
       show(
         "Account setup",
@@ -1802,8 +1824,7 @@ async function checkRelease() {
     const { data: posts, error } = await api
       .from("assignments")
       .select("id,publish_at")
-      .not("publish_at", "is", null)
-      .order("publish_at", { ascending: false })
+      .order("created_at", { ascending: false })
       .limit(10);
     if (
       error ||
