@@ -1,8 +1,26 @@
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
-import { accessForm, start, finish, friendly, loadingMessage, updateConfirmation, registrationStep } from "./access.js?v=library-8";
+import {
+  accessForm,
+  start,
+  finish,
+  friendly,
+  loadingMessage,
+  updateConfirmation,
+  registrationStep,
+} from "./access.js?v=library-8";
 import { home, brand, icon, art } from "./home.js?v=curtain-6";
-import { api, demo, me, data, load, save, deleteEntry, deleteClassroomRecord, provision } from "./data.js?v=library-8";
+import {
+  api,
+  demo,
+  me,
+  data,
+  load,
+  save,
+  deleteEntry,
+  deleteClassroomRecord,
+  provision,
+} from "./data.js?v=library-8";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
   modal = $("#modal"),
@@ -139,55 +157,92 @@ function landing() {
   }
   scrollTo(0, 0);
 }
-let accessMode="", accessSwitching=false;
-const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)");
-function drawAccess(mode, retainedCurtain=null) {
-  accessMode=mode;
-  const signup=mode==="signup", title=signup?"Create account":"Sign in";
-  const form=demo
-    ? '<p class="caption">Local demo · Fictional classroom</p>'+btn("Explore as teacher","demo","teacher","btn primary")+btn("Explore as student","demo","student")
+let accessMode = "",
+  accessSwitching = false;
+const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+function drawAccess(mode, retainedCurtain = null) {
+  accessMode = mode;
+  const signup = mode === "signup",
+    title = signup ? "Create account" : "Sign in";
+  const form = demo
+    ? '<p class="caption">Local demo · Fictional classroom</p>' +
+      btn("Explore as teacher", "demo", "teacher", "btn primary") +
+      btn("Explore as student", "demo", "student")
     : accessForm(mode);
-  modal.classList.add("access-box","enchanted-access");
-  modal.innerHTML=`<div class="access-shell" data-mode="${mode}"><button type="button" class="close" data-action="close" aria-label="Close">${icon("x")}</button><section class="access-main"><div class="wordmark"><img width="32" height="32" src="./assets/wordside.svg?v=bookmark-5" alt="">Wordside</div><h2 id="modal-title">${title}</h2><div class="access-tabs" role="group" aria-label="Account access"><button type="button" data-action="entry" aria-pressed="${!signup}">Sign in</button><button type="button" data-action="signup" aria-pressed="${signup}">Create account</button></div>${form}<div role="alert"></div></section><aside class="access-illustration" aria-hidden="true"><img src="./assets/${signup?"auth-signup.webp":"auth-signin.webp"}" alt=""><i>✦</i><i>✧</i><i>✦</i><div class="access-art-caption"><h3>${signup?"Begin a new chapter.":"Return to your story."}</h3></div></aside><canvas class="enchanted-wipe" aria-hidden="true"></canvas></div>`;
-  if(retainedCurtain)modal.querySelector(".enchanted-wipe").replaceWith(retainedCurtain);
-  modal.scrollTop=0;
-  if(!modal.open) modal.showModal();
+  modal.classList.add("access-box", "enchanted-access");
+  modal.innerHTML = `<div class="access-shell" data-mode="${mode}"><button type="button" class="close" data-action="close" aria-label="Close">${icon("x")}</button><section class="access-main"><div class="wordmark"><img width="32" height="32" src="./assets/wordside.svg?v=bookmark-5" alt="">Wordside</div><h2 id="modal-title">${title}</h2><div class="access-tabs" role="group" aria-label="Account access"><button type="button" data-action="entry" aria-pressed="${!signup}">Sign in</button><button type="button" data-action="signup" aria-pressed="${signup}">Create account</button></div>${form}<div role="alert"></div></section><aside class="access-illustration" aria-hidden="true"><img src="./assets/${signup ? "auth-signup.webp" : "auth-signin.webp"}" alt=""><i>✦</i><i>✧</i><i>✦</i><div class="access-art-caption"><h3>${signup ? "Begin a new chapter." : "Return to your story."}</h3></div></aside><canvas class="enchanted-wipe" aria-hidden="true"></canvas></div>`;
+  if (retainedCurtain)
+    modal.querySelector(".enchanted-wipe").replaceWith(retainedCurtain);
+  modal.scrollTop = 0;
+  if (!modal.open) modal.showModal();
 }
-function focusAccess(){modal.querySelector("input, .access-main .btn")?.focus({preventScroll:true});}
+function focusAccess() {
+  modal
+    .querySelector("input, .access-main .btn")
+    ?.focus({ preventScroll: true });
+}
 async function login(role) {
-  if (!api && !demo) return show("Classroom unavailable","Please contact Wordside support for access.");
-  const next=role==="signup"?"signup":"login";
-  if(accessSwitching)return;
-  if(!modal.open||!modal.classList.contains("enchanted-access")){drawAccess(next);focusAccess();return}
-  if(next===accessMode)return;
-  if(reducedMotion.matches||!window.requestAnimationFrame){drawAccess(next);focusAccess();return}
-  accessSwitching=true;
-  const direction=next==="signup"?1:-1;
-  const active=()=>modal.open&&modal.classList.contains("enchanted-access");
-  const lock=()=>{
-    modal.querySelector(".access-main").inert=true;
-    modal.querySelector(".close").disabled=true;
+  if (!api && !demo)
+    return show(
+      "Classroom unavailable",
+      "Please contact Wordside support for access.",
+    );
+  const next = role === "signup" ? "signup" : "login";
+  if (accessSwitching) return;
+  if (!modal.open || !modal.classList.contains("enchanted-access")) {
+    drawAccess(next);
+    focusAccess();
+    return;
+  }
+  if (next === accessMode) return;
+  if (reducedMotion.matches || !window.requestAnimationFrame) {
+    drawAccess(next);
+    focusAccess();
+    return;
+  }
+  accessSwitching = true;
+  const direction = next === "signup" ? 1 : -1;
+  const active = () =>
+    modal.open && modal.classList.contains("enchanted-access");
+  const lock = () => {
+    modal.querySelector(".access-main").inert = true;
+    modal.querySelector(".close").disabled = true;
   };
   try {
-    const canvas=modal.querySelector(".enchanted-wipe");
+    const canvas = modal.querySelector(".enchanted-wipe");
     lock();
-    const switched=await playCurtain({canvas,direction,active,midpoint:()=>{
-      drawAccess(next,canvas);
-      lock();
-    }});
-    if(!switched&&active())drawAccess(next);
-  } catch { if(active())drawAccess(next); }
-  finally {
-    accessSwitching=false;
-    if(active()){
-      modal.querySelector(".access-main").inert=false;
-      modal.querySelector(".close").disabled=false;
+    const switched = await playCurtain({
+      canvas,
+      direction,
+      active,
+      midpoint: () => {
+        drawAccess(next, canvas);
+        lock();
+      },
+    });
+    if (!switched && active()) drawAccess(next);
+  } catch {
+    if (active()) drawAccess(next);
+  } finally {
+    accessSwitching = false;
+    if (active()) {
+      modal.querySelector(".access-main").inert = false;
+      modal.querySelector(".close").disabled = false;
       focusAccess();
     }
   }
 }
-modal.addEventListener("cancel",e=>{if(accessSwitching)e.preventDefault()});
-const classroomLoading=role=>loadingMessage(role==="student"?"studentHome":role==="admin"?"adminHome":"teacherHome");
+modal.addEventListener("cancel", (e) => {
+  if (accessSwitching) e.preventDefault();
+});
+const classroomLoading = (role) =>
+  loadingMessage(
+    role === "student"
+      ? "studentHome"
+      : role === "admin"
+        ? "adminHome"
+        : "teacherHome",
+  );
 const cls = (id) => data.classes.find((c) => c.id === id);
 const cname = (c) => `English ${c.grade} · ${esc(c.name)}`;
 const person = (id) => esc(data.profiles.find((x) => x.id === id)?.name);
@@ -273,7 +328,7 @@ function panel(title, body) {
   return `<section><h3><span class="panel-heading">${icon(symbol, 20)}${esc(title)}</span></h3>${body}</section>`;
 }
 function tool(label, action, value, symbol) {
-  return `<button type="button" class="tool" aria-label="${esc(label)}" title="${esc(label)}" data-action="${action}" data-value="${esc(value)}">${icon(symbol,20)}</button>`;
+  return `<button type="button" class="tool" aria-label="${esc(label)}" title="${esc(label)}" data-action="${action}" data-value="${esc(value)}">${icon(symbol, 20)}</button>`;
 }
 function overview(pending, active) {
   const metrics = [
@@ -281,22 +336,40 @@ function overview(pending, active) {
     [tasks().length, "Assessments", "Assessments", 1],
     [pending.length, "Awaiting review", "Submissions", 2],
   ];
-  const date = new Date().toLocaleDateString("en", { weekday:"long", month:"long", day:"numeric" });
+  const date = new Date().toLocaleDateString("en", {
+    weekday: "long",
+    month: "long",
+    day: "numeric",
+  });
   const shelf = (title, symbol, destination, rows, message) =>
     `<section><h3><span class="panel-heading">${icon(symbol)}${title}</span>${tool("Open " + destination, "nav", destination, "arrow-right")}</h3>
-    ${rows || `<div class="quiet">${icon(symbol,30)}<span>${message}</span></div>`}</section>`;
+    ${rows || `<div class="quiet">${icon(symbol, 30)}<span>${message}</span></div>`}</section>`;
   return `<div class="welcome">
-    <div class="today">${icon("calendar-days",17)}${date}</div>
+    <div class="today">${icon("calendar-days", 17)}${date}</div>
     <h1>Hello, ${esc(me.name)}!</h1>
-    <div class="row">${btn("Create class","class","","btn","plus")}
-    ${btn("Create assessment","new","","btn","notebook-pen")}</div>
+    <div class="row">${btn("Create class", "class", "", "btn", "plus")}
+    ${btn("Create assessment", "new", "", "btn", "notebook-pen")}</div>
     </div>
-    <div class="counts">${metrics.map(([count,label,to,i]) =>
-      `<button data-action="nav" data-value="${to}">${illustration(i)}<span><strong>${count}</strong>${label}</span>${icon("chevron-right",17)}</button>`).join("")}</div>
+    <div class="counts">${metrics
+      .map(
+        ([count, label, to, i]) =>
+          `<button data-action="nav" data-value="${to}">${illustration(i)}<span><strong>${count}</strong>${label}</span>${icon("chevron-right", 17)}</button>`,
+      )
+      .join("")}</div>
     <div class="shelves">
-    ${shelf("Ready to check","inbox","Submissions",pending.slice(0,4).map(response).join(""),"No submissions waiting for review.")}
-    ${shelf("Upcoming deadlines","calendar-days","Calendar",tasks().filter(a => Date.parse(a.due_at)>Date.now()).slice(0,4).map(task).join(""),"No upcoming deadlines.")}
-    ${shelf("Recent activity","history","Submissions",work().slice(0,3).map(response).join(""),"New submissions will appear here.")}
+    ${shelf("Ready to check", "inbox", "Submissions", pending.slice(0, 4).map(response).join(""), "No submissions waiting for review.")}
+    ${shelf(
+      "Upcoming deadlines",
+      "calendar-days",
+      "Calendar",
+      tasks()
+        .filter((a) => Date.parse(a.due_at) > Date.now())
+        .slice(0, 4)
+        .map(task)
+        .join(""),
+      "No upcoming deadlines.",
+    )}
+    ${shelf("Recent activity", "history", "Submissions", work().slice(0, 3).map(response).join(""), "New submissions will appear here.")}
     </div>`;
 }
 function dashboard() {
@@ -308,12 +381,23 @@ function dashboard() {
     (a) => !latest(a.id) || review(latest(a.id).id)?.revise,
   );
   if (t) return overview(pending, active);
-  const metrics = [[open.length,"Open tasks"],[tasks().length-open.length,"Submitted"],[graded.length,"Reviews"]];
+  const metrics = [
+    [open.length, "Open tasks"],
+    [tasks().length - open.length, "Submitted"],
+    [graded.length, "Reviews"],
+  ];
   return `<div class="greet"><div><div class="date">${new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" })} · My journal</div><h1>Hello, ${esc(me.name)}!</h1>${open.length ? btn("Continue learning", "task", open[0].id, "btn primary", "book-open") : btn("My notebook", "nav", "Notebook", "btn primary", "notebook-pen")}</div>${art(2)}</div>
-  <section class="summary">${metrics.map(([v,l])=>`<div><strong>${v}</strong><small>${l}</small></div>`).join("")}</section>
-  <div class="cols"><div>${panel("My assignments",tasks().map(task).join("") || empty("No assignments yet."))}</div><div>
-  ${panel("Upcoming deadlines",open.filter(a=>Date.parse(a.due_at)>Date.now()).slice(0,4).map(task).join("") || empty("Nothing due soon."))}
-  ${panel("Teacher feedback",graded.slice(0,3).map(response).join("") || empty("Nothing to show yet."))}</div></div>`;
+  <section class="summary">${metrics.map(([v, l]) => `<div><strong>${v}</strong><small>${l}</small></div>`).join("")}</section>
+  <div class="cols"><div>${panel("My assignments", tasks().map(task).join("") || empty("No assignments yet."))}</div><div>
+  ${panel(
+    "Upcoming deadlines",
+    open
+      .filter((a) => Date.parse(a.due_at) > Date.now())
+      .slice(0, 4)
+      .map(task)
+      .join("") || empty("Nothing due soon."),
+  )}
+  ${panel("Teacher feedback", graded.slice(0, 3).map(response).join("") || empty("Nothing to show yet."))}</div></div>`;
 }
 function roster(c) {
   const students = data.enrollments.filter((e) => e.class_id === c.id);
@@ -323,7 +407,7 @@ function roster(c) {
   return panel(
     c.name,
     `<p>Grade ${c.grade} · ${esc(c.year)} · ${students.length} enrolled</p>${students.map((e) => `<p>${person(e.student_id)}</p>`).join("")}
- <div class="row">${c.archived ? "" : tool("Create student", "student", c.id, "user-plus") + (others.length ? tool("Enroll existing", "enroll", c.id, "users") : "")}${tool(c.archived ? "Restore" : "Archive", "archive", c.id, c.archived ? "undo-2" : "archive")}${c.archived ? tool("Delete class","discardClass",c.id,"trash-2") : ""}</div>${
+ <div class="row">${c.archived ? "" : tool("Create student", "student", c.id, "user-plus") + (others.length ? tool("Enroll existing", "enroll", c.id, "users") : "")}${tool(c.archived ? "Restore" : "Archive", "archive", c.id, c.archived ? "undo-2" : "archive")}${c.archived ? tool("Delete class", "discardClass", c.id, "trash-2") : ""}</div>${
    c.archived
      ? data.assignments
          .filter((x) => x.class_id === c.id)
@@ -333,7 +417,215 @@ function roster(c) {
  }`,
   );
 }
+const teacherPages = {
+  Classes: [
+    "Your classrooms",
+    "Keep each group, its learners, and its work together.",
+    "school",
+  ],
+  Activities: [
+    "Activities",
+    "Short practice for reading, writing, and language skills.",
+    "feather",
+  ],
+  "Performance Tasks": [
+    "Performance tasks",
+    "Plan meaningful work and follow every response.",
+    "clipboard-list",
+  ],
+  Assessments: [
+    "All assessments",
+    "Browse every activity and performance task you have published.",
+    "book-open",
+  ],
+  Submissions: [
+    "Student submissions",
+    "Review new writing and revisit your feedback.",
+    "inbox",
+  ],
+  "Class Record": [
+    "Class record",
+    "Follow each learner’s work across your assessments.",
+    "table-2",
+  ],
+  Competencies: [
+    "Competencies",
+    "Collect your teaching notes and learning targets.",
+    "target",
+  ],
+  "Resource Library": [
+    "Resource library",
+    "Keep passages and teaching ideas within reach.",
+    "library",
+  ],
+  Calendar: [
+    "Calendar",
+    "See upcoming deadlines and your reminders in one place.",
+    "calendar-days",
+  ],
+  Archive: [
+    "Archived classes",
+    "Find past classrooms and restore them when needed.",
+    "archive",
+  ],
+  Account: [
+    "Your account",
+    "Manage your teacher profile and sign-in settings.",
+    "circle-user-round",
+  ],
+};
+function teacherHeading(name, count = "") {
+  const [title, description, symbol] = teacherPages[name] || [
+    name,
+    "Your Wordside classroom.",
+    "book-open",
+  ];
+  return `<div class="chapter-head"><div class="chapter-symbol">${icon(symbol, 27)}</div><div><span class="chapter-eyebrow">Wordside · teacher workspace</span><h1>${title}</h1><p>${description}</p></div>${count ? `<span class="chapter-count">${count}</span>` : ""}</div>`;
+}
+function teacherEmpty(symbol, title, description, action = "") {
+  return `<div class="chapter-empty">${icon(symbol, 29)}<strong>${title}</strong><p>${description}</p>${action}</div>`;
+}
+function teacherContent() {
+  if (section === "Overview") return dashboard();
+  if (section === "Account")
+    return (
+      teacherHeading(section) +
+      `<div class="chapter-grid"><section class="chapter-card account-card"><div class="account-initial">${esc(me.name.slice(0, 1))}</div><div><span class="chapter-eyebrow">Teacher account</span><h2>${esc(me.name)}</h2><p>Your classroom, preferences, and access.</p></div></section><section class="chapter-card"><h2>${icon("settings-2", 20)} Preferences</h2><div class="chapter-actions">${demo ? "" : btn("Change password", "password", "", "btn", "key-round")}${btn("Switch theme", "theme", "", "btn", "moon")}${btn("Sign out", "logout", "", "btn", "log-out")}</div></section></div>`
+    );
+  if (section === "Classes" || section === "Archive") {
+    const classes = data.classes.filter(
+      (c) => !!c.archived === (section === "Archive"),
+    );
+    return (
+      teacherHeading(
+        section,
+        `${classes.length} ${classes.length === 1 ? "class" : "classes"}`,
+      ) +
+      (section === "Classes"
+        ? `<div class="chapter-toolbar">${btn("Create class", "class", "", "btn primary", "plus")}</div>`
+        : "") +
+      (classes.length
+        ? `<div class="chapter-grid class-grid">${classes.map(roster).join("")}</div>`
+        : teacherEmpty(
+            "school",
+            section === "Archive"
+              ? "The archive is clear"
+              : "Your first class starts here",
+            section === "Archive"
+              ? "Classes you archive will appear here."
+              : "Create a class to organize learners and publish assessments.",
+            "",
+          ))
+    );
+  }
+  if (["Activities", "Performance Tasks", "Assessments"].includes(section)) {
+    const items = tasks().filter(
+      (a) =>
+        section === "Assessments" ||
+        a.kind === (section === "Activities" ? "Activity" : "Performance task"),
+    );
+    const action =
+      section === "Performance Tasks"
+        ? "Create performance task"
+        : section === "Activities"
+          ? "Create activity"
+          : "Create assessment";
+    return (
+      teacherHeading(
+        section,
+        `${items.length} ${items.length === 1 ? "published" : "published"}`,
+      ) +
+      `<div class="chapter-toolbar">${btn(action, "new", "", "btn primary", "plus")}</div>` +
+      (items.length
+        ? `<div class="chapter-grid task-grid">${items.map((a) => `<section class="chapter-card assessment-card"><div class="assessment-top">${icon(a.category === "Writing" ? "feather" : "book-open", 24)}<span>${esc(a.kind)}</span></div><h2><button type="button" data-action="task" data-value="${esc(a.id)}" class="assessment-link">${esc(a.title)}</button></h2><p>${esc(a.category)} · ${cname(cls(a.class_id))}</p><div class="assessment-foot"><span>${icon("calendar-days", 16)} ${fmt(a.due_at)}</span>${tool("Open assessment", "task", a.id, "arrow-right")}</div></section>`).join("")}</div>`
+        : teacherEmpty(
+            "book-open",
+            "A blank page, ready for you",
+            "Publish an activity or performance task for your class.",
+            "",
+          ))
+    );
+  }
+  if (section === "Submissions") {
+    const submissions = work();
+    const waiting = submissions.filter((s) => !review(s.id));
+    return (
+      teacherHeading(section, `${waiting.length} to review`) +
+      `<div class="chapter-summary">${icon("inbox", 22)} <strong>${waiting.length}</strong> awaiting feedback <span>·</span> ${submissions.length} total</div>` +
+      (submissions.length
+        ? `<section class="chapter-card"><h2>All responses</h2><label class="chapter-search">${icon("search", 18)}<input aria-label="Filter by title or name" placeholder="Find a learner or task" id="filter"></label>${submissions.map(response).join("")}</section>`
+        : teacherEmpty(
+            "inbox",
+            "Nothing to review yet",
+            "Student submissions will appear here after an assessment is published.",
+          ))
+    );
+  }
+  if (section === "Class Record") {
+    const items = tasks();
+    return (
+      teacherHeading(section, `${items.length} assessments`) +
+      (items.length
+        ? `<div class="chapter-records">${items
+            .map(
+              (a) =>
+                `<section class="chapter-card"><div class="record-heading"><span class="chapter-symbol small">${icon("book-open", 19)}</span><div><h2>${esc(a.title)}</h2><p>${cname(cls(a.class_id))}${a.competency ? ` · ${esc(a.competency)}` : ""}</p></div></div>${
+                  data.enrollments
+                    .filter((e) => e.class_id === a.class_id)
+                    .map((e) => {
+                      const s = latest(a.id, e.student_id);
+                      return s
+                        ? response(s)
+                        : `<p class="record-pending">${icon("clock", 16)} ${person(e.student_id)} · No submission yet</p>`;
+                    })
+                    .join("") ||
+                  `<p class="record-pending">No learners enrolled yet.</p>`
+                }</section>`,
+            )
+            .join("")}</div>`
+        : teacherEmpty(
+            "table-2",
+            "Your record is waiting",
+            "Published assessments and learner progress will appear here.",
+          ))
+    );
+  }
+  const notes = data.journal.filter((j) => j.section === section);
+  const add = btn(
+    section === "Calendar" ? "Add reminder" : "New entry",
+    "note",
+    "",
+    "btn primary",
+    "plus",
+  );
+  const deadlines =
+    section === "Calendar"
+      ? tasks().filter((a) => Date.parse(a.due_at) > Date.now())
+      : [];
+  return (
+    teacherHeading(
+      section,
+      `${notes.length} ${notes.length === 1 ? "entry" : "entries"}`,
+    ) +
+    `<div class="chapter-toolbar">${add}</div>` +
+    (section === "Calendar"
+      ? `<section class="chapter-card deadline-card"><h2>${icon("calendar-days", 20)} Upcoming deadlines</h2>${deadlines.length ? deadlines.map(task).join("") : teacherEmpty("calendar-days", "No deadlines coming up", "Published assessments with future deadlines will appear here.")}</section>`
+      : "") +
+    (notes.length
+      ? `<div class="chapter-grid note-grid">${notes.map((n) => `<button class="chapter-card note-card" data-action="note" data-value="${esc(n.id)}"><span class="chapter-symbol small">${icon(section === "Calendar" ? "calendar-days" : section === "Competencies" ? "target" : "book-open", 20)}</span><h2>${esc(n.title)}</h2><p>${esc(n.body.slice(0, 160))}</p><span class="note-open">Open entry ${icon("arrow-right", 16)}</span></button>`).join("")}</div>`
+      : teacherEmpty(
+          section === "Calendar" ? "calendar-days" : "book-open",
+          section === "Calendar"
+            ? "Make room for a reminder"
+            : "Start your collection",
+          section === "Calendar"
+            ? "Add a personal reminder to keep your plans together."
+            : "Add notes and ideas to build your teaching collection.",
+        ))
+  );
+}
 function content() {
+  if (isTeacher()) return teacherContent();
   if (!section || ["Overview", "Home"].includes(section)) return dashboard();
   if (section === "Account")
     return panel(
@@ -355,17 +647,32 @@ function content() {
         .map(roster)
         .join("") || empty("No classes here."))
     );
-  if (["Activities", "Performance Tasks", "Assessments", "Tasks"].includes(section))
+  if (
+    ["Activities", "Performance Tasks", "Assessments", "Tasks"].includes(
+      section,
+    )
+  )
     return (
       (isTeacher()
-        ? btn(section === "Performance Tasks" ? "Create performance task" : section === "Assessments" ? "Create assessment" : "Create activity", "new", "", "btn primary", "plus")
+        ? btn(
+            section === "Performance Tasks"
+              ? "Create performance task"
+              : section === "Assessments"
+                ? "Create assessment"
+                : "Create activity",
+            "new",
+            "",
+            "btn primary",
+            "plus",
+          )
         : "") +
       panel(
         section,
         tasks()
           .filter(
             (a) =>
-              !isTeacher() || section === "Assessments" ||
+              !isTeacher() ||
+              section === "Assessments" ||
               a.kind ===
                 (section === "Activities" ? "Activity" : "Performance task"),
           )
@@ -437,21 +744,31 @@ function content() {
 // Teacher data is cached. Paint the placeholder before building long lists.
 function panelSkeleton(name) {
   const row = '<div class="ghost-row"><i></i><span><i></i><i></i></span></div>';
-  const list = '<div class="ghost-list"><i></i>' + row.repeat(name === "Account" ? 1 : 3) + '</div>';
-  const overview = '<i class="ghost-banner"></i><div class="ghost-counts">' + row.repeat(3) + '</div><div class="ghost-columns">' + list.repeat(2) + '</div>';
+  const list =
+    '<div class="ghost-list"><i></i>' +
+    row.repeat(name === "Account" ? 1 : 3) +
+    "</div>";
+  const overview =
+    '<i class="ghost-banner"></i><div class="ghost-counts">' +
+    row.repeat(3) +
+    '</div><div class="ghost-columns">' +
+    list.repeat(2) +
+    "</div>";
   return `<div class="panel-ghost" aria-hidden="true">${name === "Overview" ? overview : list}</div>`;
 }
 
 async function revealPanel(container) {
   const ghost = container.firstElementChild;
   // A newer navigation replaces the entire container and cancels its animation.
-  const motion = ghost.getAnimations().map(animation => animation.finished);
+  const motion = ghost.getAnimations().map((animation) => animation.finished);
   await Promise.allSettled(motion);
   if (!container.isConnected || ghost !== container.firstElementChild) return;
   try {
     container.innerHTML = content();
   } catch (error) {
-    container.innerHTML = empty("This panel could not load. Try refreshing your classroom.");
+    container.innerHTML = empty(
+      "This panel could not load. Try refreshing your classroom.",
+    );
     fail(error);
   } finally {
     container.removeAttribute("aria-busy");
@@ -459,7 +776,10 @@ async function revealPanel(container) {
 }
 
 function render(next = section, navigating = false) {
-  const shimmer = navigating && isTeacher() && !reducedMotion.matches &&
+  const shimmer =
+    navigating &&
+    isTeacher() &&
+    !reducedMotion.matches &&
     (next !== section || Boolean($(".library .workhead")));
   section =
     next ||
@@ -500,13 +820,13 @@ function render(next = section, navigating = false) {
   if (isTeacher()) {
     page.innerHTML = `<div class="dash teacher library"><aside>${brand}
     <div class="nav-group">Workspace</div>${nav}</aside>
-    <div class="body"><header class="mast">${tool("Menu","drawer","","menu")}<strong>${esc(section)}</strong>
-    <div class="user">${demo?"<small>Local demo</small>":""}
-    ${tool("Refresh","refresh","","refresh-cw")}${tool("Sign out","logout","","log-out")}
-    <button class="profile" data-action="nav" data-value="Account" aria-label="Open account"><span class="avatar">${esc(me.name.slice(0,1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
+    <div class="body"><header class="mast">${tool("Menu", "drawer", "", "menu")}<strong>${esc(section)}</strong>
+    <div class="user">${demo ? "<small>Local demo</small>" : ""}
+    ${tool("Refresh", "refresh", "", "refresh-cw")}${tool("Sign out", "logout", "", "log-out")}
+    <button class="profile" data-action="nav" data-value="Account" aria-label="Open account"><span class="avatar">${esc(me.name.slice(0, 1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
     </div></header><div class="content" ${shimmer ? 'aria-busy="true"' : ""}>${shimmer ? panelSkeleton(section) : content()}</div></div></div>`;
     if (shimmer) revealPanel($(".library .content"));
-    scrollTo(0,0);
+    scrollTo(0, 0);
     return;
   }
   page.innerHTML = `<div class="dash ${t ? "teacher" : "student"}">${t ? "<aside>" + brand + nav + "</aside>" : ""}<div class="body"><header class="mast">${t ? btn("Menu", "drawer", "", "plain", "menu") : ""}${brand}${t ? "<strong>" + esc(section) + "</strong>" : "<nav>" + nav + "</nav>"}<div class="user">${demo ? "<small>Local demo</small>" : ""}${btn("Refresh", "refresh", "", "plain") + btn(me.name.slice(0, 1), "nav", "Account", "avatar") + btn("Sign out", "logout", "", "plain")}</div></header><div class="content">${content()}</div></div></div>`;
@@ -527,21 +847,60 @@ function create() {
     "Listening",
   ];
   const performance = section === "Performance Tasks";
-  const title = performance ? "Create performance task" : section === "Activities" ? "Create activity" : "Create assessment";
-  show(title, `<form id="assign" class="workspace">
-    <div>${field("Title","title","text",'autofocus maxlength="180"') + select("Category","category",types)
-    + area("Passage or reference (optional)","passage","",'maxlength="50000"')
-    + area("Instructions and question","prompt","",'required maxlength="8000"')}</div>
-    <div>${select("Class","class_id",classes.map(c=>({id:c.id,name:"Grade "+c.grade+" · "+c.name+" · "+c.year})))
-    + select("Type","kind",performance ? ["Performance task","Activity"] : ["Activity","Performance task"])
-    + field("Deadline (local time)","due_at","datetime-local") + field("Points","points","number",'min="1" max="1000" value="20"')
-    + '<label>Competency (optional)<input name="competency" maxlength="250"></label>'}</div>
-    <div class="dialog-actions">${btn("Cancel","close") + submit("Publish to class")}</div></form>`);
+  const title = performance
+    ? "Create performance task"
+    : section === "Activities"
+      ? "Create activity"
+      : "Create assessment";
+  show(
+    title,
+    `<form id="assign" class="workspace">
+    <div>${
+      field("Title", "title", "text", 'autofocus maxlength="180"') +
+      select("Category", "category", types) +
+      area(
+        "Passage or reference (optional)",
+        "passage",
+        "",
+        'maxlength="50000"',
+      ) +
+      area(
+        "Instructions and question",
+        "prompt",
+        "",
+        'required maxlength="8000"',
+      )
+    }</div>
+    <div>${
+      select(
+        "Class",
+        "class_id",
+        classes.map((c) => ({
+          id: c.id,
+          name: "Grade " + c.grade + " · " + c.name + " · " + c.year,
+        })),
+      ) +
+      select(
+        "Type",
+        "kind",
+        performance
+          ? ["Performance task", "Activity"]
+          : ["Activity", "Performance task"],
+      ) +
+      field("Deadline (local time)", "due_at", "datetime-local") +
+      field("Points", "points", "number", 'min="1" max="1000" value="20"') +
+      '<label>Competency (optional)<input name="competency" maxlength="250"></label>'
+    }</div>
+    <div class="dialog-actions">${btn("Cancel", "close") + submit("Publish to class")}</div></form>`,
+  );
 }
 function openClass(resume = false) {
-  show("Create class", `${resume ? "<p>Create a class first, then continue to your assessment.</p>" : ""}
-    <form id="classes" data-resume="${resume}">${field("Section","name","text","autofocus") + field("Grade","grade","number",'min="1" max="12"') + field("School year","year","text",'placeholder="2026–27"')}
-    <div class="dialog-actions">${btn("Cancel","close") + submit("Create class")}</div></form>`);
+  show(
+    "Create class",
+    `${resume ? "<p>Create a class first, then continue to your assessment.</p>" : ""}
+    <form id="classes" data-resume="${resume}">${field("Section", "name", "text", "autofocus") + field("Grade", "grade", "number", 'min="1" max="12"') + field("School year", "year", "text", 'placeholder="2026–27"')}
+    <div class="dialog-actions">${btn("Cancel", "close") + submit("Create class")}</div></form>`,
+  );
 }
 function studio(a, s) {
   const t = isTeacher(),
@@ -590,7 +949,7 @@ function studio(a, s) {
         )
       : "";
   $(".content").innerHTML =
-    `<div class="workhead">${btn("Back", "nav", section, "plain", "arrow-left")}<h1>${t ? (s ? "Check submission" : "Assessment") : a.category + " Studio"}</h1>${t && !s && !closed ? tool("Delete assessment","discardTask",a.id,"trash-2") : ""}</div><div class="workspace"><div>${instructions}${submitted}</div><div>${feedback}${grading}${editor}${list}</div></div>`;
+    `<div class="workhead">${btn("Back", "nav", section, "plain", "arrow-left")}<h1>${t ? (s ? "Check submission" : "Assessment") : a.category + " Studio"}</h1>${t && !s && !closed ? tool("Delete assessment", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${submitted}</div><div>${feedback}${grading}${editor}${list}</div></div>`;
   if (editable) count();
   scrollTo(0, 0);
 }
@@ -610,7 +969,8 @@ function fail(error) {
   else toast(msg);
 }
 document.oninput = (e) => {
-  if (e.target.matches("#signup [name=password]")) updateConfirmation(e.target.form);
+  if (e.target.matches("#signup [name=password]"))
+    updateConfirmation(e.target.form);
   if (e.target.matches("#answer textarea")) {
     try {
       draft();
@@ -690,7 +1050,10 @@ document.onclick = async (e) => {
       return login();
     }
     if (action === "signup") await login("signup");
-    if (action === "reg-back") {const f=b.closest("#signup");if(f)registrationStep(f,Math.max(0,Number(f.dataset.step)-1));}
+    if (action === "reg-back") {
+      const f = b.closest("#signup");
+      if (f) registrationStep(f, Math.max(0, Number(f.dataset.step) - 1));
+    }
     if (action === "links")
       show(
         "Wordside",
@@ -770,27 +1133,45 @@ document.onclick = async (e) => {
       const classroom = action === "discardClass";
       const title = classroom ? cls(v).name : assignment(v).title;
       const verb = classroom ? "Delete class" : "Delete assessment";
-      const detail = classroom ? "All assessments, submissions and feedback in this class will be permanently deleted. Student accounts will be kept." : "Submissions and feedback for this assessment will also be permanently deleted.";
-      show(verb + "?", `<p><strong>${esc(title)}</strong></p><p>${detail}</p>
+      const detail = classroom
+        ? "All assessments, submissions and feedback in this class will be permanently deleted. Student accounts will be kept."
+        : "Submissions and feedback for this assessment will also be permanently deleted.";
+      show(
+        verb + "?",
+        `<p><strong>${esc(title)}</strong></p><p>${detail}</p>
         <div class="dialog-actions"><button class="btn" autofocus data-action="close">Cancel</button>
-        ${btn(verb,classroom?"deleteClass":"deleteTask",v,"btn primary","trash-2")}</div>`);
+        ${btn(verb, classroom ? "deleteClass" : "deleteTask", v, "btn primary", "trash-2")}</div>`,
+      );
     }
     if (action === "deleteClass" || action === "deleteTask") {
       const classroom = action === "deleteClass";
       start(action);
       try {
-        await deleteClassroomRecord(classroom?"class":"assignment",v);
+        await deleteClassroomRecord(classroom ? "class" : "assignment", v);
         modal.close();
         await load(me.role);
         render();
-        toast(classroom?"Class deleted":"Assessment deleted");
-      } finally { finish(); }
+        toast(classroom ? "Class deleted" : "Assessment deleted");
+      } finally {
+        finish();
+      }
     }
     if (action === "archive" || action === "remove") {
       const deleting = action === "remove";
-      const verb = deleting ? "Delete entry" : cls(v).archived ? "Restore class" : "Archive class";
-      const detail = deleting ? "This personal entry will be permanently deleted." : cls(v).archived ? "Students will have access again." : "Student work will become read-only.";
-      show(verb + "?", `<p>${detail}</p><div class="dialog-actions"><button autofocus class="btn" data-action="close">Cancel</button>${btn(verb,deleting?"deleteEntry":"toggleArchive",v,"btn primary",deleting?"trash-2":"archive")}</div>`);
+      const verb = deleting
+        ? "Delete entry"
+        : cls(v).archived
+          ? "Restore class"
+          : "Archive class";
+      const detail = deleting
+        ? "This personal entry will be permanently deleted."
+        : cls(v).archived
+          ? "Students will have access again."
+          : "Student work will become read-only.";
+      show(
+        verb + "?",
+        `<p>${detail}</p><div class="dialog-actions"><button autofocus class="btn" data-action="close">Cancel</button>${btn(verb, deleting ? "deleteEntry" : "toggleArchive", v, "btn primary", deleting ? "trash-2" : "archive")}</div>`,
+      );
     }
     if (action === "deleteEntry" || action === "toggleArchive") {
       const deleting = action === "deleteEntry";
@@ -798,12 +1179,20 @@ document.onclick = async (e) => {
       start(deleting ? "remove" : restoring ? "unarchive" : "archive");
       try {
         if (deleting) await deleteEntry(v);
-        else await save("classes",{archived: !restoring},v);
+        else await save("classes", { archived: !restoring }, v);
         modal.close();
         await load(me.role);
         render();
-        toast(deleting ? "Entry deleted" : restoring ? "Class restored" : "Class archived");
-      } finally { finish(); }
+        toast(
+          deleting
+            ? "Entry deleted"
+            : restoring
+              ? "Class restored"
+              : "Class archived",
+        );
+      } finally {
+        finish();
+      }
     }
     if (action === "task")
       studio(assignment(v), isTeacher() ? null : latest(v));
@@ -827,7 +1216,7 @@ document.onclick = async (e) => {
       const n = data.journal.find((j) => j.id === v);
       show(
         section,
-        `<form id="journal" data-id="${v}">${field(section === "Calendar" ? "Date and reminder" : "Title", "title", "text", `maxlength="180" value="${esc(n?.title)}"`) + area("Notes", "body", n?.body) + `<div class="dialog-actions">${n && isTeacher() ? tool("Delete entry","remove",n.id,"trash-2") : ""}${submit("Save entry")}</div>`}</form>`,
+        `<form id="journal" data-id="${v}">${field(section === "Calendar" ? "Date and reminder" : "Title", "title", "text", `maxlength="180" value="${esc(n?.title)}"`) + area("Notes", "body", n?.body) + `<div class="dialog-actions">${n && isTeacher() ? tool("Delete entry", "remove", n.id, "trash-2") : ""}${submit("Save entry")}</div>`}</form>`,
       );
     }
     if (action === "terms")
@@ -864,21 +1253,28 @@ document.onsubmit = async (e) => {
   if (send.disabled) return;
   if (modal.open) modal.querySelector('[role="alert"]').textContent = "";
   if (type === "signup") {
-    if (x.username?.trim().toLowerCase().endsWith("@student.wordside.invalid")) return fail(Error("Enter your teacher email address."));
+    if (x.username?.trim().toLowerCase().endsWith("@student.wordside.invalid"))
+      return fail(Error("Enter your teacher email address."));
     if (x.password !== x.confirm) {
-      registrationStep(f,0);
+      registrationStep(f, 0);
       f.elements.namedItem("confirm").focus();
       return fail(Error("Your passwords do not match."));
     }
-    const step=Number(f.dataset.step);
-    if(step<2){registrationStep(f,step+1);return}
-    if(!x.name?.trim())return fail(Error("Enter your full name."));
-    if(!x.school?.trim())return fail(Error("Enter your school."));
-    if(!x.grade_levels?.trim())return fail(Error("Enter your grade levels."));
-    if(!x.terms)return fail(Error("Accept the terms before creating an account."));
+    const step = Number(f.dataset.step);
+    if (step < 2) {
+      registrationStep(f, step + 1);
+      return;
+    }
+    if (!x.name?.trim()) return fail(Error("Enter your full name."));
+    if (!x.school?.trim()) return fail(Error("Enter your school."));
+    if (!x.grade_levels?.trim()) return fail(Error("Enter your grade levels."));
+    if (!x.terms)
+      return fail(Error("Accept the terms before creating an account."));
   }
   send.disabled = true;
-  start(type === "assign" && x.kind === "Performance task" ? "performance" : type);
+  start(
+    type === "assign" && x.kind === "Performance task" ? "performance" : type,
+  );
   try {
     if (type === "signup") {
       const { data: result, error } = await api.auth.signUp({
@@ -886,7 +1282,13 @@ document.onsubmit = async (e) => {
         password: x.password,
         options: {
           emailRedirectTo: new URL(".", location.href).href,
-          data: { name: x.name.trim(), request: "teacher", school: x.school.trim(), grade_levels: x.grade_levels.trim(), terms_accepted: true },
+          data: {
+            name: x.name.trim(),
+            request: "teacher",
+            school: x.school.trim(),
+            grade_levels: x.grade_levels.trim(),
+            terms_accepted: true,
+          },
         },
       });
       if (error) throw error;
@@ -909,7 +1311,7 @@ document.onsubmit = async (e) => {
         password: x.password,
       });
       if (error) throw error;
-      classroomLoading(name.includes("@")?"teacher":"student");
+      classroomLoading(name.includes("@") ? "teacher" : "student");
       try {
         await load();
       } catch (err) {
@@ -980,7 +1382,13 @@ document.onsubmit = async (e) => {
     await load(me.role);
     render(next);
     if (type === "classes" && f.dataset.resume === "true") return create();
-    toast(({classes:"Class created",assign:x.kind+" published",answer:"Submission received"})[type] || "Saved");
+    toast(
+      {
+        classes: "Class created",
+        assign: x.kind + " published",
+        answer: "Submission received",
+      }[type] || "Saved",
+    );
   } catch (err) {
     fail(err);
   } finally {
@@ -994,17 +1402,28 @@ landing();
 if (api) {
   const invited = /type=(invite|recovery)/.test(location.hash);
   api.auth.onAuthStateChange((event) => {
-    if (event === "SIGNED_OUT") { modal.close(); landing(); }
-  });
-  api.auth.getSession().then(async ({data,error})=>{
-    if(error)throw error;
-    if(data.session){
-      loadingMessage("restore");
-      try {await load()} catch(err){await api.auth.signOut({scope:"local"});throw err}
-      classroomLoading(me.role);
-      render("");
-      if(invited)password();
+    if (event === "SIGNED_OUT") {
+      modal.close();
+      landing();
     }
-  }).catch(fail).finally(finish);
+  });
+  api.auth
+    .getSession()
+    .then(async ({ data, error }) => {
+      if (error) throw error;
+      if (data.session) {
+        loadingMessage("restore");
+        try {
+          await load();
+        } catch (err) {
+          await api.auth.signOut({ scope: "local" });
+          throw err;
+        }
+        classroomLoading(me.role);
+        render("");
+        if (invited) password();
+      }
+    })
+    .catch(fail)
+    .finally(finish);
 } else finish();
-
