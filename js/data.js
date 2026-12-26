@@ -150,3 +150,75 @@ export async function provision(role, values) {
     );
   return data;
 }
+
+// Personal entries only. Classroom records use the reversible archive flow.
+export async function deleteEntry(id) {
+  if (
+    !data.journal.some((entry) => entry.id === id && entry.owner_id === me.id)
+  )
+    throw Error("This entry is no longer available.");
+  if (demo) {
+    const all = sample();
+    all.journal = all.journal.filter((entry) => entry.id !== id);
+    localStorage.setItem(store, JSON.stringify(all));
+    return;
+  }
+  const { error } = await api
+    .from("journal")
+    .delete()
+    .eq("id", id)
+    .eq("owner_id", me.id)
+    .select("id")
+    .single();
+  if (error) throw error;
+}
+
+export async function deleteClassroomRecord(kind, id) {
+  const isClass = kind === "class";
+  if (
+    me.role !== "teacher" ||
+    !(isClass
+      ? data.classes.some((c) => c.id === id && c.archived)
+      : data.assignments.some((a) => a.id === id))
+  )
+    throw Error("Permission denied");
+  if (demo) {
+    const all = sample();
+    const removedTasks = new Set(
+      all.assignments
+        .filter((a) => (isClass ? a.class_id === id : a.id === id))
+        .map((a) => a.id),
+    );
+    const removedWork = new Set(
+      all.submissions
+        .filter((s) => removedTasks.has(s.assignment_id))
+        .map((s) => s.id),
+    );
+    all.reviews = all.reviews.filter((r) => !removedWork.has(r.submission_id));
+    all.submissions = all.submissions.filter((s) => !removedWork.has(s.id));
+    all.assignments = all.assignments.filter((a) => !removedTasks.has(a.id));
+    if (isClass) {
+      all.classes = all.classes.filter((c) => c.id !== id);
+      all.enrollments = all.enrollments.filter((e) => e.class_id !== id);
+    }
+    localStorage.setItem(store, JSON.stringify(all));
+    return;
+  }
+  const { data: result, error } = await api.functions.invoke(
+    isClass ? "delete-class" : "delete-assignment",
+    {
+      body: isClass
+        ? { class_id: id, delete_accounts: false, confirm: true }
+        : { assignment_id: id, confirm: true },
+    },
+  );
+  if (
+    error ||
+    !result?.ok ||
+    result.retry_required ||
+    !result[isClass ? "class_deleted" : "assignment_deleted"]
+  )
+    throw Error(
+      "Deletion could not be confirmed. Refresh the classroom before trying again.",
+    );
+}

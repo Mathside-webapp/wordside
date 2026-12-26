@@ -10,6 +10,15 @@ const messages = {
   signup: ["Creating your account…", "Preparing your teacher registration."],
   reset: ["Sending your reset link…", "Checking your email address."],
   password: ["Updating your password…", "Saving your new sign-in details."],
+  classes: ["Creating class…", "Preparing your class roster."],
+  performance: ["Publishing performance task…", "Adding the task to your class."],
+  journal: ["Saving entry…", "Updating your personal notes."],
+  deleteClass: ["Deleting class…", "Keeping student accounts."],
+  deleteTask: ["Deleting assessment…", "Updating your class records."],
+  remove: ["Deleting entry…", "Updating your workspace."],
+  archive: ["Archiving class…", "Keeping student work on file."],
+  unarchive: ["Restoring class…", "Returning it to your active classes."],
+  enroll: ["Enrolling student…", "Updating the class roster."],
   grade: ["Publishing feedback…", "Saving the score and comments."],
   answer: ["Submitting your work…", "Please keep this window open."],
   assign: ["Publishing assessment…", "Adding the task to your class."],
@@ -75,6 +84,7 @@ export function registrationStep(form, next) {
 }
 export function friendly(error) {
   const message = String(error?.message || "");
+  if (message.startsWith("Deletion could not be confirmed.")) return message;
   if (/invalid login|invalid_credentials/i.test(message))
     return "Check your sign-in details and try again.";
   if (/not confirmed/i.test(message))

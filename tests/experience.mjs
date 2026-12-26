@@ -108,7 +108,7 @@ try {
     await signup.locator("[name=grade_levels]").fill("Grade 9");
     await signup.locator("[type=submit]").click();
     await signup.locator("[name=terms]").check();
-    const reg = p.waitForRequest(r => r.url().endsWith("/signup") && r.method()==="POST");
+    const reg = p.waitForRequest(r => new URL(r.url()).pathname.endsWith("/signup") && r.method()==="POST");
     await signup.locator("[type=submit]").click();
     assert.equal((await reg).postDataJSON().data.school,"Sample School");
     await p.waitForSelector("#busy[open]");

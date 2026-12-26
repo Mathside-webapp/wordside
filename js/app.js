@@ -1,7 +1,8 @@
+import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
-import { accessForm, start, finish, friendly, loadingMessage, updateConfirmation, registrationStep } from "./access.js?v=teacher-signup-7";
+import { accessForm, start, finish, friendly, loadingMessage, updateConfirmation, registrationStep } from "./access.js?v=library-8";
 import { home, brand, icon, art } from "./home.js?v=curtain-6";
-import { api, demo, me, data, load, save, provision } from "./data.js?v=teacher-signup-7";
+import { api, demo, me, data, load, save, deleteEntry, deleteClassroomRecord, provision } from "./data.js?v=library-8";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
   modal = $("#modal"),
@@ -271,6 +272,33 @@ function panel(title, body) {
               : "book-open";
   return `<section><h3><span class="panel-heading">${icon(symbol, 20)}${esc(title)}</span></h3>${body}</section>`;
 }
+function tool(label, action, value, symbol) {
+  return `<button type="button" class="tool" aria-label="${esc(label)}" title="${esc(label)}" data-action="${action}" data-value="${esc(value)}">${icon(symbol,20)}</button>`;
+}
+function overview(pending, active) {
+  const metrics = [
+    [active.length, "Active classes", "Classes", 0],
+    [tasks().length, "Assessments", "Assessments", 1],
+    [pending.length, "Awaiting review", "Submissions", 2],
+  ];
+  const date = new Date().toLocaleDateString("en", { weekday:"long", month:"long", day:"numeric" });
+  const shelf = (title, symbol, destination, rows, message) =>
+    `<section><h3><span class="panel-heading">${icon(symbol)}${title}</span>${tool("Open " + destination, "nav", destination, "arrow-right")}</h3>
+    ${rows || `<div class="quiet">${icon(symbol,30)}<span>${message}</span></div>`}</section>`;
+  return `<div class="welcome">
+    <div class="today">${icon("calendar-days",17)}${date}</div>
+    <h1>Hello, ${esc(me.name)}!</h1>
+    <div class="row">${btn("Create class","class","","btn","plus")}
+    ${btn("Create assessment","new","","btn","notebook-pen")}</div>
+    </div>
+    <div class="counts">${metrics.map(([count,label,to,i]) =>
+      `<button data-action="nav" data-value="${to}">${illustration(i)}<span><strong>${count}</strong>${label}</span>${icon("chevron-right",17)}</button>`).join("")}</div>
+    <div class="shelves">
+    ${shelf("Ready to check","inbox","Submissions",pending.slice(0,4).map(response).join(""),"No submissions waiting for review.")}
+    ${shelf("Upcoming deadlines","calendar-days","Calendar",tasks().filter(a => Date.parse(a.due_at)>Date.now()).slice(0,4).map(task).join(""),"No upcoming deadlines.")}
+    ${shelf("Recent activity","history","Submissions",work().slice(0,3).map(response).join(""),"New submissions will appear here.")}
+    </div>`;
+}
 function dashboard() {
   const t = isTeacher(),
     pending = work().filter((s) => !review(s.id)),
@@ -279,29 +307,13 @@ function dashboard() {
   const open = tasks().filter(
     (a) => !latest(a.id) || review(latest(a.id).id)?.revise,
   );
-  const metrics = t
-    ? [
-        [pending.length, "Awaiting review"],
-        [active.length, "Active classes"],
-        [tasks().length, "Assessments"],
-      ]
-    : [
-        [open.length, "Open tasks"],
-        [tasks().length - open.length, "Submitted"],
-        [graded.length, "Reviews"],
-      ];
-  return `<div class="greet"><div><div class="date">${new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" })} · ${t ? "Teacher workspace" : "My journal"}</div><h1>Hello, ${esc(me.name)}!</h1>${t ? btn(active.length ? "Create assessment" : "Create class", active.length ? "new" : "class", "", "btn primary", "plus") : open.length ? btn("Continue learning", "task", open[0].id, "btn primary", "book-open") : btn("My notebook", "nav", "Notebook", "btn primary", "notebook-pen")}</div>${art(t ? 3 : 2)}</div>
- <section class="summary">${metrics.map(([v, l]) => `<div><strong>${v}</strong><small>${l}</small></div>`).join("")}</section>
- <div class="cols"><div>${t ? panel("Ready to check", pending.map(response).join("") || empty("No submissions waiting for review.")) : panel("My assignments", tasks().map(task).join("") || empty("No assignments yet."))}</div><div>
- ${panel(
-   "Upcoming deadlines",
-   (t ? tasks() : open)
-     .filter((a) => Date.parse(a.due_at) > Date.now())
-     .slice(0, 4)
-     .map(task)
-     .join("") || empty("Nothing due soon."),
- )}
- ${panel(t ? "Recent activity" : "Teacher feedback", (t ? work() : graded).slice(0, 3).map(response).join("") || empty("Nothing to show yet."))}</div></div>`;
+  if (t) return overview(pending, active);
+  const metrics = [[open.length,"Open tasks"],[tasks().length-open.length,"Submitted"],[graded.length,"Reviews"]];
+  return `<div class="greet"><div><div class="date">${new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" })} · My journal</div><h1>Hello, ${esc(me.name)}!</h1>${open.length ? btn("Continue learning", "task", open[0].id, "btn primary", "book-open") : btn("My notebook", "nav", "Notebook", "btn primary", "notebook-pen")}</div>${art(2)}</div>
+  <section class="summary">${metrics.map(([v,l])=>`<div><strong>${v}</strong><small>${l}</small></div>`).join("")}</section>
+  <div class="cols"><div>${panel("My assignments",tasks().map(task).join("") || empty("No assignments yet."))}</div><div>
+  ${panel("Upcoming deadlines",open.filter(a=>Date.parse(a.due_at)>Date.now()).slice(0,4).map(task).join("") || empty("Nothing due soon."))}
+  ${panel("Teacher feedback",graded.slice(0,3).map(response).join("") || empty("Nothing to show yet."))}</div></div>`;
 }
 function roster(c) {
   const students = data.enrollments.filter((e) => e.class_id === c.id);
@@ -311,7 +323,7 @@ function roster(c) {
   return panel(
     c.name,
     `<p>Grade ${c.grade} · ${esc(c.year)} · ${students.length} enrolled</p>${students.map((e) => `<p>${person(e.student_id)}</p>`).join("")}
- <div class="row">${c.archived ? "" : btn("Create student", "student", c.id) + (others.length ? btn("Enroll existing", "enroll", c.id) : "")}${btn(c.archived ? "Restore" : "Archive", "archive", c.id)}</div>${
+ <div class="row">${c.archived ? "" : tool("Create student", "student", c.id, "user-plus") + (others.length ? tool("Enroll existing", "enroll", c.id, "users") : "")}${tool(c.archived ? "Restore" : "Archive", "archive", c.id, c.archived ? "undo-2" : "archive")}${c.archived ? tool("Delete class","discardClass",c.id,"trash-2") : ""}</div>${
    c.archived
      ? data.assignments
          .filter((x) => x.class_id === c.id)
@@ -343,17 +355,17 @@ function content() {
         .map(roster)
         .join("") || empty("No classes here."))
     );
-  if (["Activities", "Performance Tasks", "Tasks"].includes(section))
+  if (["Activities", "Performance Tasks", "Assessments", "Tasks"].includes(section))
     return (
       (isTeacher()
-        ? btn("Create assessment", "new", "", "btn primary", "plus")
+        ? btn(section === "Performance Tasks" ? "Create performance task" : section === "Assessments" ? "Create assessment" : "Create activity", "new", "", "btn primary", "plus")
         : "") +
       panel(
         section,
         tasks()
           .filter(
             (a) =>
-              !isTeacher() ||
+              !isTeacher() || section === "Assessments" ||
               a.kind ===
                 (section === "Activities" ? "Activity" : "Performance task"),
           )
@@ -422,7 +434,33 @@ function content() {
     )
   );
 }
-function render(next = section) {
+// Teacher data is cached. Paint the placeholder before building long lists.
+function panelSkeleton(name) {
+  const row = '<div class="ghost-row"><i></i><span><i></i><i></i></span></div>';
+  const list = '<div class="ghost-list"><i></i>' + row.repeat(name === "Account" ? 1 : 3) + '</div>';
+  const overview = '<i class="ghost-banner"></i><div class="ghost-counts">' + row.repeat(3) + '</div><div class="ghost-columns">' + list.repeat(2) + '</div>';
+  return `<div class="panel-ghost" aria-hidden="true">${name === "Overview" ? overview : list}</div>`;
+}
+
+async function revealPanel(container) {
+  const ghost = container.firstElementChild;
+  // A newer navigation replaces the entire container and cancels its animation.
+  const motion = ghost.getAnimations().map(animation => animation.finished);
+  await Promise.allSettled(motion);
+  if (!container.isConnected || ghost !== container.firstElementChild) return;
+  try {
+    container.innerHTML = content();
+  } catch (error) {
+    container.innerHTML = empty("This panel could not load. Try refreshing your classroom.");
+    fail(error);
+  } finally {
+    container.removeAttribute("aria-busy");
+  }
+}
+
+function render(next = section, navigating = false) {
+  const shimmer = navigating && isTeacher() && !reducedMotion.matches &&
+    (next !== section || Boolean($(".library .workhead")));
   section =
     next ||
     (isTeacher()
@@ -459,12 +497,24 @@ function render(next = section) {
       ),
     )
     .join("");
+  if (isTeacher()) {
+    page.innerHTML = `<div class="dash teacher library"><aside>${brand}
+    <div class="nav-group">Workspace</div>${nav}</aside>
+    <div class="body"><header class="mast">${tool("Menu","drawer","","menu")}<strong>${esc(section)}</strong>
+    <div class="user">${demo?"<small>Local demo</small>":""}
+    ${tool("Refresh","refresh","","refresh-cw")}${tool("Sign out","logout","","log-out")}
+    <button class="profile" data-action="nav" data-value="Account" aria-label="Open account"><span class="avatar">${esc(me.name.slice(0,1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
+    </div></header><div class="content" ${shimmer ? 'aria-busy="true"' : ""}>${shimmer ? panelSkeleton(section) : content()}</div></div></div>`;
+    if (shimmer) revealPanel($(".library .content"));
+    scrollTo(0,0);
+    return;
+  }
   page.innerHTML = `<div class="dash ${t ? "teacher" : "student"}">${t ? "<aside>" + brand + nav + "</aside>" : ""}<div class="body"><header class="mast">${t ? btn("Menu", "drawer", "", "plain", "menu") : ""}${brand}${t ? "<strong>" + esc(section) + "</strong>" : "<nav>" + nav + "</nav>"}<div class="user">${demo ? "<small>Local demo</small>" : ""}${btn("Refresh", "refresh", "", "plain") + btn(me.name.slice(0, 1), "nav", "Account", "avatar") + btn("Sign out", "logout", "", "plain")}</div></header><div class="content">${content()}</div></div></div>`;
   scrollTo(0, 0);
 }
 function create() {
   const classes = data.classes.filter((c) => !c.archived);
-  if (!classes.length) return openClass();
+  if (!classes.length) return openClass(true);
   const types = [
     "Reading",
     "Writing",
@@ -476,16 +526,22 @@ function create() {
     "Speaking",
     "Listening",
   ];
-  page.querySelector(".content").innerHTML =
-    `<div class="workhead"><h1>Create assessment</h1>${btn("Cancel", "nav", section)}</div><form class="workspace" id="assign">
- <div>${panel("Activity details", field("Title", "title", "text", 'maxlength="180"') + select("Category", "category", types) + area("Passage or reference material", "passage", "", 'maxlength="50000"') + area("Instructions and question", "prompt", "", 'required maxlength="8000"') + "<small>Students submit a written response for manual review.</small>")}</div>
- <div>${panel("Distribution", select("Class", "class_id", classes) + select("Type", "kind", section === "Performance Tasks" ? ["Performance task", "Activity"] : ["Activity", "Performance task"]) + field("Deadline (local time)", "due_at", "datetime-local") + field("Points", "points", "number", 'min="1" max="1000" value="20"') + '<label>Competency<input name="competency" maxlength="250"></label>' + submit("Publish to class"))}</div></form>`;
+  const performance = section === "Performance Tasks";
+  const title = performance ? "Create performance task" : section === "Activities" ? "Create activity" : "Create assessment";
+  show(title, `<form id="assign" class="workspace">
+    <div>${field("Title","title","text",'autofocus maxlength="180"') + select("Category","category",types)
+    + area("Passage or reference (optional)","passage","",'maxlength="50000"')
+    + area("Instructions and question","prompt","",'required maxlength="8000"')}</div>
+    <div>${select("Class","class_id",classes.map(c=>({id:c.id,name:"Grade "+c.grade+" · "+c.name+" · "+c.year})))
+    + select("Type","kind",performance ? ["Performance task","Activity"] : ["Activity","Performance task"])
+    + field("Deadline (local time)","due_at","datetime-local") + field("Points","points","number",'min="1" max="1000" value="20"')
+    + '<label>Competency (optional)<input name="competency" maxlength="250"></label>'}</div>
+    <div class="dialog-actions">${btn("Cancel","close") + submit("Publish to class")}</div></form>`);
 }
-function openClass() {
-  show(
-    "Create class",
-    `<form id="classes">${field("Section", "name") + field("Grade", "grade", "number", 'min="1" max="12"') + field("School year", "year", "text", 'placeholder="2026–27"') + submit("Create class")}</form>`,
-  );
+function openClass(resume = false) {
+  show("Create class", `${resume ? "<p>Create a class first, then continue to your assessment.</p>" : ""}
+    <form id="classes" data-resume="${resume}">${field("Section","name","text","autofocus") + field("Grade","grade","number",'min="1" max="12"') + field("School year","year","text",'placeholder="2026–27"')}
+    <div class="dialog-actions">${btn("Cancel","close") + submit("Create class")}</div></form>`);
 }
 function studio(a, s) {
   const t = isTeacher(),
@@ -534,7 +590,7 @@ function studio(a, s) {
         )
       : "";
   $(".content").innerHTML =
-    `<div class="workhead">${btn("Back", "nav", section, "plain", "arrow-left")}<h1>${t ? (s ? "Check submission" : "Assessment") : a.category + " Studio"}</h1></div><div class="workspace"><div>${instructions}${submitted}</div><div>${feedback}${grading}${editor}${list}</div></div>`;
+    `<div class="workhead">${btn("Back", "nav", section, "plain", "arrow-left")}<h1>${t ? (s ? "Check submission" : "Assessment") : a.category + " Studio"}</h1>${t && !s && !closed ? tool("Delete assessment","discardTask",a.id,"trash-2") : ""}</div><div class="workspace"><div>${instructions}${submitted}</div><div>${feedback}${grading}${editor}${list}</div></div>`;
   if (editable) count();
   scrollTo(0, 0);
 }
@@ -667,7 +723,7 @@ document.onclick = async (e) => {
     if (action === "logout") await signOut();
     if (action === "nav") {
       modal.close();
-      render(v);
+      render(v, true);
     }
     if (action === "drawer")
       show(
@@ -710,17 +766,44 @@ document.onclick = async (e) => {
           ) + submit("Enroll")
         }</form>`,
       );
-    if (
-      action === "archive" &&
-      confirm(
-        cls(v).archived
-          ? "Restore this class?"
-          : "Archive this class? Work becomes read-only.",
-      )
-    ) {
-      await save("classes", { archived: !cls(v).archived }, v);
-      await load(me.role);
-      render();
+    if (action === "discardClass" || action === "discardTask") {
+      const classroom = action === "discardClass";
+      const title = classroom ? cls(v).name : assignment(v).title;
+      const verb = classroom ? "Delete class" : "Delete assessment";
+      const detail = classroom ? "All assessments, submissions and feedback in this class will be permanently deleted. Student accounts will be kept." : "Submissions and feedback for this assessment will also be permanently deleted.";
+      show(verb + "?", `<p><strong>${esc(title)}</strong></p><p>${detail}</p>
+        <div class="dialog-actions"><button class="btn" autofocus data-action="close">Cancel</button>
+        ${btn(verb,classroom?"deleteClass":"deleteTask",v,"btn primary","trash-2")}</div>`);
+    }
+    if (action === "deleteClass" || action === "deleteTask") {
+      const classroom = action === "deleteClass";
+      start(action);
+      try {
+        await deleteClassroomRecord(classroom?"class":"assignment",v);
+        modal.close();
+        await load(me.role);
+        render();
+        toast(classroom?"Class deleted":"Assessment deleted");
+      } finally { finish(); }
+    }
+    if (action === "archive" || action === "remove") {
+      const deleting = action === "remove";
+      const verb = deleting ? "Delete entry" : cls(v).archived ? "Restore class" : "Archive class";
+      const detail = deleting ? "This personal entry will be permanently deleted." : cls(v).archived ? "Students will have access again." : "Student work will become read-only.";
+      show(verb + "?", `<p>${detail}</p><div class="dialog-actions"><button autofocus class="btn" data-action="close">Cancel</button>${btn(verb,deleting?"deleteEntry":"toggleArchive",v,"btn primary",deleting?"trash-2":"archive")}</div>`);
+    }
+    if (action === "deleteEntry" || action === "toggleArchive") {
+      const deleting = action === "deleteEntry";
+      const restoring = !deleting && cls(v).archived;
+      start(deleting ? "remove" : restoring ? "unarchive" : "archive");
+      try {
+        if (deleting) await deleteEntry(v);
+        else await save("classes",{archived: !restoring},v);
+        modal.close();
+        await load(me.role);
+        render();
+        toast(deleting ? "Entry deleted" : restoring ? "Class restored" : "Class archived");
+      } finally { finish(); }
     }
     if (action === "task")
       studio(assignment(v), isTeacher() ? null : latest(v));
@@ -744,7 +827,7 @@ document.onclick = async (e) => {
       const n = data.journal.find((j) => j.id === v);
       show(
         section,
-        `<form id="journal" data-id="${v}">${field(section === "Calendar" ? "Date and reminder" : "Title", "title", "text", `maxlength="180" value="${esc(n?.title)}"`) + area("Notes", "body", n?.body) + submit("Save entry")}</form>`,
+        `<form id="journal" data-id="${v}">${field(section === "Calendar" ? "Date and reminder" : "Title", "title", "text", `maxlength="180" value="${esc(n?.title)}"`) + area("Notes", "body", n?.body) + `<div class="dialog-actions">${n && isTeacher() ? tool("Delete entry","remove",n.id,"trash-2") : ""}${submit("Save entry")}</div>`}</form>`,
       );
     }
     if (action === "terms")
@@ -795,7 +878,7 @@ document.onsubmit = async (e) => {
     if(!x.terms)return fail(Error("Accept the terms before creating an account."));
   }
   send.disabled = true;
-  start(type);
+  start(type === "assign" && x.kind === "Performance task" ? "performance" : type);
   try {
     if (type === "signup") {
       const { data: result, error } = await api.auth.signUp({
@@ -896,7 +979,8 @@ document.onsubmit = async (e) => {
     modal.close();
     await load(me.role);
     render(next);
-    toast(type === "answer" ? "Submission received" : "Saved");
+    if (type === "classes" && f.dataset.resume === "true") return create();
+    toast(({classes:"Class created",assign:x.kind+" published",answer:"Submission received"})[type] || "Saved");
   } catch (err) {
     fail(err);
   } finally {
