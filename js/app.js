@@ -1,5 +1,6 @@
-import { coursework, scheduled } from "./coursework.js?v=course10";
-import { records } from "./records.js?v=course10";
+import {rosterEditor} from "./sf1.js?v=12";
+import { coursework, scheduled } from "./coursework.js?v=moon12";
+import { records } from "./records.js?v=moon12";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
 import {
@@ -10,7 +11,7 @@ import {
   loadingMessage,
   updateConfirmation,
   registrationStep,
-} from "./access.js?v=course10";
+} from "./access.js?v=moon12";
 import { home, brand, icon, art } from "./home.js?v=curtain-6";
 import {
   api,
@@ -22,7 +23,7 @@ import {
   deleteEntry,
   deleteClassroomRecord,
   provision,
-} from "./data.js?v=course10";
+} from "./data.js?v=moon12";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
   modal = $("#modal"),
@@ -111,6 +112,14 @@ function toast(msg) {
   timer = setTimeout(() => (status.textContent = ""), 5000);
 }
 function show(title, html) {
+  modal.classList.toggle("roster-import",html.includes('id="enrolSheet"'));
+  modal.classList.toggle("anchored",title==="Teacher account");
+  modal.classList.toggle("chooser",title==="Create");
+  if(title==="Teacher account"){
+    const r=document.querySelector(".mast .profile").getBoundingClientRect();
+    modal.style.setProperty("--top",r.bottom+8+"px");
+    modal.style.setProperty("--right",Math.max(10,innerWidth-r.right)+"px");
+  }
   modal.classList.remove("enchanted-access");
   modal.classList.toggle(
     "access-box",
@@ -169,7 +178,7 @@ function drawAccess(mode, retainedCurtain = null) {
       btn("Explore as teacher", "demo", "teacher", "btn primary") +
       btn("Explore as student", "demo", "student")
     : accessForm(mode);
-  modal.classList.add("access-box", "enchanted-access");
+  modal.classList.remove("anchored","roster-import","chooser");modal.classList.add("access-box", "enchanted-access");
   modal.innerHTML = `<div class="access-shell" data-mode="${mode}"><button type="button" class="close" data-action="close" aria-label="Close">${icon("x")}</button><section class="access-main"><div class="wordmark"><img width="32" height="32" src="./assets/wordside.svg?v=bookmark-5" alt="">Wordside</div><h2 id="modal-title">${title}</h2><div class="access-tabs" role="group" aria-label="Account access"><button type="button" data-action="entry" aria-pressed="${!signup}">Sign in</button><button type="button" data-action="signup" aria-pressed="${signup}">Create account</button></div>${form}<div role="alert"></div></section><aside class="access-illustration" aria-hidden="true"><img src="./assets/${signup ? "auth-signup.webp" : "auth-signin.webp"}" alt=""><i>✦</i><i>✧</i><i>✦</i><div class="access-art-caption"><h3>${signup ? "Begin a new chapter." : "Return to your story."}</h3></div></aside><canvas class="enchanted-wipe" aria-hidden="true"></canvas></div>`;
   if (retainedCurtain)
     modal.querySelector(".enchanted-wipe").replaceWith(retainedCurtain);
@@ -332,6 +341,57 @@ function panel(title, body) {
 function tool(label, action, value, symbol) {
   return `<button type="button" class="tool" aria-label="${esc(label)}" title="${esc(label)}" data-action="${action}" data-value="${esc(value)}">${icon(symbol, 20)}</button>`;
 }
+const picture=i=>`<span aria-hidden="true" class="vignette v${i}"></span>`;
+const scenes={Classes:1,Activities:2,Assessments:2,"Performance Tasks":3,Submissions:4,"Class Record":5,Competencies:6,"Resource Library":7,Archive:8};
+async function preference(change){
+ if(!demo){
+ const {error}=await api.from("teacher_preferences").upsert({owner_id:me.id,...change});
+ if(error)throw error;
+ }
+ me.prefs={...me.prefs,...change};
+}
+function calendar(day=new Date(),room=""){
+ const y=day.getFullYear(),m=day.getMonth(),d=day.getDate();
+ const events=tasks().filter(a=>!room||a.class_id===room).flatMap(a=>[
+   {a,date:new Date(a.due_at),label:"Due"},
+   ...(a.publish_at?[{a,date:new Date(a.publish_at),label:"Publication"}]:[])
+ ]).filter(x=>x.date.getFullYear()===y&&x.date.getMonth()===m).sort((a,b)=>a.date-b.date);
+ const title=day.toLocaleDateString("en",{month:"long",year:"numeric"});
+ const dateBtn=(value,label,attr="")=>`<button type="button" data-day="${value}" ${attr}>${label}</button>`;
+ const month=new Date(y,m+1,0).getDate();
+ show("Calendar",`<div class="month"><select aria-label="Filter by classroom"><option value="">All active classes</option>${data.classes.filter(c=>!c.archived).map(c=>`<option value="${c.id}" ${c.id===room?"selected":""}>${esc(c.name)} · Grade ${esc(c.grade)}</option>`).join("")}</select>
+ <div class="month-nav">${dateBtn("prev","‹",'aria-label="Previous month"')}<strong>${title}</strong>${dateBtn("today","Today")}${dateBtn("next","›",'aria-label="Next month"')}</div>
+ <div class="dates">${"SMTWTFS".split("").map(x=>"<small>"+x+"</small>").join("")}<span style="display:contents"></span>${"<i></i>".repeat(new Date(y,m,1).getDay())}${Array.from({length:month},(_,i)=>dateBtn(i+1,i+1,`aria-pressed="${d===i+1}" class="${events.some(e=>e.date.getDate()===i+1)?"marked":""}"`)).join("")}</div>
+ <h3>${day.toLocaleDateString("en",{weekday:"long",month:"long",day:"numeric"})}</h3>
+ ${events.filter(e=>e.date.getDate()===d).map(({a,date,label})=>`<button type="button" class="event" data-action="task" data-value="${a.id}"><strong>${esc(a.title)}</strong><small>${esc(cls(a.class_id).name)} · ${esc(a.kind)} · ${label} ${date.toLocaleTimeString("en",{hour:"numeric",minute:"2-digit"})}</small></button>`).join("")||'<div class="cal-empty">'+picture(9)+'No deadlines or scheduled posts for this day.</div>'}</div>`);
+ const box=modal.querySelector(".month");
+ box.querySelector("select").onchange=e=>calendar(day,e.target.value);
+ box.onclick=e=>{const key=e.target.closest("[data-day]")?.dataset.day;if(!key)return;
+ calendar(key==="today"?new Date():key==="prev"?new Date(y,m-1,1):key==="next"?new Date(y,m+1,1):new Date(y,m,+key),room)};
+}
+function closeAccount(){
+ show("Delete teacher account?",`<form id="closeTeacher"><p>This permanently deletes your sign-in, classes, assignments, submissions, feedback, files and the student accounts you created that have no other classes or submissions. Shared student accounts are kept.</p><p>This cannot be undone.</p>
+ <label>Current password<input type="password" autocomplete="current-password" name="password" required></label>
+ <label>Type DELETE to confirm<input name="confirm" autocomplete="off" pattern="DELETE" required></label>
+ <div class="dialog-actions">${btn("Cancel","close")}<button type="submit" class="btn danger">Delete permanently</button></div></form>`);
+ const form=modal.querySelector("form");
+ form.onsubmit=async e=>{
+ e.preventDefault();e.stopPropagation();
+ const send=form.querySelector('[type=submit]');if(send.disabled)return;
+ send.disabled=true;send.textContent="Deleting…";
+ const warn=modal.querySelector('[role=alert]');
+ try{
+ const {data:result,error}=await api.functions.invoke("close-teacher-account",{body:Object.fromEntries(new FormData(form))});
+ if(error||result?.message!=="Deleted"){
+ warn.textContent=result?.message||"Deletion was not confirmed. Check your password and connection before retrying.";return;
+ }
+ for(const key of ["portrait","archive"])localStorage.removeItem("wordside:"+key+":"+me.id);
+ await api.auth.signOut({scope:"local"});location.reload();
+ }catch{warn.textContent="Could not confirm deletion. Please check your connection."}
+ finally{send.disabled=false;send.textContent="Delete permanently";form.reset()}
+ };
+}
+
 function overview(pending, active) {
   const metrics = [
     [active.length, "Active classes", "Classes", 0],
@@ -345,7 +405,7 @@ function overview(pending, active) {
   });
   const shelf = (title, symbol, destination, rows, message) =>
     `<section><h3><span class="panel-heading">${icon(symbol)}${title}</span>${tool("Open " + destination, "nav", destination, "arrow-right")}</h3>
-    ${rows || `<div class="quiet">${icon(symbol, 30)}<span>${message}</span></div>`}</section>`;
+    ${rows || `<div class="quiet">${picture(symbol==="calendar-days"?9:symbol==="history"?0:4)}<span>${message}</span></div>`}</section>`;
   return `<div class="welcome">
     <div class="today">${icon("calendar-days", 17)}${date}</div>
     <h1>Hello, ${esc(me.name)}!</h1>
@@ -438,7 +498,7 @@ function dock() {
     );
   return `<nav class="teacher-dock" aria-label="Teacher navigation">
  ${tab("Home", "nav", "Overview", "house")}${tab("Review", "nav", "Submissions", "inbox")}
- ${tool("Create", "quick", "", "plus")}
+ ${section==="Overview"?tool("Create","quick","","plus"):section==="Classes"?tool("Create class","class","","plus"):["Activities","Performance Tasks","Assessments"].includes(section)?tool("Create","new","","plus"):tool("Calendar","calendar","","calendar-days")}
  ${tab("Class Record", "nav", "Class Record", "table-2")}${tab("More", "drawer", "", "ellipsis")}</nav>`;
 }
 const teacherPages = {
@@ -502,7 +562,7 @@ function teacherHeading(name, count = "") {
   return `<div class="chapter-head"><div class="chapter-symbol">${icon(symbol, 27)}</div><div><span class="chapter-eyebrow">Wordside · teacher workspace</span><h1>${title}</h1><p>${description}</p></div>${count ? `<span class="chapter-count">${count}</span>` : ""}</div>`;
 }
 function teacherEmpty(symbol, title, description, action = "") {
-  return `<div class="chapter-empty">${icon(symbol, 29)}<strong>${title}</strong><p>${description}</p>${action}</div>`;
+  return `<div class="chapter-empty">${picture(scenes[section]??0)}<strong>${title}</strong><p>${description}</p>${action}</div>`;
 }
 function profileIdentity() {
   const initials = me.name
@@ -512,7 +572,7 @@ function profileIdentity() {
     .map((word) => word[0])
     .join("")
     .toUpperCase();
-  const photo = localStorage.getItem(`wordside:portrait:${me.id}`);
+  const photo = me.prefs?.portrait;
   return `<div class="member-id"><span class="account-initial" aria-hidden="true">${photo ? `<img src="${esc(photo)}" alt="">` : esc(initials)}</span>
     <div><strong>${esc(me.name)}</strong><small>${esc(me.email || "Teacher")}</small></div></div>`;
 }
@@ -535,12 +595,13 @@ function teacherProfile() {
     teacherHeading("Account") +
     `<div class="chapter-grid profile-grid">
     <section class="chapter-card">${profileIdentity()}
-    <label class="portrait-picker">${icon("image", 17)} Choose profile picture<input type="file" id="portrait-file" accept="image/png,image/jpeg,image/webp"></label><small class="portrait-note">Saved on this device for now. Maximum 1 MB.</small>
+    <label class="portrait-picker">${icon("image", 17)} Choose profile picture<input type="file" id="portrait-file" accept="image/png,image/jpeg,image/webp"></label><small class="portrait-note">Synced across devices. Maximum 1 MB.</small>
     <dl>${details.map(([symbol, label, value]) => `<div><dt>${icon(symbol, 18)}${label}</dt><dd>${esc(value || "Not provided")}</dd></div>`).join("")}</dl></section>
     <section class="chapter-card"><h2>Preferences &amp; security</h2>
       ${btn("View classes", "nav", "Classes", "member-action", "users")}
       ${demo ? "" : btn("Change password", "password", "", "member-action", "key-round")}
-      ${btn("Sign out", "logout", "", "member-action", "log-out")}</section></div>`
+      ${btn("Sign out", "logout", "", "member-action", "log-out")}
+      ${demo?"":btn("Delete account","closeTeacher","","member-action danger","trash-2")}</section></div>`
   );
 }
 function teacherContent() {
@@ -550,9 +611,7 @@ function teacherContent() {
       .libraryFiles()
       .filter(
         ({ file }) =>
-          !JSON.parse(
-            localStorage.getItem(`wordside:archive:${me.id}`) || "[]",
-          ).includes(file.path),
+          !(me.prefs?.archived||[]).includes(file.path),
       );
     return (
       teacherHeading(section) +
@@ -602,7 +661,7 @@ function teacherContent() {
       teacherHeading(section, `${items.length} ${"total"}`) +
       `<div class="chapter-toolbar">${btn(action, "new", "", "btn primary", "plus")}</div>` +
       (items.length
-        ? `<div class="chapter-grid task-grid">${items.map((a) => `<section class="chapter-card assessment-card"><div class="assessment-top">${icon(a.category === "Writing" ? "feather" : "book-open", 24)}<span>${esc(a.kind)}</span></div><h2><button type="button" data-action="task" data-value="${esc(a.id)}" class="assessment-link">${esc(a.title)}</button></h2><p>${scheduled(a) ? "Scheduled · " + fmt(a.publish_at) + "<br>" : ""}${a.kind === "Activity" ? esc(a.category) + " · " : ""}${cname(cls(a.class_id))}</p><div class="assessment-foot"><span>${icon("calendar-days", 16)} ${fmt(a.due_at)}</span>${tool("Open assessment", "task", a.id, "arrow-right")}</div></section>`).join("")}</div>`
+        ? `<div class="chapter-grid task-grid">${items.map((a) => `<section class="chapter-card assessment-card" data-assessment="${esc(a.id)}"><div class="assessment-top">${icon(a.category === "Writing" ? "feather" : "book-open", 24)}<span>${esc(a.kind)}</span></div><h2><button type="button" data-action="task" data-value="${esc(a.id)}" class="assessment-link">${esc(a.title)}</button></h2><p>${scheduled(a) ? "Scheduled · " + fmt(a.publish_at) + "<br>" : ""}${a.kind === "Activity" ? esc(a.category) + " · " : ""}${cname(cls(a.class_id))}</p><div class="assessment-foot"><span>${icon("calendar-days", 16)} ${fmt(a.due_at)}</span>${tool("Preview","previewWork",a.id,"eye")}${tool("Students","workStudents",a.id,"users")}${tool("Open assessment", "task", a.id, "arrow-right")}</div></section>`).join("")}</div>`
         : teacherEmpty(
             "book-open",
             "A blank page, ready for you",
@@ -802,8 +861,8 @@ function render(next = section, navigating = false) {
     <div class="nav-group">Workspace</div>${nav}</aside>
     <div class="body"><header class="mast"><strong>${esc(section)}</strong>
     <div class="user">${demo ? "<small>Local demo</small>" : ""}
-    ${btn("Create", "quick", "", "btn quick-create", "plus")}${tool("Refresh", "refresh", "", "refresh-cw")}${tool("Sign out", "logout", "", "log-out")}
-    <button class="profile" data-action="profile" aria-haspopup="dialog" aria-label="Open account"><span class="avatar">${localStorage.getItem(`wordside:portrait:${me.id}`) ? `<img src="${esc(localStorage.getItem(`wordside:portrait:${me.id}`))}" alt="">` : esc(me.name.slice(0, 1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
+    ${["Overview","Classes","Activities","Performance Tasks","Assessments","Competencies"].includes(section)?btn("Create",section==="Overview"?"quick":section==="Classes"?"class":section==="Competencies"?"note":"new","","btn quick-create","plus"):""}${tool("Calendar","calendar","","calendar-days")}
+    <button class="profile" data-action="profile" aria-haspopup="dialog" aria-label="Open account"><span class="avatar">${me.prefs?.portrait ? `<img src="${esc(me.prefs?.portrait)}" alt="">` : esc(me.name.slice(0, 1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
     </div></header><div class="content" ${shimmer ? 'aria-busy="true"' : ""}>${shimmer ? panelSkeleton(section) : content()}</div></div>${dock()}</div>`;
     if (shimmer) revealPanel($(".library .content"));
     scrollTo(0, 0);
@@ -888,7 +947,7 @@ function studio(a, s) {
         )
       : "";
   $(".content").innerHTML =
-    `<div class="workhead">${btn("Back", "nav", section, "plain", "arrow-left")}<h1>${t ? (s ? "Check submission" : "Assessment") : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t && !s && !closed ? tool("Delete assessment", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${submitted}</div><div>${feedback}${grading}${editor}${list}</div></div>`;
+    `<div class="workhead">${btn("Back", "nav", section, "plain", "arrow-left")}<h1>${t ? (s ? "Check submission" : "Assessment") : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t && !s && !closed ? tool("Delete assessment", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${submitted}</div><div>${feedback}${grading}${editor}${list}</div></div>`;
   if (editable) count();
   scrollTo(0, 0);
 }
@@ -948,13 +1007,13 @@ document.addEventListener("change", async (event) => {
   )
     return toast("Choose a JPG, PNG or WebP image under 1 MB.");
   const reader = new FileReader();
-  reader.onload = () => {
+  reader.onload = async () => {
     try {
-      localStorage.setItem(`wordside:portrait:${me.id}`, reader.result);
+      await preference({portrait:reader.result});
       render("Account");
-      toast("Profile picture saved on this device");
+      toast("Profile picture saved");
     } catch {
-      toast("This device cannot save the picture. Try a smaller image.");
+      toast("Could not save the picture. Check your connection.");
     }
   };
   reader.readAsDataURL(file);
@@ -978,7 +1037,25 @@ async function signOut() {
   modal.close();
   landing();
 }
+function expandFrom(source,open,target){
+ if(!source||reducedMotion.matches||!source.isConnected){open();return}
+ const before=source.getBoundingClientRect();
+ open();
+ const end=target();if(!end||!end.animate)return;
+ const after=end.getBoundingClientRect();
+ if(!after.width||!after.height)return;
+ end.animate([{transformOrigin:"0 0",transform:`translate(${before.x-after.x}px,${before.y-after.y}px) scale(${before.width/after.width},${before.height/after.height})`,opacity:.35,borderRadius:"24px"},{transformOrigin:"0 0",transform:"none",opacity:1}],{duration:350,easing:"cubic-bezier(.2,.8,.2,1)"});
+}
+function assessmentPopup(id,preview){
+ const a=assignment(id);if(!a)return;
+ const members=data.enrollments.filter(e=>e.class_id===a.class_id);
+ const info=`<p>${cname(cls(a.class_id))} · ${a.points} points · Due ${fmt(a.due_at)}</p>`;
+ show(preview?"Student preview":"Students",`<h3>${esc(a.title)}</h3>`+info+(preview?
+ `<p class="prose">${esc(a.prompt)}</p><article class="prose">${course.prose(a.passage||"")}</article>${course.materials(a)}<div class="preview-sheet">${a.questions?.length?course.answers(a,[],true):'<textarea aria-label="Response" placeholder="Your response"></textarea>'}</div>`:
+ members.map(e=>{const last=latest(id,e.student_id),r=last&&review(last.id);return `<div class="member-line"><strong>${person(e.student_id)}</strong><span>${r?r.revise?"Revision requested":r.score+"/"+a.points:last?"Submitted":scheduled(a)?"Scheduled":Date.parse(a.due_at)<Date.now()?"Missed":"To do"}</span>${last?tool("Review submission","reviewWork",last.id,"eye"):""}</div>`}).join("")||picture(1)+"No students enrolled."));
+}
 document.onclick = async (e) => {
+  if(!e.target.closest("button")&&e.target.closest(".assessment-card")){e.target.closest(".assessment-card").querySelector(".assessment-link").click();return}
   const b = e.target.closest("button");
   if (!b || (b.type === "submit" && b.form)) return;
   const { action, value: v, screen } = b.dataset;
@@ -1059,6 +1136,12 @@ document.onclick = async (e) => {
       modal.close();
       render(v, true);
     }
+    if(action==="batch"&&isTeacher())return rosterEditor(v,{esc,show,api,demo,data,refresh:async()=>{await load(me.role);render()}});
+    if(action==="previewWork"||action==="workStudents")return expandFrom(b.closest(".assessment-card")||b,()=>assessmentPopup(v,action==="previewWork"),()=>modal);
+    if(action==="reviewWork"){modal.close();const sub=data.submissions.find(x=>x.id===v);return studio(assignment(sub.assignment_id),sub)}
+    if(action==="roster"&&isTeacher())return expandFrom(b.closest(".room-card"),()=>ledger.act(action,v),()=>modal);
+    if(action==="calendar")return calendar();
+    if(action==="closeTeacher"&&isTeacher()&&!demo)return closeAccount();
     if (action === "profile" && isTeacher()) {
       show(
         "Teacher account",
@@ -1103,9 +1186,7 @@ document.onclick = async (e) => {
       await course.download(assignment(aid), +i);
     }
     if (action === "libraryArchive") {
-      const archived = JSON.parse(
-        localStorage.getItem(`wordside:archive:${me.id}`) || "[]",
-      );
+      const archived = (me.prefs?.archived||[]);
       show(
         "Archived materials",
         course
@@ -1119,11 +1200,11 @@ document.onclick = async (e) => {
       );
     }
     if (action === "archiveMaterial" || action === "restoreMaterial") {
-      const key = `wordside:archive:${me.id}`;
-      const archived = new Set(JSON.parse(localStorage.getItem(key) || "[]"));
+
+      const archived = new Set(me.prefs?.archived||[]);
       if (action === "archiveMaterial") archived.add(v);
       else archived.delete(v);
-      localStorage.setItem(key, JSON.stringify([...archived]));
+      await preference({archived:[...archived]});
       if (modal.open) modal.close();
       render("Resource Library");
       toast(
@@ -1150,41 +1231,26 @@ document.onclick = async (e) => {
       try {
         const attachments = a.attachments.filter((_, i) => i !== +index);
         await save("assignments", { attachments }, aid);
-        await course.cleanup([file]);
+        const cleaned=await course.cleanup([file]);
         modal.close();
         await load(me.role);
         render("Resource Library");
-        toast("Material deleted");
+        toast(cleaned?"Material deleted":"Removed from assignment. File cleanup pending.");
       } catch (error) {
         fail(error);
       } finally {
         finish();
       }
     }
-    if (action === "quick")
-      show(
-        "Create",
-        '<div class="quick-list">' +
-          btn("Create class", "class", "", "btn", "school") +
-          btn(
-            "Create activity",
-            "quickTask",
-            "Activity",
-            "btn",
-            "notebook-pen",
-          ) +
-          btn(
-            "Create performance task",
-            "quickTask",
-            "Performance task",
-            "btn",
-            "clipboard-list",
-          ) +
-          "</div>",
-      );
+    if(action==="quick"&&section==="Overview")show("Create",'<div class="pick">'+["Create classroom","Create activity","Create performance task"].map((title,i)=>`<button type="button" data-action="${i?"quickTask":"class"}" data-value="${["","Activity","Performance task"][i]}">${picture(i+10)}${title}</button>`).join("")+'</div>');
     if (action === "quickTask") create(v);
-    if (action === "new") create();
-    if (action === "class") openClass();
+    if(action==="new"||action==="class"||action==="quickTask"||action==="quick"){
+      if(action==="class")openClass();
+      if(action==="new")create();
+      if(!reducedMotion.matches&&modal.open&&b.isConnected)expandFrom(b,()=>{},()=>modal);
+      return;
+    }
+
     if (action === "student")
       show(
         "Create student account",
@@ -1286,8 +1352,10 @@ document.onclick = async (e) => {
         finish();
       }
     }
-    if (action === "task")
-      studio(assignment(v), isTeacher() ? null : latest(v));
+    if(action==="task"){
+      if(modal.open)modal.close();
+      return expandFrom(b.closest(".assessment-card"),()=>studio(assignment(v),isTeacher()?null:latest(v)),()=>$(".content .workspace"));
+    }
     if (action === "response") {
       const s = data.submissions.find((x) => x.id === v);
       studio(assignment(s.assignment_id), s);
@@ -1333,7 +1401,7 @@ document.onclick = async (e) => {
   }
 };
 modal.addEventListener("click", (e) => {
-  if (e.target.closest(".jump a")) modal.close();
+  if ((e.target===modal && modal.classList.contains("anchored")) || e.target.closest(".jump a")) modal.close();
 });
 document.onsubmit = async (e) => {
   e.preventDefault();
@@ -1591,3 +1659,4 @@ if (api) {
     .catch(fail)
     .finally(finish);
 } else finish();
+

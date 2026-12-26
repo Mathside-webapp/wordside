@@ -41,3 +41,10 @@ verify_jwt = false
 
 [functions.reset-student-passwords]
 verify_jwt = false
+
+
+[functions.close-teacher-account]
+verify_jwt = false
+
+[functions.enroll-roster]
+verify_jwt = false

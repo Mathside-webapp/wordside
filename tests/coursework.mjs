@@ -55,7 +55,7 @@ try {
   const open = () => tab.getByText(post, { exact: true }).first().click();
   await click("Classes");
   await click("Edit class");
-  await dialog.locator(".themes label").filter({ hasText: "Stories" }).click();
+  await dialog.locator(".themes label").filter({ hasText: "Enchanted Forest" }).click();
   await shot("choose-cover");
   await press("Save changes");
   await tab.locator(".room-banner.Stories").waitFor();
@@ -101,8 +101,9 @@ try {
   await tab.setViewportSize({ width: 360, height: 800 });
   await fits();
   await shot("questions");
-  await press("Publish to class");
+  await press("Publish to sections");
   await tab.getByText(post).first().waitFor();
+  await click("Overview");
   await click("Create");
   await press("Create performance task");
   assert.equal(await dialog.locator("[name=category]:visible").count(), 0);
@@ -115,6 +116,7 @@ try {
   await press("Schedule post");
   await tab.getByText("Hidden task").first().waitFor();
   await tab.setViewportSize({ width: 1280, height: 900 });
+  await click("Open account");
   await click("Sign out");
   await enter("Student");
   await tab.locator(".content").waitFor();
@@ -171,3 +173,4 @@ try {
 } finally {
   await browser.close();
 }
+

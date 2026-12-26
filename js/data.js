@@ -115,6 +115,11 @@ export async function load(role) {
   data = Object.fromEntries(result);
   const profile = data.profiles.find((x) => x.id === user.id);
   me = profile && { ...profile, email: user.email };
+  if (me?.role==='teacher') {
+    const prefs=await api.from('teacher_preferences').select('portrait,archived').eq('owner_id',me.id).maybeSingle();
+    if(prefs.error) throw prefs.error;
+    me.prefs=prefs.data||{};
+  }
   if (!me)
     throw Error(
       "No Wordside profile exists. Confirm your registration email or contact Wordside support.",
@@ -237,3 +242,4 @@ export async function deleteClassroomRecord(kind, id) {
       "Deletion could not be confirmed. Refresh the classroom before trying again.",
     );
 }
+

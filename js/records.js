@@ -1,7 +1,8 @@
-import { api, data, demo } from "./data.js?v=course10";
+import { api, data, demo } from "./data.js?v=moon12";
 import { icon } from "./home.js?v=curtain-6";
 import { zipSync, strToU8 } from "./vendor/fflate.js";
-const themes = ["Library", "Window", "Journal", "Lavender", "Quill", "Stories"];
+const themes = ["Library", "Window", "Journal", "Lavender", "Quill", "Stories","Autumn","Sky","Royal","Sunrise"];
+const names={Library:"Moonlit Library",Window:"Rainy Window",Journal:"Writer’s Cottage",Lavender:"Lavender Garden",Quill:"Observatory",Stories:"Enchanted Forest",Autumn:"Autumn Academy",Sky:"Floating Archives",Royal:"Royal Library",Sunrise:"Sunrise Academy"};
 const xml = (v) =>
   String(v)
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "")
@@ -64,10 +65,10 @@ export function records({
       .map((e) => e.student_id)
       .sort((a, b) => person(a).localeCompare(person(b)));
   const covers = (c) =>
-    `<fieldset class="themes"><legend>Choose a class cover</legend>${themes.map((t) => `<label><input type="radio" name="theme" value="${t}" ${cover(c) === t ? "checked" : ""}><span class="design ${t}"></span>${t}</label>`).join("")}</fieldset>`;
+    `<fieldset class="themes"><legend>Choose a class cover</legend>${themes.map((t) => `<label><input type="radio" name="theme" value="${t}" ${cover(c) === t ? "checked" : ""}><span class="design ${t}"></span>${names[t]}</label>`).join("")}</fieldset>`;
   function card(c) {
     const students = members(c.id);
-    return `<section class="room-card"><button class="room-banner ${cover(c)}" data-action="roster" data-value="${c.id}"><span><small>English · Grade ${c.grade}</small><strong>${esc(c.name)}</strong><small>${esc(c.year)}</small></span><span class="design ${cover(c)}"></span></button>
+    return `<section class="room-card"><button class="room-banner ${cover(c)}" data-action="roster" data-value="${c.id}"><span><small>English · Grade ${c.grade}</small><strong>${esc(c.name)}</strong><small>${esc(c.year)}</small></span></button>
  <div class="room-tools">${btn(students.length + " " + (students.length === 1 ? "learner" : "learners"), "roster", c.id, "plain", "users")}
  ${tool("Class record", "record", c.id, "table-2")}${c.archived ? "" : tool("Add students", "batch", c.id, "user-plus") + tool("Edit class", "editClass", c.id, "pencil")}
  ${tool(c.archived ? "Restore" : "Archive", "archive", c.id, c.archived ? "undo-2" : "archive")}${c.archived ? tool("Delete class", "discardClass", c.id, "trash-2") : ""}</div></section>`;
@@ -161,7 +162,7 @@ export function records({
   function record() {
     if (!data.classes.length)
       return (
-        '<div class="chapter-empty">Create a class to start recording scores.' +
+        '<div class="chapter-empty"><span class="vignette v5"></span>Create a class to start recording scores.' +
         btn("Create class", "class", "", "btn primary", "plus") +
         "</div>"
       );
@@ -326,3 +327,4 @@ export function records({
   }
   return { card, covers, record, act, manage };
 }
+

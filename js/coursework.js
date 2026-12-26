@@ -1,6 +1,6 @@
-import { api, data, demo, me, save } from "./data.js?v=course10";
+import { api, data, demo, me, save } from "./data.js?v=moon12";
 import { icon } from "./home.js?v=curtain-6";
-import { start, finish } from "./access.js?v=course10";
+import { start, finish } from "./access.js?v=moon12";
 const bucket = "wordside-materials";
 const formats = [
   "image/jpeg",
@@ -16,9 +16,7 @@ const categories = [
   "Grammar",
   "Vocabulary",
   "Literature",
-  "Speaking",
   "Listening",
-  "Mixed",
   "Standard",
 ];
 const demoFiles = new Map();
@@ -76,14 +74,9 @@ export function coursework({
  <label class="materials">${icon("image")} Attach files or images
  <input type="file" multiple accept="${formats.join(",")}"><small>Up to 3 files, 10 MB each · PDF, DOCX, TXT, JPG, PNG or WebP</small></label><div class="file-list"></div>
  </div><div>${part(2, "Class and scoring")}
- ${select(
-   "Class",
-   "class_id",
-   classes.map((c) => ({
-     id: c.id,
-     name: "Grade " + c.grade + " · " + c.name + " · " + c.year,
-   })),
- )}
+ <fieldset class="rooms"><legend>Sections · <output id="totalRooms">1 selected</output></legend>
+<input type="search" placeholder="Search sections" aria-label="Search sections"><label><input type="checkbox" id="allRooms"> All visible sections</label>
+<div>${classes.map((c,i)=>`<label><input type="checkbox" name="class_id" value="${esc(c.id)}" ${i===0?'checked':''}> Grade ${esc(c.grade)} · ${esc(c.name)} · ${esc(c.year)}</label>`).join("")}</div></fieldset>
  <div class="choose-skill"><label>Competency (optional)<select name="competency"><option value="">None selected</option>${opts(comps)}</select></label>${btn("New", "newSkill", "", "btn", "plus")}</div>
  <div class="make-skill" hidden><label>New competency<input maxlength="180" placeholder="Identify supporting evidence"></label>${btn("Add competency", "saveSkill", "", "btn", "check")}</div>
  ${field("Total points", "points", "number", 'min="1" max="1000" value="20"')}
@@ -94,7 +87,7 @@ export function coursework({
  <small>${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}</small></div>
  <div class="questions" data-activity>${part(4, "Questions")}<div class="question-list"></div>
  ${btn("Add question", "addQuestion", "", "btn", "plus")}<small> Without questions, students submit one written response.</small></div>
- <div class="dialog-actions">${btn("Cancel", "close") + submit("Publish to class")}</div></form>`,
+ <div class="dialog-actions">${btn("Cancel", "close") + submit("Publish to sections")}</div></form>`,
     );
     const f = document.getElementById("assign"),
       el = f.elements,
@@ -102,6 +95,19 @@ export function coursework({
     const files = get("[type=file]"),
       editor = get("#passage"),
       preview = get("article");
+    const boxes=[...f.querySelectorAll('[name=class_id]')], all=get('#allRooms'), search=get('[type=search]');
+    function count(){
+      const visible=boxes.filter(b=>!b.parentElement.hidden);
+      const n=boxes.filter(b=>b.checked).length;
+      get('#totalRooms').textContent=n+' selected';
+      all.disabled=!visible.length;
+      all.checked=!!visible.length&&visible.every(b=>b.checked);
+      all.indeterminate=!all.checked&&visible.some(b=>b.checked);
+      search.setCustomValidity(n?'':'Choose at least one section.');
+    }
+    search.oninput=()=>{boxes.forEach(b=>b.parentElement.hidden=!b.parentElement.textContent.toLowerCase().includes(search.value.toLowerCase()));count()};
+    all.onchange=()=>{boxes.forEach(b=>{if(!b.parentElement.hidden)b.checked=all.checked});count()};
+    boxes.forEach(b=>b.onchange=count);count();
     const updateKind = () => {
       const task = el.kind.value === "Performance task";
       f.querySelectorAll("[data-activity]").forEach((box) => {
@@ -118,7 +124,7 @@ export function coursework({
       el.release.required = later;
       get("button:not([type])").innerHTML =
         icon(later ? "clock" : "send", 17) +
-        (later ? "Schedule post" : "Publish to class");
+        (later ? "Schedule post" : "Publish to sections");
     }
     function option(set) {
       const line = document.createElement("div");
@@ -299,8 +305,13 @@ export function coursework({
         }));
     if (JSON.stringify(questions).length > 99000)
       throw Error("Please shorten the questions or choices before publishing.");
-    const attachments = [];
+    const rows=[], uploaded=[];
+    const targets=[...new Set(new FormData(f).getAll("class_id"))];
+    if(!targets.length)throw Error("Select a section.");
+    let inserting=false;
     try {
+      for(const class_id of targets){
+      const attachments=[];
       for (const file of f.querySelector("[type=file]").files) {
         const path = me.id + "/" + crypto.randomUUID();
         if (demo) demoFiles.set(path, file);
@@ -310,14 +321,14 @@ export function coursework({
             .upload(path, file, { contentType: file.type });
           if (error) throw error;
         }
-        attachments.push({
+        uploaded.push({path}); attachments.push({
           path,
           name: file.name.slice(-200),
           type: file.type,
         });
       }
-      await save("assignments", {
-        class_id: x.class_id,
+      rows.push({
+        class_id,
         title: x.title,
         kind: x.kind,
         category: task ? "Standard" : x.category,
@@ -331,8 +342,15 @@ export function coursework({
         questions,
         attachments,
       });
+      }
+      inserting=true;
+      if(demo){for(const row of rows)await save("assignments",row)}
+      else {
+        const {error,status}=await api.from("assignments").insert(rows);
+        if(error){if(status>=400&&status<500)await cleanup(uploaded);throw error}
+      }
     } catch (err) {
-      await cleanup(attachments);
+      if(!inserting)await cleanup(uploaded);
       throw err;
     }
   }
@@ -434,3 +452,4 @@ export function coursework({
     answers,
   };
 }
+

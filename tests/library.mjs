@@ -95,7 +95,7 @@ try {
   await fill("title", "Poem recital");
   await fill("prompt", "Write a sonnet.");
   await fill("due_at", "2030-01-01T14:00");
-  await press("Publish to class");
+  await press("Publish to sections");
   await tab.getByText("Poem recital").first().waitFor();
   await click("Classes");
   const orchid = tab.locator("section").filter({ hasText: "Orchid" });
@@ -174,7 +174,7 @@ try {
       sample[table] = [];
     localStorage.setItem(key, JSON.stringify(sample));
   });
-  await click("Refresh");
+  await click("Open account"); await click("Sign out"); await enter("Teacher");
   await tab.setViewportSize({ width: 1440, height: 940 });
   await click("Overview");
   await shot("empty-library");
@@ -210,3 +210,4 @@ try {
 } finally {
   await browser.close();
 }
+
