@@ -1,3 +1,4 @@
+import {filesIn} from "./r2-storage.js";
 import {shuffleArray} from "./assessment.js?v=21";
 import {authorChoices,fixedChoicePayload,collectRubric} from "./composer-rules.js?v=23";
 import { planner } from "./teams.js?v=21";
@@ -406,8 +407,7 @@ export function coursework({
         const path = me.id + "/" + crypto.randomUUID();
         if (demo) demoFiles.set(path, file);
         else {
-          const { error } = await api.storage
-            .from(bucket)
+          const { error } = await filesIn(api,bucket)
             .upload(path, file, { contentType: file.type });
           if (error) throw error;
         }
@@ -456,8 +456,7 @@ export function coursework({
     }
     try {
       for (let i = 0; i < paths.length; i += 100) {
-        const { error } = await api.storage
-          .from(bucket)
+        const { error } = await filesIn(api,bucket)
           .remove(paths.slice(i, i + 100));
         if (error) return false;
       }
@@ -470,7 +469,7 @@ export function coursework({
     const file = a.attachments[i];
     const blob = demo
       ? demoFiles.get(file.path)
-      : (await api.storage.from(bucket).download(file.path)).data;
+      : (await filesIn(api,bucket).download(file.path)).data;
     if (!blob) return toast("File unavailable. Refresh and try again.");
     const url = URL.createObjectURL(blob),
       link = document.createElement("a");
@@ -546,4 +545,5 @@ export function coursework({
     answers,
   };
 }
+
 

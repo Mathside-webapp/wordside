@@ -1,3 +1,4 @@
+import {filesIn} from "./r2-storage.js";
 // Suggested feedback is editable and never published automatically.
 export const FEEDBACK_PRESETS={
  "General":[
@@ -126,7 +127,7 @@ export function reviewImages(el,s,r,api,editing){
    const msg=document.createElement("p");
    msg.textContent="Opening image…";item.append(msg);
    try{
-    const {data,error}=await api.storage.from("wordside-outputs").download(file.path);
+    const {data,error}=await filesIn(api,"wordside-outputs").download(file.path);
     if(error)throw error;
     const img=await createImageBitmap(data);
     if(!item.isConnected){img.close();return}
@@ -172,3 +173,4 @@ export function reviewImages(el,s,r,api,editing){
   };
  }
 }
+

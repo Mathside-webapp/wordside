@@ -1,3 +1,4 @@
+import {filesIn} from "./r2-storage.js";
 const bucket="wordside-outputs";
 const allowed=/\.(pdf|txt|docx|pptx|webp|png|jpe?g|mp3|m4a|webm)$/i;
 export function filePicker(a){
@@ -43,7 +44,7 @@ export async function bindFiles(form,key){
  };
 }
 export async function sendOutput({form,a,api,user,save,payload,key,progress}){
- const files=form.outputFiles||[],outputs=[],client=api?.storage.from(bucket);
+ const files=form.outputFiles||[],outputs=[],client=api?filesIn(api,bucket):null;
  if(!form.filesReady)throw Error("Wait for draft recovery.");
  if(a.require_output&&!files.length)throw Error("Attach the required output.");
  if(!payload.body.trim()&&!files.length)throw Error("Enter a response or attach a file.");
@@ -75,7 +76,7 @@ export async function sendOutput({form,a,api,user,save,payload,key,progress}){
  }finally{clearTimeout(stop)}
 }
 export async function getOutput(api,file){
- const {data,error}=await api.storage.from(bucket).download(file.path);
+ const {data,error}=await filesIn(api,bucket).download(file.path);
  if(error)throw error;
  const link=document.createElement("a");link.download=file.name;link.href=URL.createObjectURL(data);link.click();
  setTimeout(()=>URL.revokeObjectURL(link.href),30000);
@@ -84,3 +85,4 @@ export function peerPicker(a,rows,user,esc){
  const list=rows.filter(x=>x.member!==user&&!x.num);
  return '<fieldset class="output-box"><legend>'+(a.team_mode==="pair"?"Choose your partner":"Choose up to "+(a.member_limit-1)+" classmates")+'</legend><p>Your team is saved when you submit. You will be the leader.</p><div class="room-scroll">'+(list.map(x=>'<label><input type="'+(a.team_mode==="pair"?"radio":"checkbox")+'" name="partner" value="'+x.member+'">'+esc(x.display_name)+'</label>').join("")||"Last learner remaining. You can submit alone.")+'</div></fieldset>';
 }
+

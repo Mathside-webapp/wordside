@@ -1,3 +1,4 @@
+import {resolvePortrait,clearPortraitCache} from "./r2-storage.js";
 import { api, demo } from "./supabase.js";
 export { api, demo };
 const tables = [
@@ -115,7 +116,9 @@ export async function load(role) {
       return [t, rows];
     }),
   );
+  clearPortraitCache();
   data = Object.fromEntries(result);
+  for(const p of data.learner_photos||[])p.photo=await resolvePortrait(api,p.photo);
   data.cleared=data.submissions.filter(s=>s.cleared);
   data.submissions=data.submissions.filter(s=>!s.cleared);
   const profile = data.profiles.find((x) => x.id === user.id);
@@ -127,6 +130,7 @@ export async function load(role) {
     const prefs=await api.from('teacher_preferences').select('portrait,archived').eq('owner_id',me.id).maybeSingle();
     if(prefs.error) throw prefs.error;
     me.prefs=prefs.data||{};
+    me.prefs.portrait=await resolvePortrait(api,me.prefs.portrait);
   }
   if (!me)
     throw Error(
@@ -250,4 +254,5 @@ export async function deleteClassroomRecord(kind, id) {
       "Deletion could not be confirmed. Refresh the classroom before trying again.",
     );
 }
+
 

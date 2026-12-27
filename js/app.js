@@ -1,16 +1,17 @@
+import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-storage.js";
 import {decodePortrait,encodePortrait,makeTeacherPortrait,LEARNER_PORTRAIT_CHARS} from "./portrait.js?v=26";
 import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.js?v=25";
 import {signInTarget} from "./login-id.js?v=22";
 import {status as workStatus,markSheet,bindMarks,paginate} from "./assessment.js?v=21";
-import {filePicker,bindFiles,sendOutput,getOutput,peerPicker} from "./outputs.js?v=20";
-import {reviewTools,annotate,reviewImages,feedbackPicker,bindFeedback} from "./review.js?v=29";
+import {filePicker,bindFiles,sendOutput,getOutput,peerPicker} from "./outputs.js?v=r242";
+import {reviewTools,annotate,reviewImages,feedbackPicker,bindFeedback} from "./review.js?v=r242";
 import {inbox,groupWork} from "./inbox.js?v=24";
 import {ask} from "./dialogs.js?v=22";
 import { collaborative, modes, manageTeam } from "./teams.js?v=21";
 import { sectionPicker } from "./sections.js?v=18";
 import { tracker, progressRows } from "./tracker.js?v=20";
 import {rosterEditor} from "./sf1.js?v=22";
-import { coursework, scheduled } from "./coursework.js?v=moon23";
+import { coursework, scheduled } from "./coursework.js?v=r242";
 import { records } from "./records.js?v=moon28";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
@@ -819,7 +820,7 @@ function photoDialog(){
  let image,selection=0;
  const f=settingsForm("Profile picture",'<input type="file" accept="image/jpeg,image/png,image/webp" required><canvas class="crop" width="240" height="240"></canvas>'+["Zoom","Horizontal","Vertical"].map((label,i)=>'<label>'+label+'<input type="range" min="'+(i?0:100)+'" max="'+(i?100:350)+'" value="'+(i?50:100)+'"></label>').join(""),async()=>{
   if(!image)throw Error("Choose a valid image first.");
-  await checked(api.from("learner_photos").upsert({id:me.id,photo:encodePortrait(canvas,LEARNER_PORTRAIT_CHARS)}));
+  await checked(api.from("learner_photos").upsert({id:me.id,photo:await uploadPortrait(api,me.id,encodePortrait(canvas,LEARNER_PORTRAIT_CHARS))}));
  });
  const canvas=f.querySelector("canvas"),ctx=canvas.getContext("2d");
  function draw(){
@@ -872,7 +873,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=41;
+const WORDSIDE_RELEASE=42;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1403,7 +1404,9 @@ document.addEventListener("change", async (event) => {
   start("save");
   try{
     const portrait=await makeTeacherPortrait(file);
-    await preference({portrait});
+    const ref=await uploadPortrait(api,me.id,portrait);
+    await preference({portrait:ref});
+    me.prefs.portrait=await resolvePortrait(api,ref);
     render("Account");
     toast("Profile picture saved");
   }catch(error){toast(error?.message||"Could not save the picture. Check your connection.")}
@@ -1422,6 +1425,7 @@ const reset = () =>
     `<p>Students with a generated username should contact their school administrator.</p><form id="reset">${field("Staff email", "email", "email") + submit("Send reset link")}</form>`,
   );
 async function signOut() {
+ clearPortraitCache();
   if(api&&localStorage["wordside:alerts"]===me.id)await pushSettings(false).catch(()=>localStorage.removeItem("wordside:alerts"));
   if (api) {
     const { error } = await api.auth.signOut({ scope: "local" });
@@ -1645,12 +1649,12 @@ document.onclick = async (e) => {
           for(const x of rows){
            if(!x.archived)await checked(api.rpc("archive_sections",{ids:[x.id],closing:true}));
            const paths=await checked(api.rpc("release_outputs",{work_id:x.id}));
-           if(paths.length)await checked(api.storage.from("wordside-outputs").remove(paths));
+           if(paths.length)await checked(filesIn(api,"wordside-outputs").remove(paths));
            await deleteClassroomRecord("assignment",x.id);
            if(!await course.cleanup(x.attachments||[]))toast("Work deleted. Some teacher files may need cleanup.");
           }
         }else if(clean){
-          for(const x of rows){const paths=await checked(api.rpc("release_outputs",{work_id:x.id}));if(paths.length)await checked(api.storage.from("wordside-outputs").remove(paths))}
+          for(const x of rows){const paths=await checked(api.rpc("release_outputs",{work_id:x.id}));if(paths.length)await checked(filesIn(api,"wordside-outputs").remove(paths))}
         }else await checked(api.rpc("archive_sections",{ids:rows.map(x=>x.id),closing:!restore}));
         modal.close();await load(me.role);render(restore?(a.kind==="Activity"?"Activities":"Performance Tasks"):clean||!deletion?"Archive":section);toast(deletion?"Deleted":clean?"Files removed":restore?"Work restored":"Work archived");
       }finally{finish()}
@@ -2286,3 +2290,4 @@ function connectivity(){
 window.addEventListener("online",connectivity);
 window.addEventListener("offline",connectivity);
 connectivity();
+
