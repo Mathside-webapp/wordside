@@ -1,4 +1,4 @@
-import {credentials,progress} from "./dialogs.js?v=22";
+import {ask,credentials,progress} from "./dialogs.js?v=22";
 import { api, data, demo } from "./data.js?v=moon20";
 import { icon } from "./home.js?v=moon15";
 import { zipSync, strToU8 } from "./vendor/fflate.js";
@@ -192,7 +192,7 @@ export function records({
  ${list.length && !c.archived&&!demo?'<p class="lrn-hint">Students can log in using their LRN. Select <strong>LRN</strong> beside a learner to set or update the number without changing their password.</p>':""}
  ${list.length ? '<input type="search" placeholder="Search learners" aria-label="Search learners">' : ""}
  ${list.length && !c.archived ? '<div class="row"><label><input type="checkbox" id="all-members"> Select visible</label>' + btn("Reset selected", "resetSelected", "", "plain", "key-round") + "</div>" : ""}
- ${list.map((id) => `<div class="member-line"><label>${c.archived ? "" : `<input type="checkbox" value="${id}">`}${data.learner_photos?.find(p=>p.id===id)?'<img class="learner-photo" alt="" src="'+esc(data.learner_photos.find(p=>p.id===id).photo)+'">':""}${person(id)}</label>${c.archived ? "" : (demo?"":btn("LRN","lrn",id,"plain")) + tool("Reset password", "resetOne", id, "key-round") + tool("Remove from class", "removeMember", id, "x")}</div>`).join("") || "<p>No learners yet.</p>"}</div>`,
+ ${list.map((id) => `<div class="member-line"><label>${c.archived ? "" : `<input type="checkbox" value="${id}">`}${data.learner_photos?.find(p=>p.id===id)?'<img class="learner-photo" alt="" src="'+esc(data.learner_photos.find(p=>p.id===id).photo)+'">':""}${person(id)}</label>${c.archived ? "" : (demo?"":btn("LRN","lrn",id,"plain")) + tool("Reset password", "resetOne", id, "key-round") + tool("Remove from class", "removeMember", id, "trash-2")}</div>`).join("") || "<p>No learners yet.</p>"}</div>`,
     );
     const root = document.getElementById("roster");
     root.oninput = (e) => {
@@ -214,7 +214,7 @@ export function records({
           .forEach((box) => (box.checked = e.target.checked));
     };
   }
-  function confirmMembers(action, id) {
+  async function confirmMembers(action, id) {
     const root = document.getElementById("roster");
     const ids =
       action === "resetSelected"
@@ -230,6 +230,9 @@ export function records({
       return;
     }
     if(remove)return show("Remove learner?",`<p>${person(id)} will leave the class. Their account and work will be kept.</p><form id="members" data-op="remove-student" data-room="${root.dataset.room}" data-ids="${id}"><div class="dialog-actions">${btn("Cancel","roster",root.dataset.room)+submit("Remove learner")}</div></form>`);
+    const target=ids.length===1?(data.profiles.find(p=>p.id===ids[0])?.name||"this learner"):ids.length+" selected learners";
+    if(!await ask(ids.length===1?"Reset password?":"Reset passwords?","Continue to set a new password for "+target+"? Their current sign-in password will only change after you confirm the new password.","Continue"))return;
+    if(!modal.open||!root.isConnected)return;
     const passwordBox=(label)=>'<label>'+label+'<input type="password" required minlength="12" maxlength="72" autocomplete="new-password"></label>';
     show(ids.length===1?"Reset password":"Reset passwords",`<form id="members" data-room="${root.dataset.room}" data-op="reset-student-passwords" data-ids="${ids.join(",")}">
     <p>Choose a new password for ${ids.length} learner${ids.length===1?"":"s"}. Use 12–72 characters. This replaces the password across all classes.</p>
@@ -318,7 +321,7 @@ export function records({
       case "removeMember":
       case "resetSelected":
       case "resetOne":
-        confirmMembers(action, v);
+        confirmMembers(action, v).catch(error=>toast(error?.message||"Unable to open student account controls."));
         break;
       case "rosterExport":
         spreadsheet(

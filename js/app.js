@@ -11,7 +11,7 @@ import { sectionPicker } from "./sections.js?v=18";
 import { tracker, progressRows } from "./tracker.js?v=20";
 import {rosterEditor} from "./sf1.js?v=22";
 import { coursework, scheduled } from "./coursework.js?v=moon23";
-import { records } from "./records.js?v=moon27";
+import { records } from "./records.js?v=moon28";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
 import {
@@ -812,7 +812,7 @@ let postponedRelease=0;
 function checkVersion(){
  if(modal.open||document.querySelector("form,.workspace, #release-notice")||document.hidden)return;
  fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
-  if(!(v.release>27)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
+  if(!(v.release>28)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
   const notice=document.createElement("dialog");
   notice.id="release-notice";
   notice.setAttribute("aria-labelledby","release-title");
@@ -931,7 +931,7 @@ function teacherContent() {
       section,
       `${notes.length} ${notes.length === 1 ? "entry" : "entries"}`,
     ) +
-    (section==="Competencies"?'<div id="progress-panel"></div><h2>Competency library</h2>':`<div class="chapter-toolbar">${add}</div>`) +
+    (section==="Competencies"?'<div id="progress-panel"></div><h2>Competency library</h2><div class="chapter-toolbar">'+btn("Add competency","note","","btn primary","plus")+'</div>':`<div class="chapter-toolbar">${add}</div>`) +
     (notes.length
       ? `<div class="chapter-grid note-grid">${notes.map((n) => `<button class="chapter-card note-card" data-action="note" data-value="${esc(n.id)}"><span class="chapter-symbol small">${icon(section === "Competencies" ? "target" : "book-open", 20)}</span><h2>${esc(n.title)}</h2><p>${esc(n.body.slice(0, 160))}</p><span class="note-open">Open entry ${icon("arrow-right", 16)}</span></button>`).join("")}</div>`
       : teacherEmpty(
@@ -1131,7 +1131,6 @@ function render(next = section, navigating = false) {
     <div class="nav-group">Workspace</div>${nav}</aside>
     <div class="body"><header class="mast"><strong>${esc(section)}</strong>
     <div class="user">${demo ? "<small>Local demo</small>" : ""}
-    ${["Overview","Classes","Activities","Performance Tasks","Competencies"].includes(section)?btn("Create",section==="Overview"?"quick":section==="Classes"?"class":section==="Competencies"?"note":"new","","btn quick-create",section==="Overview"?"":"plus"):""}
     ${notices.bell()}<button class="profile" data-action="profile" aria-haspopup="dialog" aria-label="Open account"><span class="avatar">${me.prefs?.portrait ? `<img src="${esc(me.prefs?.portrait)}" alt="">` : esc(me.name.slice(0, 1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
     </div></header><div class="content" ${shimmer ? 'aria-busy="true"' : ""}>${shimmer ? panelSkeleton(section) : content()}</div></div>${dock()}</div>`;
     if (shimmer) revealPanel($(".library .content"));else mountTools();
