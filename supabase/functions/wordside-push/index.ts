@@ -21,7 +21,7 @@ Deno.serve(async req=>{
  await Promise.all(batch.jobs.map(async (job:any)=>{
  let retry=false;
  await Promise.all((job.devices||[]).map(async (d:any)=>{
- try{await webpush.sendNotification(d,JSON.stringify({body:job.message,id:job.id}),{TTL:3600,timeout:8000})}
+ try{await webpush.sendNotification(d,JSON.stringify({id:job.id}),{TTL:3600,timeout:8000})}
  catch(e){if([410,404].includes(e.statusCode))await control("remove",{endpoint:d.endpoint,owner:job.owner});else retry=true}
  }));
  if(!retry)done.push(job.id);

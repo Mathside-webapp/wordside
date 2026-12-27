@@ -22,8 +22,8 @@ import {
   loadingMessage,
   updateConfirmation,
   registrationStep,
-} from "./access.js?v=google36";
-import { home, brand, icon, art } from "./home.js?v=student28";
+} from "./access.js?v=trust37";
+import { home, brand, icon, art } from "./home.js?v=trust37";
 import {
   api,
   demo,
@@ -275,7 +275,7 @@ function googleOnboarding(user) {
     <label>Grade levels taught<input name="grade_levels" required maxlength="100" placeholder="e.g. Grade 9, Grade 10"></label>
     <p class="registration-policy">Use Wordside for authorized classroom work. Keep credentials private. This pilot is for fictional data pending school approval.</p>
     <p class="registration-policy">Wordside stores your profile, classroom work and grades and uses essential session storage. No advertising or analytics cookies are used.</p>
-    <label class="consent"><input type="checkbox" name="terms" required> I accept the Terms and Conditions and acknowledge the Privacy Policy.</label>
+    <label class="consent"><input type="checkbox" name="terms" required> <span>I accept the <a href="#trust/terms">Terms and Conditions</a> and acknowledge the <a href="#trust/privacy">Privacy Policy</a>.</span></label>
     <button type="submit" class="btn primary">Create teacher account</button>
     <button type="button" class="textlink" data-action="cancel-google-registration">Cancel registration</button>
   </form>`;
@@ -857,7 +857,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=36;
+const WORDSIDE_RELEASE=37;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
