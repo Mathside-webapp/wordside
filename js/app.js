@@ -22,7 +22,7 @@ import {
   loadingMessage,
   updateConfirmation,
   registrationStep,
-} from "./access.js?v=google34";
+} from "./access.js?v=google35";
 import { home, brand, icon, art } from "./home.js?v=student28";
 import {
   api,
@@ -263,6 +263,25 @@ function drawAccess(mode, retainedCurtain = null) {
   modal.scrollTop = 0;
   if (!modal.open) modal.showModal();
 }
+function googleOnboarding(user) {
+  drawAccess("signup");
+  const main = modal.querySelector(".access-main");
+  main.querySelector(".access-tabs").remove();
+  main.querySelector("#modal-title").textContent = "Complete your teacher account";
+  main.querySelector("#signup").outerHTML = `<form id="googleTeacher">
+    <p class="caption">Google account: ${esc(user.email)}</p>
+    <label>Full name<input name="name" required maxlength="100" autocomplete="name" value="${esc(user.user_metadata?.full_name || user.user_metadata?.name || '')}"></label>
+    <label>School<input name="school" required maxlength="160" autocomplete="organization" placeholder="School name"></label>
+    <label>Grade levels taught<input name="grade_levels" required maxlength="100" placeholder="e.g. Grade 9, Grade 10"></label>
+    <p class="registration-policy">Use Wordside for authorized classroom work. Keep credentials private. This pilot is for fictional data pending school approval.</p>
+    <p class="registration-policy">Wordside stores your profile, classroom work and grades and uses essential session storage. No advertising or analytics cookies are used.</p>
+    <label class="consent"><input type="checkbox" name="terms" required> I accept the Terms and Conditions and acknowledge the Privacy Policy.</label>
+    <button type="submit" class="btn primary">Create teacher account</button>
+    <button type="button" class="textlink" data-action="cancel-google-registration">Cancel registration</button>
+  </form>`;
+  modal.querySelector(".close").dataset.action="cancel-google-registration";
+  focusAccess();
+}
 function focusAccess() {
   modal
     .querySelector("input, .access-main .btn")
@@ -320,7 +339,7 @@ async function login(role) {
   }
 }
 modal.addEventListener("cancel", (e) => {
-  if (accessSwitching) e.preventDefault();
+  if (accessSwitching || modal.querySelector("#googleTeacher")) e.preventDefault();
   if(modal.classList.contains("chooser")){e.preventDefault();chooserMotion(true)}
 });
 const classroomLoading = (role) =>
@@ -838,7 +857,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=33;
+const WORDSIDE_RELEASE=35;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1446,7 +1465,10 @@ document.onclick = async (e) => {
       }
       return login();
     }
-    if (action === "google-login") {
+    if (action === "cancel-google-registration") {
+      const {error}=await api.auth.signOut({scope:"local"}); if(error)throw error; modal.close(); return;
+    }
+    if (action === "google-login" || action === "google-signup") {
       if (!api || b.disabled) return;
       const alert = modal.querySelector('[role="alert"]');
       alert.textContent = "";
@@ -1463,11 +1485,11 @@ document.onclick = async (e) => {
           }
         });
         if (error || !oauth?.url) throw error || new Error("Google Sign-In unavailable");
-        try { sessionStorage.setItem("wordside:google-return", "1"); } catch {}
+        try { sessionStorage.setItem("wordside:google-return", action==="google-signup"?"signup":"login"); } catch {}
         location.assign(oauth.url);
       } catch (error) {
         b.disabled = false;
-        b.querySelector("span").textContent = "Sign in with Google";
+        b.querySelector("span").textContent = action==="google-signup"?"Sign up with Google":"Sign in with Google";
         alert.textContent = navigator.onLine
           ? "Google Sign-In could not start. Try again or sign in with your password."
           : "You are offline. Reconnect and try again.";
@@ -1879,6 +1901,18 @@ document.onsubmit = async (e) => {
   if (send.disabled) return;
   if (type === "assign" && !course.validate(f)) return;
   if (modal.open) modal.querySelector('[role="alert"]').textContent = "";
+  if (type === "googleTeacher") {
+    if (!x.name?.trim() || !x.school?.trim() || !x.grade_levels?.trim() || !x.terms) return fail(Error("Complete the teacher information and accept the terms."));
+    send.disabled = true; start("signup");
+    try {
+      const {error} = await api.rpc("complete_google_teacher_registration", {
+        full_name: x.name.trim(), school_name: x.school.trim(), grades: x.grade_levels.trim(), accepted: x.terms === "on"
+      });
+      if(error) throw error;
+      await load(); modal.close(); classroomLoading(me.role); render("");
+    } catch(error) { fail(error); } finally {finish(); send.disabled=false;}
+    return;
+  }
   if (type === "signup") {
     if (x.username?.trim().toLowerCase().endsWith("@student.wordside.invalid"))
       return fail(Error("Enter your teacher email address."));
@@ -2130,7 +2164,7 @@ if (api) {
   const invited = /type=(invite|recovery)/.test(location.hash);
   let googleReturn = false;
   try {
-    googleReturn = sessionStorage.getItem("wordside:google-return") === "1";
+    googleReturn = Boolean(sessionStorage.getItem("wordside:google-return"));
     sessionStorage.removeItem("wordside:google-return");
   } catch {}
   const oauthError = new URLSearchParams(location.hash.slice(1)).has("error") ||
@@ -2153,9 +2187,7 @@ if (api) {
           if(!navigator.onLine||/fetch|network|connection/i.test(err.message)){show("Offline","<p>Drafts are kept on this device. Reconnect to resume.</p>"+btn("Retry","onlineRetry"));return}
           if (/No Wordside profile/.test(err.message) &&
               (googleReturn || data.session.user.app_metadata?.provider === "google")) {
-            await api.auth.signOut({ scope: "local" });
-            show("Wordside account required",
-              "<p>This Google account is not connected to an existing Wordside profile. Use the same verified email as your Wordside account or contact Wordside support for access.</p>" + btn("Back to sign in", "entry"));
+            googleOnboarding(data.session.user);
             return;
           }
           throw err;
