@@ -542,3 +542,18 @@ body:has(.library) #modal.chooser[open] h2{font-size:22px;margin:0 0 16px;paddin
 .library .account-summary .portrait-upload{border-color:#fff}
 @media(max-width:1150px){.library .account-layout{grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr)}.library .account-layout .account-settings{grid-column:1/-1}}
 @media(max-width:850px){.library .account-layout{grid-template-columns:1fr;gap:14px}.library .account-layout .account-summary{min-height:0;padding-block:28px}.library .account-layout .account-settings{grid-column:auto}}
+
+/* v29 — reserve card columns, even with one filtered item. */
+.library .chapter-grid.task-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));justify-content:start}
+.library .assessment-foot{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;gap:8px}
+.library .assessment-foot>span{grid-column:auto;min-width:0;padding:0}
+.library .assessment-foot button.tool{width:44px;height:44px;min-height:44px;border-radius:12px}
+.feedback-picker{margin-bottom:10px}
+.feedback-picker select{width:100%}
+.cleared-reason{display:block;margin-top:6px;color:#9d3948;white-space:normal;overflow-wrap:anywhere}
+.cleared-notice{border:1px solid #e9c4c9;background:#fff2f2;color:#7f2939;border-radius:12px;padding:14px;margin-bottom:16px;overflow-wrap:anywhere}
+.cleared-notice p{margin:6px 0}
+button[data-action="clearAttempt"].tool{color:#a12e43;background:#fff1f2}
+#attempt-change .clear-actions{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+#attempt-change .clear-actions button[type="submit"]{background:#a12e43;color:white;border-color:#a12e43}
+#attempt-change .clear-actions button:disabled{opacity:.5;cursor:not-allowed}

@@ -3,7 +3,7 @@ import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.j
 import {signInTarget} from "./login-id.js?v=22";
 import {status as workStatus,markSheet,bindMarks,paginate} from "./assessment.js?v=21";
 import {filePicker,bindFiles,sendOutput,getOutput,peerPicker} from "./outputs.js?v=20";
-import {reviewTools,annotate,reviewImages} from "./review.js?v=20";
+import {reviewTools,annotate,reviewImages,feedbackPicker,bindFeedback} from "./review.js?v=29";
 import {inbox,groupWork} from "./inbox.js?v=24";
 import {ask} from "./dialogs.js?v=22";
 import { collaborative, modes, manageTeam } from "./teams.js?v=21";
@@ -347,6 +347,7 @@ const latest = (id, sid = me.id) =>
     .filter((s) => s.assignment_id === id && s.student_id === sid)
     .sort((a, b) => b.version - a.version)[0];
 const toolsForReview=()=>reviewTools({data,btn,esc,person,show,submit,checked,api,load,render,modal,me,start,finish,ask,toast});
+const clearedAttempt=(id,sid=me.id)=>(data.cleared||[]).filter(s=>s.assignment_id===id&&s.student_id===sid).sort((a,b)=>b.version-a.version)[0];
 const lastVersion=id=>Math.max(latest(id)?.version||0,...(data.cleared||[]).filter(s=>s.assignment_id===id&&s.student_id===me.id).map(s=>s.version));
 const tasks = () =>
   data.assignments
@@ -380,12 +381,13 @@ function task(a,group=[a]) {
             : Date.parse(a.due_at) < Date.now()
               ? "Overdue"
               : "Open";
+  const cleared=!isTeacher()&&!s&&clearedAttempt(a.id);
   return row(
     a.title,
     (a.kind === "Activity" ? esc(a.category) : "Performance task") + (me.role==="student"?" · "+esc(modes[a.team_mode]||"Individual"):"") +
       " · " +
-      fmt(a.due_at),
-    state,
+      fmt(a.due_at)+(cleared?'<span class="cleared-reason">Submission cleared · '+esc(cleared.cleared)+'</span>':""),
+    cleared?"Submit again":state,
     "task",
     a.id,
     a.category === "Writing" ? "feather" : "book-open",
@@ -812,7 +814,7 @@ let postponedRelease=0;
 function checkVersion(){
  if(modal.open||document.querySelector("form,.workspace, #release-notice")||document.hidden)return;
  fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
-  if(!(v.release>28)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
+  if(!(v.release>29)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
   const notice=document.createElement("dialog");
   notice.id="release-notice";
   notice.setAttribute("aria-labelledby","release-title");
@@ -904,7 +906,7 @@ function teacherContent() {
       `<div class="work-controls"><div class="section-picker" id="browse-rooms"></div><input type="search" id="work-search" aria-label="Search work" placeholder="Search title or instructions"><select id="work-state" aria-label="Publication status"><option value="">All posts</option><option value="posted">Published</option><option value="scheduled">Scheduled</option></select><select id="work-sort" aria-label="Sort work"><option value="newest">Newest</option><option value="name">Name A–Z</option><option value="due">Deadline</option></select>
        ${btn(section==="Activities"?"Create activity":"Create performance task","new","","btn primary panel-create","plus")}</div><p hidden id="no-matches">No matching work.</p>` +
       (items.length
-        ? `<div class="chapter-grid task-grid">${items.map(group=>{const a=group[0];return `<section class="chapter-card assessment-card" data-room="${group.map(t=>t.class_id).join(",")}" data-work-ids="${group.map(t=>t.id).join(",")}" data-assessment="${esc(a.id)}"><div class="assessment-top">${icon(a.category === "Writing" ? "feather" : "book-open", 24)}<span>${esc(a.kind)}${collaborative(a)?" · "+modes[a.team_mode]:""}</span></div><h2><button type="button" data-action="task" data-value="${esc(a.id)}" class="assessment-link">${esc(a.title)}</button></h2><p>${scheduled(a) ? "Scheduled · " + fmt(a.publish_at) + "<br>" : ""}${a.kind === "Activity" ? esc(a.category) + " · " : ""}${group.map(t=>cname(cls(t.class_id))).join(" · ")}</p><div class="assessment-foot"><span>${icon("calendar-days", 16)} ${fmt(a.due_at)}</span>${tool("Preview","previewWork",a.id,"eye")}${tool("Students","workStudents",a.id,"users")}${tool("Open classwork", "task", a.id, "arrow-right")}</div></section>`}).join("")}</div>`
+        ? `<div class="chapter-grid task-grid">${items.map(group=>{const a=group[0];return `<section class="chapter-card assessment-card" data-room="${group.map(t=>t.class_id).join(",")}" data-work-ids="${group.map(t=>t.id).join(",")}" data-assessment="${esc(a.id)}"><div class="assessment-top">${icon(a.category === "Writing" ? "feather" : "book-open", 24)}<span>${esc(a.kind)}${collaborative(a)?" · "+modes[a.team_mode]:""}</span></div><h2><button type="button" data-action="task" data-value="${esc(a.id)}" class="assessment-link">${esc(a.title)}</button></h2><p>${scheduled(a) ? "Scheduled · " + fmt(a.publish_at) + "<br>" : ""}${a.kind === "Activity" ? esc(a.category) + " · " : ""}${group.map(t=>cname(cls(t.class_id))).join(" · ")}</p><div class="assessment-foot"><span>${icon("calendar-days", 16)} ${fmt(a.due_at)}</span>${tool("Open classwork", "task", a.id, "arrow-right")}</div></section>`}).join("")}</div>`
         : teacherEmpty(
             "book-open",
             "A blank page, ready for you",
@@ -1199,9 +1201,10 @@ async function studio(a,s){
       values = JSON.parse(localStorage.getItem(key(a.id)));
     } catch {}
   }
+  const cleared=!t&&!s&&clearedAttempt(a.id);
   const instructions = panel(
     a.title,
-    `${teamNote || (a.team_size>1&&!demo?btn("View team members","teams",a.id)+"<p>One person submits for the team. Feedback and scores are shared.</p>":"")}<small>${a.kind === "Activity" ? esc(a.category) : "Performance task"} · ${a.points} points · Attachments ${a.require_output?"required":"optional"} · Due ${fmt(a.due_at)}</small>${a.competency ? "<p><strong>Competency</strong> · " + esc(a.competency) + "</p>" : ""}<p class="prose">${esc(a.prompt)}</p>${a.passage ? btn("A−", "size", "-1") + btn("A+", "size", "1") + '<article class="prose">' + course.prose(a.passage) + "</article>" : ""}${course.materials(a)}${multi && t && !s ? course.answers(a) : ""}`,
+    `${cleared?'<div class="cleared-notice"><strong>Submission cleared</strong><p>Reason: '+esc(cleared.cleared)+'</p><small>Open a new attempt when you are ready. For shared work, your designated submitter sends it for the team.</small></div>':""}${teamNote || (a.team_size>1&&!demo?btn("View team members","teams",a.id)+"<p>One person submits for the team. Feedback and scores are shared.</p>":"")}<small>${a.kind === "Activity" ? esc(a.category) : "Performance task"} · ${a.points} points · Attachments ${a.require_output?"required":"optional"} · Due ${fmt(a.due_at)}</small>${a.competency ? "<p><strong>Competency</strong> · " + esc(a.competency) + "</p>" : ""}<p class="prose">${esc(a.prompt)}</p>${a.passage ? btn("A−", "size", "-1") + btn("A+", "size", "1") + '<article class="prose">' + course.prose(a.passage) + "</article>" : ""}${course.materials(a)}${multi && t && !s ? course.answers(a) : ""}`,
   );
   const submitted = s
     ? panel(
@@ -1225,7 +1228,7 @@ async function studio(a,s){
     t && s && (!r||!demo) && !closed && (!s.sender||s.sender===s.student_id)
       ? panel(
           r?"Update score and feedback":"Evaluate",
-          `<form id="grade" data-id="${s.id}">${field("Score out of " + a.points, "score", "number", `min="0" max="${a.points}" value="${r?.team_base??r?.score??""}"`) + markSheet(a,r,esc)+ area("Feedback", "feedback", r?.feedback||"", 'required maxlength="8000"')}${annotate(s,a,r,esc)}<label ${a.allow_retry===false?"hidden":""}><input type="checkbox" name="revise" ${r?.revise?"checked":""}> ${s.requested?"Approve resubmission (leave unchecked to decline)":"Allow revision"}</label>${submit("Publish feedback")}</form>`,
+          `<form id="grade" data-id="${s.id}">${field("Score out of " + a.points, "score", "number", `min="0" max="${a.points}" value="${r?.team_base??r?.score??""}"`) + markSheet(a,r,esc)+ feedbackPicker(esc)+area("Feedback", "feedback", r?.feedback||"", 'required maxlength="8000"')}${annotate(s,a,r,esc)}<label ${a.allow_retry===false?"hidden":""}><input type="checkbox" name="revise" ${r?.revise?"checked":""}> ${s.requested?"Approve resubmission (leave unchecked to decline)":"Allow revision"}</label>${submit("Publish feedback")}</form>`,
         )
       : "";
   const list =
@@ -1239,8 +1242,8 @@ async function studio(a,s){
         )
       : "";
   $(".content").innerHTML =
-    `<div class="workhead">${btn("Back", "nav", section, "plain", "arrow-left")}<h1>${t ? (s ? "Check submission" : esc(a.kind)) : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t&&!s&&!demo&&!cls(a.class_id).archived?btn(a.archived?"Reopen missing only":"Archive","archiveWork",a.id):""}${t && !s && !closed ? tool("Delete classwork", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${submitted}<div id="image-reviews"></div></div><div>${feedback}${grading}${t&&s&&!closed&&!demo?toolsForReview().controls(a,s,r):""}${editor}${list}${(data.cleared||[]).filter(x=>x.assignment_id===a.id).map(x=>"<p>Cleared · "+person(x.student_id)+" · v"+x.version+" · "+esc(x.cleared)+" · "+fmt(x.cleared_at)+"</p>").join("")}</div></div>`;
-  if($("#grade"))bindMarks($("#grade"));
+    `<div class="workhead">${btn("Back", "nav", section, "plain", "arrow-left")}<h1>${t ? (s ? "Check submission" : esc(a.kind)) : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t&&!s&&!demo&&!cls(a.class_id).archived?btn(a.archived?"Reopen missing only":"Archive","archiveWork",a.id):""}${t && !s && !closed ? tool("Delete classwork", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${submitted}<div id="image-reviews"></div></div><div>${feedback}${grading}${t&&s&&!closed&&!demo?toolsForReview().controls(a,s,r):""}${editor}${list}${(t?data.cleared||[]:[]).filter(x=>x.assignment_id===a.id).map(x=>"<p>Cleared · "+person(x.student_id)+" · v"+x.version+" · "+esc(x.cleared)+" · "+fmt(x.cleared_at)+"</p>").join("")}</div></div>`;
+  if($("#grade")){bindMarks($("#grade"));bindFeedback($("#grade"))}
   if(s?.outputs?.length&&api)reviewImages($("#image-reviews"),s,r,api,!!$("#grade"));
   if (editable){
    count();bindFiles($("#answer"),key(a.id));paginate($("#answer"),key(a.id));
@@ -1360,7 +1363,7 @@ function assessmentPopup(id,preview){
  const info=`${collaborative(a)&&!preview?btn("Manage teams","teams",id):""}<p>${cname(cls(a.class_id))} · ${a.points} points · Attachments ${a.require_output?"required":"optional"} · Due ${fmt(a.due_at)}</p>`;
  show(preview?"Student preview":"Students",`<h3>${esc(a.title)}</h3>`+info+(preview?
  `<p class="prose">${esc(a.prompt)}</p><article class="prose">${course.prose(a.passage||"")}</article>${course.materials(a)}<div class="preview-sheet">${a.questions?.length?course.answers(a,[],true):'<textarea aria-label="Response" placeholder="Your response"></textarea>'}</div>`:
- members.map(e=>{const last=latest(id,e.student_id),r=last&&review(last.id);return `<div class="member-line"><strong>${person(e.student_id)}</strong><span>${r?r.revise?"Revision requested":(r.score==null?"Not rated":r.score+"/"+a.points)+" · "+workStatus(a,last,r):scheduled(a)?"Scheduled":workStatus(a,last,r)}</span>${last?tool("Review submission","reviewWork",last.id,"eye"):""}</div>`}).join("")||picture(1)+"No students enrolled."));
+ members.map(e=>{const last=latest(id,e.student_id),r=last&&review(last.id);return `<div class="member-line"><strong>${person(e.student_id)}</strong><span>${r?r.revise?"Revision requested":(r.score==null?"Not rated":r.score+"/"+a.points)+" · "+workStatus(a,last,r):scheduled(a)?"Scheduled":workStatus(a,last,r)}</span>${last?tool("Review submission","reviewWork",last.id,"eye"):""}${last&&!demo&&!a.archived&&!cls(a.class_id)?.archived&&!last.frozen?tool("Clear submission","clearAttempt",last.id,"trash-2"):""}</div>`}).join("")||picture(1)+"No students enrolled."));
 }
 document.onclick = async (e) => {
   if(!e.target.closest("button,input,select,textarea,a")&&e.target.closest(".assessment-card")){e.target.closest(".assessment-card").querySelector(".assessment-link").click();return}
