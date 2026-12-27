@@ -1,4 +1,4 @@
-// Large source images are processed on-device. Only a small portrait reaches the database.
+// Large source images are processed on-device before upload to private R2.
 export const MAX_PORTRAIT_SOURCE=100*1024*1024;
 export const TEACHER_PORTRAIT_CHARS=1450000;
 export const LEARNER_PORTRAIT_CHARS=150000;
@@ -39,3 +39,4 @@ export async function makeTeacherPortrait(file){
   return encodePortrait(canvas,TEACHER_PORTRAIT_CHARS);
  }finally{image.close?.()}
 }
+

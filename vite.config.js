@@ -7,6 +7,7 @@ export default {
       name: "wordside-dialog-assets",
       // Dialog templates reference these paths at runtime, outside Vite's asset graph.
       generateBundle() {
+        this.emitFile({type:"asset",fileName:"version.json",source:readFileSync(new URL("version.json",import.meta.url))});
         for (const name of [
           "wordside.svg",
           "auth-signin.webp",
@@ -25,3 +26,4 @@ export default {
     },
   ],
 };
+
