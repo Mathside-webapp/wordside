@@ -1,3 +1,4 @@
+import { temporaryPassword } from "./credentials.js";
 // Dependency-free request logic, tested with a fake Supabase service client.
 // Real client construction is in management.ts; no service key is sent to callers.
 export type Operation =
@@ -32,10 +33,7 @@ type ServiceClient = {
   };
   rpc(name: string, params: Record<string, unknown>): PromiseLike<{ data: unknown; error: DbError | null }>;
 };
-function temporaryPassword() {
-  // Random UUID plus character classes; no teacher/learner data is used.
-  return crypto.randomUUID() + "Aa9!";
-}
+
 export function managementHandler(operation: Operation, createService: () => ServiceClient) {
   return async (req: Request): Promise<Response> => {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });

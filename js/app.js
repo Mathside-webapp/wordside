@@ -11,7 +11,7 @@ import { sectionPicker } from "./sections.js?v=18";
 import { tracker, progressRows } from "./tracker.js?v=20";
 import {rosterEditor} from "./sf1.js?v=22";
 import { coursework, scheduled } from "./coursework.js?v=moon23";
-import { records } from "./records.js?v=moon22";
+import { records } from "./records.js?v=moon27";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
 import {
@@ -792,7 +792,7 @@ let postponedRelease=0;
 function checkVersion(){
  if(modal.open||document.querySelector("form,.workspace, #release-notice")||document.hidden)return;
  fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
-  if(!(v.release>26)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
+  if(!(v.release>27)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
   const notice=document.createElement("dialog");
   notice.id="release-notice";
   notice.setAttribute("aria-labelledby","release-title");

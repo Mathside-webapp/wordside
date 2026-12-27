@@ -18,5 +18,5 @@ assert.match(app,/await makeTeacherPortrait\(file\)/);
 assert.match(app,/await decodePortrait\(file\)/);
 assert.match(css,/\.account-layout\{grid-template-columns:minmax\(0,\.84fr\) minmax\(0,1fr\) minmax\(0,1\.2fr\)/);
 assert.match(css,/background:#fff;color:#34204b;text-align:center/);
-assert.match(read("../index.html"),/studios-moon26/);
+assert.match(read("../index.html"),/studios-moon(?:2[6-9]|[3-9][0-9])/);
 console.log("v26 account cards, 100 MB source validation and database-safe image encoding passed.");

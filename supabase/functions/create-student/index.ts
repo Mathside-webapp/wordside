@@ -1,3 +1,4 @@
+import { createStudentIdentity, temporaryPassword } from "./credentials.js";
 import { createClient } from "npm:@supabase/supabase-js@2.121.0";
 const headers = {
   "Access-Control-Allow-Origin": "*",
@@ -37,6 +38,7 @@ export function provision(role: "student" | "teacher") {
       const input = await req.json().catch(() => null);
       const name = typeof input?.name === "string" ? input.name.trim() : "";
       const classroom = role === "student" ? input?.class_id : null;
+      let grade=0;
       if (!name || name.length > 100)
         return reply(400, { error: "Enter a name" });
       if (role === "student") {
@@ -47,13 +49,14 @@ export function provision(role: "student" | "teacher") {
           return reply(400, { error: "Class required" });
         const { data } = await db
           .from("classes")
-          .select("id")
+          .select("id,grade")
           .eq("id", classroom)
           .eq("teacher_id", user.id)
           .eq("archived", false)
           .maybeSingle();
         if (!data)
           return reply(403, { error: "Select an active class you teach" });
+        grade=data.grade;
       }
       const { count, error: limitError } = await db
         .from("profiles")
@@ -62,32 +65,19 @@ export function provision(role: "student" | "teacher") {
         .gte("created_at", new Date(Date.now() - 3600000).toISOString());
       if (limitError || count === null || count >= 60)
         return reply(429, { error: "Try again later" });
-      const email =
-        role === "student"
-          ? "s" +
-            crypto.randomUUID().replaceAll("-", "").slice(0, 16) +
-            "@student.wordside.invalid"
-          : input?.email;
-      if (
-        typeof email !== "string" ||
-        email.length > 254 ||
-        !/^\S+@\S+\.\S+$/.test(email)
-      )
-        return reply(400, { error: "Enter a valid email" });
-      const password = crypto.randomUUID() + "Q!9";
-      const result =
-        role === "student"
-          ? await db.auth.admin.createUser({
-              email,
-              password,
-              email_confirm: true,
-            })
-          : await db.auth.admin.inviteUserByEmail(email);
+      const invitedEmail=input?.email;
+      if(role==="teacher"&&(typeof invitedEmail!=="string"||invitedEmail.length>254||!/^\S+@\S+\.\S+$/.test(invitedEmail)))
+        return reply(400,{error:"Enter a valid email"});
+      const password=temporaryPassword();
+      const result=role==="student"
+        ?await createStudentIdentity(db.auth.admin,grade,name,password)
+        :await db.auth.admin.inviteUserByEmail(invitedEmail);
       if (result.error || !result.data.user)
         return reply(409, {
           error: "Account creation failed. Check for an existing account.",
         });
       const account = result.data.user.id;
+      const email = result.data.user.email ?? invitedEmail;
       const { error: registrationError } = await db.rpc("register_account", {
         actor: user.id,
         account,

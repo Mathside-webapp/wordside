@@ -231,16 +231,16 @@ export function records({
     }
     if(remove)return show("Remove learner?",`<p>${person(id)} will leave the class. Their account and work will be kept.</p><form id="members" data-op="remove-student" data-room="${root.dataset.room}" data-ids="${id}"><div class="dialog-actions">${btn("Cancel","roster",root.dataset.room)+submit("Remove learner")}</div></form>`);
     const passwordBox=(label)=>'<label>'+label+'<input type="password" required minlength="12" maxlength="72" autocomplete="new-password"></label>';
-    show("Reset passwords",`<form id="members" data-room="${root.dataset.room}" data-op="reset-student-passwords" data-ids="${ids.join(",")}">
+    show(ids.length===1?"Reset password":"Reset passwords",`<form id="members" data-room="${root.dataset.room}" data-op="reset-student-passwords" data-ids="${ids.join(",")}">
     <p>Choose a new password for ${ids.length} learner${ids.length===1?"":"s"}. Use 12–72 characters. This replaces the password across all classes.</p>
-    <label>Reset mode<select name="mode"><option value="each">Individual passwords</option>${ids.length>1?'<option value="shared">One password for everyone</option>':""}<option value="auto">Generate unique passwords</option></select></label>
+    ${ids.length===1?'<input type="hidden" name="mode" value="each">':'<label>Reset mode<select name="mode"><option value="shared">Same password for everyone</option><option value="each">Enter a new password for each learner</option></select></label>'}
     <div class="reset-inputs"></div><label class="reveal-reset"><input type="checkbox" name="reveal"> Show passwords</label>
-    <div class="dialog-actions">${btn("Cancel","roster",root.dataset.room)+submit("Reset passwords")}</div></form>`);
+    <div class="dialog-actions">${btn("Cancel","roster",root.dataset.room)+submit(ids.length===1?"Reset password":"Reset passwords")}</div></form>`);
     const f=modal.querySelector("#members"),mode=f.elements.mode,box=f.querySelector(".reset-inputs");
     function update(){
       f.elements.reveal.checked=false;
-      f.querySelector(".reveal-reset").hidden=mode.value==="auto";
-      box.innerHTML=mode.value==="each"?ids.map(id=>passwordBox(person(id))).join(""):"<p>"+ids.map(person).join(", ")+"</p>"+(mode.value==="shared"?passwordBox("Shared password")+"<small>Ask everyone to change it immediately.</small>":"");
+      f.querySelector(".reveal-reset").hidden=false;
+      box.innerHTML=mode.value==="each"?ids.map(id=>passwordBox(ids.length===1?"New password · "+person(id):person(id))).join(""):"<p>"+ids.map(person).join(", ")+"</p>"+(mode.value==="shared"?passwordBox("Shared password")+"<small>Ask everyone to change it immediately.</small>":"");
     }
     mode.onchange=update;update();
     f.elements.reveal.onchange=e=>box.querySelectorAll("input").forEach(i=>i.type=e.target.checked?"text":"password");
@@ -267,7 +267,7 @@ export function records({
       const inputs=Array.from(f.querySelectorAll(".reset-inputs input"));
       const invalid=inputs.find(i=>i.value.trim()!==i.value||new TextEncoder().encode(i.value).length>72);
       if(invalid)throw Error("Use up to 72 bytes and remove spaces at the beginning or end.");
-      const passwords=f.elements.mode.value==="auto"?null:ids.map((_,i)=>inputs[f.elements.mode.value==="shared"?0:i].value);
+      const passwords=ids.map((_,i)=>inputs[f.elements.mode.value==="shared"?0:i].value);
       const results=[];
       for(let i=0;i<ids.length;i+=2){
         progress("Resetting "+(i+1)+"–"+Math.min(i+2,ids.length)+" of "+ids.length+" learners…");

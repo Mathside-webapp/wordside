@@ -1,3 +1,4 @@
+import { temporaryPassword } from "./credentials.js";
 // Dependency-free request logic, tested with a fake Supabase service client.
 // Real client construction is in management.ts; no service key is sent to callers.
 export type Operation =
@@ -32,10 +33,7 @@ type ServiceClient = {
   };
   rpc(name: string, params: Record<string, unknown>): PromiseLike<{ data: unknown; error: DbError | null }>;
 };
-function temporaryPassword() {
-  // Random UUID plus character classes; no teacher/learner data is used.
-  return crypto.randomUUID() + "Aa9!";
-}
+
 export function managementHandler(operation: Operation, createService: () => ServiceClient) {
   return async (req: Request): Promise<Response> => {
     if (req.method === "OPTIONS") return new Response(null, { status: 204, headers });
@@ -103,6 +101,8 @@ export function managementHandler(operation: Operation, createService: () => Ser
         if (!uuid(authorized_student) || authorized_student !== target)
           return reply(403, { error: "Permission denied" });
         const password = input.batchPassword ?? temporaryPassword();
+        if(typeof password!=="string"||password.trim()!==password||password.length<12||new TextEncoder().encode(password).length>72)
+          return reply(400,{error:"Use passwords of 12 characters to 72 bytes without surrounding spaces."});
         const { data: accountData,error: passwordError } = await db.auth.admin.updateUserById(authorized_student, { password });
         if (passwordError) return reply(409, { error: "Password reset could not be completed" });
         const email=accountData?.user?.email||"";
@@ -208,4 +208,3 @@ function studentBatch(
 return studentBatch;
 })();
 Deno.serve(studentBatch("reset",manage("reset-student-password")));
-
