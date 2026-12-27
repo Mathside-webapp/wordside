@@ -354,7 +354,7 @@ function task(a,group=[a]) {
               : "Open";
   return row(
     a.title,
-    (a.kind === "Activity" ? esc(a.category) : "Performance task") +
+    (a.kind === "Activity" ? esc(a.category) : "Performance task") + (me.role==="student"?" · "+esc(modes[a.team_mode]||"Individual"):"") +
       " · " +
       fmt(a.due_at),
     state,
@@ -492,7 +492,41 @@ function overview(pending, active) {
     ${shelf("Recent activity", "history", "Submissions", work().slice(0, 3).map(response).join(""), "New submissions will appear here.")}
     </div>`;
 }
+const studioGroups=[
+ ["Reading Studio","book-open",["Reading","Literature"]],
+ ["Writing Studio","feather",["Writing","Grammar","Vocabulary","Standard"]],
+ ["Speaking & Listening","headphones",["Speaking","Listening","Audio"]]
+];
+function studyHome(){
+ const all=tasks().filter(a=>!scheduled(a)),due=all.filter(a=>{const s=latest(a.id);return !s||review(s.id)?.revise}),feedback=work().filter(s=>review(s.id));
+ const next=due.find(a=>Date.parse(a.due_at)>=Date.now())||due[0];
+ const shelves=studioGroups.map(([title,symbol],i)=>{
+ const list=all.filter(a=>Math.max(0,studioGroups.findIndex(g=>g[2].includes(a.category)))===i);
+ return '<button type="button" class="studio-link" data-action="openStudio" data-value="'+i+'"><span class="studio-cover"></span><span>'+icon(symbol)+' '+title+'</span><small>'+list.filter(a=>due.includes(a)).length+' pending · '+list.length+' assigned</small></button>'
+ }).join("");
+ return '<div class="academy"><small>'+esc(new Date().toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric",timeZone:"Asia/Manila"}))+'</small><h1>Welcome, '+esc(me.name)+'</h1><p>'+ (next?'Up next · '+esc(next.title):'You’re all caught up.')+'</p>'+(next?btn("Open task","task",next.id,"btn primary","arrow-right"):btn("My tasks","nav","Tasks","btn primary","clipboard-list"))+'</div><h2>Learning studios</h2><div class="studio-shelf">'+shelves+'</div><div class="cols"><div>'+panel("Pending tasks",due.slice(0,4).map(task).join("")||empty("No pending tasks."))+btn("All tasks","nav","Tasks","btn","arrow-right")+'</div><div>'+panel("Teacher feedback",feedback.slice(0,3).map(response).join("")||empty("Your teacher’s comments will appear here."))+btn("View feedback","nav","Feedback","btn","message-square")+'</div></div>'
+}
+function studentShell(nav){
+ const logo='<button type="button" data-action="nav" data-value="Home" class="academy-logo" aria-label="Wordside home"></button>';
+ const mobile=matchMedia("(max-width: 900px)");
+ const portrait=photoFor(me.id);
+ page.innerHTML='<div class="dash student enchanted"><button class="academy-shade" aria-label="Close menu" tabindex="-1"></button><aside id="academy-menu" aria-label="Student navigation"><div>'+logo+'<button class="academy-close" aria-label="Close menu">'+icon("x")+'</button></div>'+nav+btn("Sign out","logout","","navitem","log-out")+'</aside><div class="body"><header class="mast"><button class="academy-menu" aria-controls="academy-menu" aria-label="Toggle navigation">'+icon("menu",23)+'</button>'+logo+'<strong>'+esc(section)+'</strong><div class="user">'+notices.bell()+'<button aria-label="Refresh" data-action="refresh" class="academy-refresh">'+icon("refresh-cw")+'</button><button class="avatar" data-action="nav" data-value="Account" aria-label="Account">'+(portrait?'<img class="learner-photo" src="'+esc(portrait)+'" alt="">':esc(me.name.slice(0,1)))+'</button></div></header><div class="content">'+content()+'</div></div></div>';
+ const root=$(".enchanted"),toggle=root.querySelector(".academy-menu"),side=root.querySelector("aside"),body=root.querySelector(".body");
+ function set(open){root.classList.toggle("expanded",open);side.inert=!open;body.inert=mobile.matches&&open;toggle.setAttribute("aria-expanded",String(open))}
+ function close(){set(false);toggle.focus()}
+ set(!mobile.matches&&sessionStorage.getItem("academy-collapse")!=="yes");
+ toggle.onclick=()=>{const open=side.inert;set(open);if(mobile.matches&&open)side.querySelector(".academy-close").focus();if(!mobile.matches)sessionStorage.setItem("academy-collapse",open?"no":"yes")};
+ root.querySelector(".academy-close").onclick=root.querySelector(".academy-shade").onclick=close;
+ root.onkeydown=e=>{if(e.key==="Escape"&&!side.inert&&mobile.matches)close()};
+ root.querySelector(".navitem.active")?.setAttribute("aria-current","page");
+ if(window.academyResize)window.academyResize.abort();
+ window.academyResize=new AbortController();
+ mobile.addEventListener("change",()=>set(!mobile.matches),{signal:window.academyResize.signal});
+ scrollTo(0,0)
+}
+
 function dashboard() {
+  if(me.role==="student") return studyHome();
   const t = isTeacher(),
     pending = work().filter((s) => latest(s.assignment_id,s.student_id)?.id===s.id&&!review(s.id)),
     graded = work().filter((s) => review(s.id)),
@@ -1054,6 +1088,7 @@ function render(next = section, navigating = false) {
     scrollTo(0, 0);
     return;
   }
+  if(!t)return studentShell(nav);
   page.innerHTML = `<div class="dash ${t ? "teacher" : "student"}">${t ? "<aside>" + brand + nav + "</aside>" : ""}<div class="body"><header class="mast">${t ? btn("Menu", "drawer", "", "plain", "menu") : ""}${brand}${t ? "<strong>" + esc(section) + "</strong>" : "<nav>" + nav + "</nav>"}<div class="user">${demo ? "<small>Local demo</small>" : ""}${notices.bell()}${btn("Refresh", "refresh", "", "plain") + (photoFor(me.id)?'<button class="avatar" aria-label="Account" data-action="nav" data-value="Account"><img class="learner-photo" alt="" src="'+esc(photoFor(me.id))+'"></button>':btn(me.name.slice(0, 1), "nav", "Account", "avatar")) + btn("Sign out", "logout", "", "plain")}</div></header><div class="content">${content()}</div></div></div>`;
   scrollTo(0, 0);
 }
@@ -1361,6 +1396,11 @@ document.onclick = async (e) => {
       localStorage.theme = dark ? "dark" : "light";
       theme();
     }
+    if(action==="openStudio"&&me.role==="student"){
+      const i=Number(v);
+      const rows=tasks().filter(a=>!scheduled(a)&&Math.max(0,studioGroups.findIndex(g=>g[2].includes(a.category)))===i);
+      return show(studioGroups[i][0],rows.map(task).join("")||empty("No assigned work in this studio yet."));
+    }
     if(action==="statusTab"){
       const query=$("#filter")?.value||"";
       taskView=v;render();
@@ -1474,6 +1514,7 @@ document.onclick = async (e) => {
           ) +
           "</div>",
       );
+    if(action==="reloadAcademy")return location.reload();
     if (action === "refresh") {
       await load(me.role);
       render();
@@ -1740,7 +1781,14 @@ document.onsubmit = async (e) => {
       return fail(Error("Accept the terms before creating an account."));
   }
   if(type==="answer"&&!navigator.onLine){try{draft()}catch{}return toast("Offline. Reconnect and submit when ready.")}
-  if(type==="answer"&&!await ask("Submit your work?","This version will be sent to your teacher.","Submit"))return;
+  if(type==="answer"){
+    if(send.disabled)return;
+    const missing=responseValues().filter(v=>!String(v).trim()).length;
+    send.disabled=true;
+    try{
+      if(!await ask("Submit your work?",(missing?missing+" unanswered. ":"")+(collaborative(assignment(id))?"This submission will be shared with your team.":"This version will be sent to your teacher."),"Submit"))return;
+    }finally{send.disabled=false}
+  }
   if(type==="teacher"&&!await ask("Invite teacher?","Send an approved teacher invitation to "+x.email+"?","Send invitation"))return;
   send.disabled = true;
   start(
@@ -1846,7 +1894,13 @@ document.onsubmit = async (e) => {
           ? "Responses to " + answers.length + " questions"
           : x.body,
       }});
-      next = "Tasks";
+      const posted=assignment(id);
+      taskView="All";
+      modal.close();
+      try{sessionStorage.removeItem("wordside-open:"+me.id)}catch{}
+      let synced=true;
+      try{await load(me.role);render("Tasks")}catch{synced=false;f.inert=true}
+      return show("Submission received","<p>"+esc(posted.title)+" was submitted successfully.</p>"+(synced?"":"<p>The task list could not refresh. Reload before trying again.</p>")+btn(synced?"Done":"Reload",synced?"close":"reloadAcademy"));
     } else if (type === "grade") {
       const annotations=Array.from(f.querySelectorAll("[data-comment]"),el=>el.value).concat(f.ink||[]);
       const marks=[...f.querySelectorAll("[data-mark]")];if(marks.some(m=>m.value!==""))annotations.push({marks:marks.map(m=>+m.value)});
