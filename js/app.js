@@ -22,8 +22,8 @@ import {
   loadingMessage,
   updateConfirmation,
   registrationStep,
-} from "./access.js?v=google34";
-import { home, brand, icon, art } from "./home.js?v=student28";
+} from "./access.js?v=trust35";
+import { home, brand, icon, art } from "./home.js?v=trust35";
 import {
   api,
   demo,

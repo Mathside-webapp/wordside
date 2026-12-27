@@ -25,7 +25,7 @@ function home() {
  <div><h2>For students</h2><p>Track your assignments, grades, and feedback in one place.</p>
  <ul><li>${icon("calendar-days")}See what’s due next</li><li>${icon("notebook-pen")}Save drafts on your device</li><li>${icon("book-open")}Read feedback and revise your writing</li></ul>
  ${button("Sign in", "log-in", 1, "primary")}</div></section>
- </div><div class="wordside-footer"><footer class="wrap">${brand}<button data-action="signup">Create account</button><button data-action="terms">Terms and Conditions</button><button data-action="privacy">Privacy Policy</button><button data-action="contact">Contact</button></footer></div>`;
+ </div><div class="wordside-footer"><footer class="wrap">${brand}<button data-action="signup">Create account</button><nav aria-label="Policies and help" id="trust-links"><a href="#trust/terms">Terms and Conditions</a><a href="#trust/privacy">Privacy Policy</a><a href="#trust/cookies">Cookie Policy</a><a href="#trust/preferences">Cookie Preferences</a><a href="#trust/center">Trust Center</a><a href="#trust/contact">Message the Developer</a></nav><small>© Wordside</small></footer></div>`;
 }
 
 export { icon, art, brand, home };
