@@ -403,3 +403,44 @@ body:has(.library) #modal[open]:has(#notice-list),body #modal[open]:has(#notice-
 #answer [hidden],.page-turn [hidden],.task-grid [hidden]{display:none!important}
 .login-hint,.lrn-hint{display:block;line-height:1.55;font-size:13px;color:#675775;margin:2px 0 12px}
 .lrn-hint{background:#faf6ff;border:1px solid #e5d9f0;border-radius:10px;padding:10px 12px}
+
+/* Wordside 23: intrinsic menu sizing, writable rubric rows and fixed choices. */
+body:has(.library) #modal.chooser[open]{
+ position:fixed;top:var(--cy,10px);left:var(--cx,10px);right:auto;bottom:auto;
+ width:min(310px,calc(100vw - 20px));max-width:calc(100vw - 20px);
+ height:max-content;min-height:0;max-height:var(--chooser-max,calc(100dvh - 20px));box-sizing:border-box;
+ display:block;margin:0;padding:16px;overflow-y:auto;overflow-x:hidden;transform:none;align-self:start;justify-self:start;
+}
+body:has(.library) #modal.chooser[open] .pick{
+ display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:repeat(3,minmax(48px,max-content));grid-auto-rows:auto;gap:8px;
+ margin:0;min-height:0;height:auto;align-content:start;justify-items:stretch;
+}
+body:has(.library) #modal.chooser[open] .pick button{
+ display:flex;align-items:center;justify-content:flex-start;width:100%;max-width:none;height:auto;min-height:48px;line-height:1.4;padding:11px 14px;text-align:left;white-space:normal
+}
+body:has(.library) #modal.chooser[open] h2{margin:0 0 12px;line-height:1.3}
+.library .welcome h1{font-size:clamp(40px,5vw,76px);line-height:1.04;letter-spacing:-.035em;overflow-wrap:anywhere}
+.library .welcome .today{font-size:clamp(15px,1.4vw,20px);font-weight:700;line-height:1.5}
+.library .welcome .today .ico{width:19px;height:19px;flex:none}
+@media(max-width:760px){.library .welcome h1{font-size:clamp(36px,8vw,56px);line-height:1.08;max-width:calc(100% - 40px)}.library .welcome .today{font-size:15px}}
+#assign .rubric-editor{padding:12px;border:1px solid #e3d9ef;border-radius:12px;margin:14px 0;min-width:0}
+#assign .rubric-editor legend{font-weight:700;padding:0 6px;color:#4b345e}
+#assign .rubric-heading,#assign .rubric-row{display:grid;grid-template-columns:minmax(0,1fr) 80px 38px;gap:8px;align-items:center}
+#assign .rubric-heading{font-size:12px;color:#675775;font-weight:600;margin:0 0 6px}
+#assign .rubric-row{margin:0 0 8px}
+#assign .rubric-row input{width:100%;min-width:0;margin:0;box-sizing:border-box}
+#assign .rubric-row .tool{color:#a42641;background:#fff0f1;border-radius:8px;min-height:38px;width:38px;padding:5px}
+#assign .rubric-foot{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+#assign .rubric-foot output{font-size:13px;font-weight:700;color:#654c80}
+#assign .rubric-foot .btn{width:auto}
+#assign .choices{display:grid;gap:9px}
+#assign .choices .fixed-choice{display:grid;grid-template-columns:28px minmax(0,1fr);align-items:center;gap:8px;margin:0;padding:3px;border-radius:8px;}
+#assign .fixed-choice>span{display:grid;place-items:center;font-weight:700;background:#eee6f7;border-radius:8px;width:28px;height:28px;color:#513973}
+#assign .fixed-choice input{width:100%;min-width:0;box-sizing:border-box;margin:0}
+#assign .correct-choice{background:#eaf5ee}
+#assign .correct-choice>span{background:#d4ecdb;color:#216441}
+#assign .correct-choice input{border-color:#92c5a3}
+#assign .correct-choice small{grid-column:2;color:#246442;font-weight:600}
+#assign .legacy-choices{padding:12px;background:#fff6e6;border-radius:10px}
+#assign :is(.choice-area,.key-line)[hidden]{display:none!important}
+@media(max-width:410px){#assign .rubric-heading,#assign .rubric-row{grid-template-columns:minmax(0,1fr) 64px 34px;gap:5px}#assign .rubric-row .tool{width:34px}}

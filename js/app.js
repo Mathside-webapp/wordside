@@ -8,7 +8,7 @@ import { collaborative, modes, manageTeam } from "./teams.js?v=21";
 import { sectionPicker } from "./sections.js?v=18";
 import { tracker, progressRows } from "./tracker.js?v=20";
 import {rosterEditor} from "./sf1.js?v=22";
-import { coursework, scheduled } from "./coursework.js?v=moon22";
+import { coursework, scheduled } from "./coursework.js?v=moon23";
 import { records } from "./records.js?v=moon22";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
@@ -136,9 +136,18 @@ const notices=inbox({api,icon,esc,show,fmt,toast,settings:alertsButton,current:(
  }});
 function positionChooser(){
  if(!modal.open||!modal.classList.contains("chooser")||!createSource?.isConnected)return;
- const b=createSource.getBoundingClientRect(),r=modal.getBoundingClientRect();
- const left=Math.max(10,Math.min(b.right-r.width,innerWidth-r.width-10));
- const top=b.bottom+8+r.height<=innerHeight-10?b.bottom+8:Math.max(10,b.top-8-r.height);
+ const b=createSource.getBoundingClientRect(),viewport=window.visualViewport;
+ const vw=viewport?.width||innerWidth,vh=viewport?.height||innerHeight;
+ // Reset the previous position and cap before measuring the full menu contents.
+ modal.style.setProperty("--cx","10px");modal.style.setProperty("--cy","10px");
+ modal.style.setProperty("--chooser-max",Math.max(50,vh-20)+"px");
+ const width=modal.offsetWidth,height=modal.scrollHeight+2;
+ const below=Math.max(0,vh-b.bottom-18),above=Math.max(0,b.top-18);
+ const down=height<=below||below>=above;
+ const cap=Math.max(50,down?below:above);
+ const left=Math.max(10,Math.min(b.right-width,vw-width-10));
+ const top=down?b.bottom+8:Math.max(10,b.top-8-Math.min(height,cap));
+ modal.style.setProperty("--chooser-max",cap+"px");
  modal.style.setProperty("--cx",left+"px");modal.style.setProperty("--cy",top+"px");
 }
 window.addEventListener("resize",positionChooser);
@@ -720,7 +729,7 @@ let postponedRelease=0;
 function checkVersion(){
  if(modal.open||document.querySelector("form,.workspace, #release-notice")||document.hidden)return;
  fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
-  if(!(v.release>22)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
+  if(!(v.release>23)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
   const notice=document.createElement("dialog");
   notice.id="release-notice";
   notice.setAttribute("aria-labelledby","release-title");
@@ -1176,7 +1185,7 @@ function draft() {
   $("#count").textContent += " · Saved on this device";
 }
 function fail(error) {
-  const msg = /^(Questions changed|Point totals|Assessment already answered|Refresh and check|Wait for draft|Attach the required|Enter a response|Offline[.]|Sign in to upload|Select a classmate|Choose fewer|Upload failed|Submission unconfirmed)/.test(error?.message)?error.message:friendly(error);
+  const msg = /^(Enter four distinct|Complete each rubric|Please shorten the rubric|Check the point total and rubric|Questions changed|Point totals|Assessment already answered|Refresh and check|Wait for draft|Attach the required|Enter a response|Offline[.]|Sign in to upload|Select a classmate|Choose fewer|Upload failed|Submission unconfirmed)/.test(error?.message)?error.message:friendly(error);
   if (modal.open) modal.querySelector("[role=alert]").textContent = msg;
   else toast(msg);
 }

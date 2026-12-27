@@ -1,5 +1,5 @@
-import {sheetJS} from "./sf1.js?v=22";
-import {shuffleArray,parseQuestions,rubricRows} from "./assessment.js?v=21";
+import {shuffleArray} from "./assessment.js?v=21";
+import {authorChoices,fixedChoicePayload,collectRubric} from "./composer-rules.js?v=23";
 import { planner } from "./teams.js?v=21";
 import { sectionPicker } from "./sections.js?v=18";
 import { api, data, demo, me, save } from "./data.js?v=moon20";
@@ -83,7 +83,7 @@ export function coursework({
  <div class="choose-skill"><label>Competency (optional)<select name="competency"><option value="">None selected</option>${opts(comps)}</select></label>${btn("New", "newSkill", "", "btn", "plus")}</div>
  <div class="make-skill" hidden><label>New competency<input maxlength="180" placeholder="Identify supporting evidence"></label>${btn("Add competency", "saveSkill", "", "btn", "check")}</div>
  ${field("Total points", "points", "number", 'min="1" max="1000" value="20"')}
- <label>Essay rubric (optional)<textarea name="criteria" maxlength="5000" placeholder="Evidence | 5&#10;Organization | 5"></textarea><small>One criterion per line. Points must match the total.</small></label>
+ <fieldset class="rubric-editor"><legend>Rubric (optional)</legend><div class="rubric-heading"><span>Criterion</span><span>Points</span><span></span></div><div class="rubric-rows"></div><div class="rubric-foot">${btn("Add criterion","addCriterion","","btn","plus")}<output class="rubric-total" aria-live="polite">0 points</output></div></fieldset>
  <fieldset id="group-mode"></fieldset>
  ${part(3, "Publishing")}
  <label>Student attachments<select name="output"><option value="optional">Optional</option><option value="required">Require at least one file</option></select></label>
@@ -93,9 +93,7 @@ export function coursework({
  <label>Deadline reminder<select name="reminder_hours"><option value="0">Off</option><option value="24">24 hours before</option><option value="48">48 hours before</option><option value="72">72 hours before</option></select></label>
  ${field("Deadline (local time)", "due_at", "datetime-local")}
  <small>${esc(Intl.DateTimeFormat().resolvedOptions().timeZone)}</small></div>
- <div class="questions" data-activity>${part(4, "Questions")}<label><input type="checkbox" name="shuffle"> Randomize questions and choices per learner</label>
- <label class="btn">Import questions<input type="file" accept=".xls,.xlsx,.csv" id="question-file"></label>
- <small>Questions sheet · Question, Type, Option A–D, Correct Answer, Points. Imports append to your list.</small>
+ <div class="questions" data-activity>${part(4, "Questions")}
  <div class="question-list"></div>
  ${btn("Add question", "addQuestion", "", "btn", "plus")}<small> Without questions, students can submit text or a file.</small></div>
  <div class="dialog-actions">${btn("Cancel", "close") + submit("Publish to sections")}</div></form>`,
@@ -130,19 +128,35 @@ export function coursework({
         icon(later ? "clock" : "send", 17) +
         (later ? "Schedule post" : "Publish to sections");
     }
-    function option(set) {
-      const line = document.createElement("div");
-      line.className = "option-line";
-      line.innerHTML =
-        '<input required aria-label="Answer choice" placeholder="Answer choice" maxlength="400">' +
-        tool("Remove choice", "removeOption", "", "minus");
+    const rubricData=()=>[...f.querySelectorAll(".rubric-row")].map(row=>({text:row.querySelector("input").value,points:row.querySelector("input[type=number]").value}));
+    function addCriterion(value={}){
+     const row=document.createElement("div");row.className="rubric-row";
+     row.innerHTML='<input type="text" aria-label="Criterion name" maxlength="5000" placeholder="e.g. Evidence"><input type="number" aria-label="Criterion points" min="1" max="1000" step="1" placeholder="0">'+tool("Remove criterion","removeCriterion","","trash-2");
+     const [name,points]=row.querySelectorAll("input");name.value=value.text||"";points.value=value.points??"";
+     get(".rubric-rows").append(row);return row;
+    }
+    addCriterion();addCriterion();
+    function option(set,letter){
+      const line = document.createElement("label");
+      line.className = "option-line fixed-choice"+(letter==="D"?" correct-choice":"");
+      line.innerHTML = '<span>'+letter+'</span><input required aria-label="Choice '+letter+'" placeholder="'+(letter==="D"?"Correct answer":"Distractor")+'" maxlength="400">'+(letter==="D"?'<small>Correct answer · teacher only</small>':'');
       set.append(line);
     }
+    function configureQuestion(card){
+     const type=card.querySelector(".q-type").value,box=card.querySelector(".choice-area"),key=card.querySelector(".key-line");
+     key.hidden=type!=="Short answer";key.querySelector("textarea").disabled=key.hidden;
+     box.hidden=type!=="Multiple choice"||!!card.legacy;
+     box.querySelectorAll("input").forEach(input=>input.disabled=box.hidden);
+    }
     function total(){
+     const rubric=rubricData(),rubricPoints=rubric.reduce((sum,r)=>sum+Number(r.points||0),0);
+     get(".rubric-total").textContent=rubricPoints+" points";
      if(f.locked)return;
      const boxes=[...f.querySelectorAll(".q-points")];
-     el.points.readOnly=!!boxes.length&&el.kind.value==="Activity";
-     if(el.points.readOnly)el.points.value=boxes.reduce((sum,input)=>sum+Number(input.value),0);
+     const questionTotal=boxes.length&&el.kind.value==="Activity";
+     el.points.readOnly=!!questionTotal||rubricPoints>0;
+     if(questionTotal)el.points.value=boxes.reduce((sum,input)=>sum+Number(input.value),0);
+     else if(rubricPoints>0)el.points.value=rubricPoints;
     }
     function renumber() {
       total();
@@ -153,14 +167,9 @@ export function coursework({
     }
     f.onchange = (e) => {
       const t = e.target;
-      if (t === el.kind) {updateKind();total()}
+      if (t === el.kind) {updateKind();if(el.kind.value==="Activity")f.querySelectorAll(".q-card").forEach(configureQuestion);total()}
       if (t === el.timing) timing();
-      if (t.matches(".q-type")) {
-        t.closest("fieldset").querySelector(".key-line").hidden=t.value==="Essay";
-        const box = t.closest("fieldset").querySelector(".choice-area");
-        box.hidden = t.value !== "Multiple choice";
-        box.querySelectorAll("input").forEach((i) => (i.disabled = box.hidden));
-      }
+      if(t.matches(".q-type"))configureQuestion(t.closest(".q-card"));
       if (t === files) {
         const list = Array.from(files.files);
         files.setCustomValidity(
@@ -255,58 +264,52 @@ export function coursework({
           get("button:not([type])").disabled = false;
         }
       }
-      if (a === "addQuestion") {
+      if(a==="addCriterion"){
+        if(get(".rubric-rows").children.length<40)addCriterion().querySelector("input").focus();
+        total();return;
+      }
+      if(a==="removeCriterion"){
+        b.closest(".rubric-row").remove();if(!get(".rubric-rows").children.length)addCriterion();total();return;
+      }
+      if(a==="addQuestion") {
         if (f.querySelectorAll(".q-card").length >= 50) return;
         const card = document.createElement("fieldset");
         card.className = "q-card";
         card.innerHTML = `<legend></legend><div class="option-line"><select class="q-type" aria-label="Response format">${opts(["Multiple choice", "Short answer", "Essay"])}</select>${tool("Remove question", "removeQuestion", "", "trash-2")}</div>
      <label>Points<input type="number" class="q-points" required min="1" max="1000" value="1"></label><label>Question<textarea required maxlength="2000" placeholder="What would you like students to answer?"></textarea></label>
-     <label class="key-line">Accepted answers (optional)<textarea maxlength="2000" placeholder="One per line. Use the exact choice text."></textarea><small>Case and surrounding spaces are ignored. Key every question for automatic scoring with individual points.</small></label>
-     <div class="choice-area"><div class="choices"></div>${btn("Add choice", "option", "", "plain", "plus")}</div>`;
+     <label class="key-line">Accepted answers (optional)<textarea maxlength="2000" placeholder="One accepted short answer per line."></textarea><small>Case and surrounding spaces are ignored. Key every question for automatic scoring with individual points.</small></label>
+     <div class="choice-area"><div class="choices"></div></div>`;
         get(".question-list").append(card);
         renumber();
-        option(card.querySelector(".choices"));
-        option(card.querySelector(".choices"));
+        for(const letter of "ABCD")option(card.querySelector(".choices"),letter);
+        configureQuestion(card);
         card.querySelector("textarea").focus();
       }
       if (a === "removeQuestion") {
         b.closest("fieldset").remove();
         renumber();
       }
-      if (a === "option") {
-        const set = b.previousElementSibling;
-        if (set.children.length < 8) option(set);
-      }
-      if (a === "removeOption") {
-        const line = b.closest(".option-line");
-        if (line.parentElement.children.length > 2) line.remove();
-      }
     };
     function append(q){
      get("[data-action=addQuestion]").click();
      const card=get(".question-list").lastElementChild;
+     card.original=q;card.originalKeys=q.accepted||[];
      card.querySelector("textarea").value=q.text;
      card.querySelector(".q-type").value=q.type;
      card.querySelector(".q-points").value=q.points;
-     card.querySelector(".key-line textarea").value=(q.accepted||[]).join("\n");
-     for(let i=2;i<q.choices.length;i++)card.querySelector("[data-action=option]").click();
-     q.choices.forEach((v,i)=>card.querySelectorAll(".choices input")[i].value=v);
-     card.querySelector(".q-type").dispatchEvent(new Event("change",{bubbles:true}));
-     total();
+     card.querySelector(".key-line textarea").value=card.originalKeys.join("\n");
+     if(q.type==="Multiple choice"){
+      const choices=authorChoices(q,card.originalKeys);
+      if(choices)choices.forEach((v,i)=>card.querySelectorAll(".choices input")[i].value=v);
+      else{
+       card.legacy=true;card.querySelector(".q-type").disabled=true;
+       const note=document.createElement("div");note.className="legacy-choices";
+       note.innerHTML='<small>Existing choices and answer key are preserved. To replace them, remove this question and add a new one.</small><ol>'+(q.choices||[]).map(v=>'<li>'+esc(v)+'</li>').join("")+'</ol>';
+       card.append(note);
+      }
+     }
+     configureQuestion(card);total();
     }
-    get("#question-file").addEventListener("change",async e=>{
-     const input=e.target,file=input.files[0];if(!file)return;
-     const send=get("button:not([type])");send.disabled=true;
-     try{
-      if(file.size>8388608)throw Error("Use a workbook under 8 MB.");
-      const X=await sheetJS(),book=X.read(await file.arrayBuffer(),{type:"array",sheetRows:1000,cellHTML:false,cellFormula:false});
-      const sheet=book.Sheets[book.SheetNames.find(n=>n.trim().toLowerCase()==="questions")||book.SheetNames[0]];
-      const rows=parseQuestions(X.utils.sheet_to_json(sheet,{header:1,raw:false,defval:""}));
-      if(!rows.length||rows.length+f.querySelectorAll(".q-card").length>50)throw Error("Use 1 to 50 questions in total.");
-      if(f.isConnected)rows.forEach(append);
-     }catch(err){f.closest("dialog")?.querySelector("[role=alert]")?.replaceChildren(err.message)}
-     finally{send.disabled=false;input.value=""}
-    });
     if(source){
      f.editing=editing;f.locked=locked;
      const local=v=>new Date(Date.parse(v)-new Date(v).getTimezoneOffset()*60000).toISOString().slice(0,16);
@@ -315,8 +318,9 @@ export function coursework({
       if(input.tagName==="SELECT"&&v&&![...input.options].some(o=>o.value===String(v)))input.add(new Option(v,v));
       input.value=v;
      }
-     el.criteria.value=(source.rubric||[]).map(c=>c.text+" | "+c.points).join("\n");
-     el.shuffle.checked=source.shuffle;
+     f.originalShuffle=!!source.shuffle;
+     if(source.rubric?.length){get(".rubric-rows").replaceChildren();source.rubric.forEach(addCriterion);while(get(".rubric-rows").children.length<2)addCriterion()}
+     total();
      el.retry.value=source.allow_retry===false?"no":"yes";el.output.value=source.require_output?"required":"optional";
      if(edit)el.due_at.value=local(source.due_at);
      if(edit&&scheduled(source)){el.timing.value="later";el.release.value=local(source.publish_at);timing()}
@@ -330,8 +334,9 @@ export function coursework({
      (source.questions||[]).forEach((q,i)=>append({...q,points:q.points??Math.max(1,Math.round((i+1)*source.points/n)-Math.round(i*source.points/n)),accepted:keys?.[i]}));
      if(locked){
       el.points.value=source.points;
-      for(const node of [get(".questions"),el.points,el.criteria,el.output,editor])node.inert=true;
+      for(const node of [get(".questions"),el.points,get(".rubric-editor"),el.output,editor])node.inert=true;
       get(".questions").querySelectorAll("input,textarea,select").forEach(input=>input.disabled=true);
+      get(".rubric-editor").querySelectorAll("input,button").forEach(input=>input.disabled=true);
       get(".section-box").append(" Submissions exist. Questions, points, passage, rubric and file requirements are locked.");
      }
      if(edit)get("button:not([type])").textContent="Save changes";
@@ -346,6 +351,12 @@ export function coursework({
         el.release.setCustomValidity("Choose a future time.");
       if (pub >= Date.parse(el.due_at.value))
         el.due_at.setCustomValidity("Choose a deadline after publication.");
+    }
+    if(!f.locked){
+     try{
+      const rubric=collectRubric([...f.querySelectorAll(".rubric-row")].map(row=>({text:row.querySelector("input").value,points:row.querySelector("input[type=number]").value})));
+      if(rubric.length&&rubric.reduce((n,c)=>n+c.points,0)!==+el.points.value)throw Error("Rubric points must equal the total question points.");
+     }catch(error){f.closest("dialog").querySelector("[role=alert]").textContent=error.message;return false}
     }
     if (!f.locked&&el.kind.value === "Activity")
       for (const set of f.querySelectorAll(".choices")) {
@@ -364,23 +375,22 @@ export function coursework({
     const task = x.kind === "Performance task";
     const questions = task||f.locked
       ? []
-      : Array.from(f.querySelectorAll(".q-card"), (card) => ({
-          type: card.querySelector("select").value,
-          accepted: card.querySelector("select").value==="Essay"?[]:card.querySelector(".key-line textarea").value.split(/\n/).map(v=>v.trim()).filter(Boolean),
-          text: card.querySelector("textarea").value.trim(),
-          points:+card.querySelector(".q-points").value,
-          choices: Array.from(card.querySelectorAll(".choices input:enabled"), (i) =>
-            i.value.trim(),
-          ),
-        }));
+      : Array.from(f.querySelectorAll(".q-card"),card=>{
+        const type=card.querySelector(".q-type").value,text=card.querySelector("textarea").value.trim(),points=+card.querySelector(".q-points").value;
+        if(type==="Multiple choice"){
+         if(card.legacy)return {...card.original,type,text,points,accepted:card.originalKeys};
+         return {type,text,points,...fixedChoicePayload([...card.querySelectorAll(".choices input")].map(i=>i.value),card.original,card.originalKeys)};
+        }
+        return {type,text,points,choices:[],accepted:type==="Essay"?[]:card.querySelector(".key-line textarea").value.split(/\n/).map(v=>v.trim()).filter(Boolean)};
+      });
     for(const q of questions)if(q.choices.length&&q.accepted.some(v=>!q.choices.some(c=>c.toLowerCase()===v.toLowerCase())))throw Error("Each accepted answer must match a choice.");
     if (JSON.stringify(questions).length > 99000)
       throw Error("Please shorten the questions or choices before publishing.");
-    const rubric=f.locked?[]:rubricRows(x.criteria||""),link_id=crypto.randomUUID();
+    const rubric=f.locked?[]:collectRubric([...f.querySelectorAll(".rubric-row")].map(row=>({text:row.querySelector("input").value,points:row.querySelector("input[type=number]").value}))),link_id=crypto.randomUUID();
     if(+x.points>1000||rubric.length&&rubric.reduce((n,c)=>n+c.points,0)!==+x.points)throw Error("Check the point total and rubric.");
     if(f.editing?.length){
      const changes={title:x.title,prompt:x.prompt,category:task?"Standard":x.category,competency:x.competency,allow_retry:x.retry==="yes",reminder_hours:+x.reminder_hours,due_at:new Date(x.due_at).toISOString(),publish_at:x.timing==="later"?new Date(x.release).toISOString():null,versions:Object.fromEntries(f.editing.map(a=>[a.id,a.revision]))};
-     if(!f.locked)Object.assign(changes,{questions,points:+x.points,shuffle:!!x.shuffle,passage:x.passage,rubric,require_output:x.output==="required"});
+     if(!f.locked)Object.assign(changes,{questions,points:+x.points,shuffle:!!f.originalShuffle,passage:x.passage,rubric,require_output:x.output==="required"});
      const {error}=await api.rpc("revise_work",{ids:f.editing.map(a=>a.id),changes});if(error)throw error;
      return;
     }
@@ -413,7 +423,7 @@ export function coursework({
         title: x.title,
         kind: x.kind,
         category: task ? "Standard" : x.category,
-        passage:x.passage,rubric,shuffle:!!x.shuffle,link_id,
+        passage:x.passage,rubric,shuffle:!!f.originalShuffle,link_id,
         prompt: x.prompt,
         competency: x.competency,
         points: +x.points,
@@ -504,7 +514,7 @@ export function coursework({
       .map((i,pos) => {
         const q=a.questions[i];
         const val = values?.[i] || "";
-        const choices = (random?shuffleArray(q.choices,"mathside-option-order-v1|"+a.id+"|"+i+"|"+me.id):q.choices)
+        const choices = ((random||edit&&q.choice_shuffle)?shuffleArray(q.choices,"mathside-option-order-v1|"+a.id+"|"+i+"|"+me.id):q.choices)
           .map((c) =>
             edit
               ? `<label class="choice"><input type="radio" required name="q${i}" value="${esc(c)}" ${val === c ? "checked" : ""}>${esc(c)}</label>`
