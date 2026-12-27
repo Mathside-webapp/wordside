@@ -1,0 +1,12 @@
+dialog:has(.account-controls),dialog:has(#notice-list){position:fixed!important;inset:0!important;margin:auto!important;max-height:88dvh!important;width:min(32rem,94vw)!important;overflow:auto;box-sizing:border-box}
+.account-controls{display:grid;gap:1rem;min-width:0;color:#422c54;background:#fffaf2;padding:clamp(.45rem,2vw,1rem);border-radius:16px}
+.account-controls label{display:grid;gap:.45rem;min-width:0}
+.account-controls button,.account-controls input{min-height:44px;min-width:0;max-width:100%;box-sizing:border-box}
+.account-controls button:not(.btn){border:0;border-radius:12px;padding:.55rem;background:#ede4fa;color:#533275}
+.account-tools,.secret-row{display:flex;gap:.55rem;align-items:center}.account-tools{flex-wrap:wrap}.secret-row input{flex:1}.secret-row button{width:44px}
+.switch-line{display:grid;grid-template-columns:minmax(0,1fr) 3.4rem 3.4rem;align-items:center;gap:.45rem;overflow-wrap:anywhere;font-size:.91rem}
+.switch-line input[role=switch]{appearance:none!important;position:relative;width:44px!important;height:26px!important;min-height:26px;border:0!important;border-radius:22px;background:#817887!important;cursor:pointer;justify-self:center}
+.switch-line input[role=switch]:checked{background:#744598!important}
+.switch-line input:before{content:'';position:absolute;left:3px;top:3px;width:20px;height:20px;background:white;border-radius:50%}
+.switch-line input:checked:before{transform:translateX(18px)}
+@media(prefers-reduced-motion:no-preference){.switch-line input:before{transition:transform .18s ease}}
