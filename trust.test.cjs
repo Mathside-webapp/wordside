@@ -5,6 +5,11 @@ const run=(hash,store=new Map())=>{
  vm.runInNewContext(fs.readFileSync('js/trust.js','utf8'),ctx)
  return body.children
 }
+for(const file of ['js/home.js','js/trust.js']){
+ const source=fs.readFileSync(file,'utf8')
+ assert(source.includes('https://mail.google.com/mail/?view=cm&fs=1&to=learningmathside%40gmail.com'))
+ assert(!source.includes('Open email app'))
+}
 const store=new Map(),[box,note]=run('#trust/preferences',store)
 assert(box.open)
 note.querySelector('button').onclick()
@@ -14,6 +19,6 @@ for(const id of ['terms','contact','privacy','center','cookies','english','filip
  const [b]=run('#trust/'+id)
  assert(b.open)
  assert(b.querySelector('article').querySelector('p').textContent.length>40)
- if(id==='contact')assert.equal(b.querySelector('article').querySelector('form').querySelector('select').children.length,9)
+
 }
-console.log('Trust routes, contact categories, notice persistence and OAuth fragment passed in simulated DOM')
+console.log('Trust routes, direct Gmail links, notice persistence and OAuth fragment passed in simulated DOM')

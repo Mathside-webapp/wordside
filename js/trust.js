@@ -1,4 +1,4 @@
-const email='learningmathside@gmail.com', key='wordside:storage-notice', version='1'
+const key='wordside:storage-notice', version='1'
 const pages={
  english:['Student help · English','Your teacher can see the work you submit. On a shared device, sign out when you finish. If you see a mistake or feel unsafe, tell your teacher or another trusted adult. Never share your password.'],
  filipino:['Gabay sa mag-aaral · Filipino','Makikita ng guro mo ang gawaing ipinasa mo. Kung may ibang gumagamit ng device, mag-sign out pagkatapos. Kung may mali o nakakaramdam ka ng panganib, sabihin ito sa iyong guro o sa nakatatandang pinagkakatiwalaan mo. Huwag ibigay ang iyong password.'],
@@ -7,7 +7,7 @@ const pages={
  privacy:['Privacy Policy','The pilot uses essential session storage and saves unfinished work on this device. The local demo stores fictional data in this browser. Connected classrooms store profiles, class work and grades in your school’s classroom database. Your teacher can read submitted work. Clear site data on shared devices after saving your work. No advertising or analytics cookies are used.'],
  cookies:['Cookie Policy','Sign-in storage keeps your session active. Local storage can hold unfinished work, assessment page position, alert preferences, the storage notice version and fictional demo data. Browser permissions control notifications separately. Local data can survive sign-out. Confirm your work was received before clearing site data.'],
  preferences:['Cookie Preferences','Only essential browser storage is used in this pilot. There are no optional advertising or analytics cookies to switch on. This acknowledgment applies to this browser profile. Clear site data in browser settings to remove saved preferences and unfinished work.'],
- contact:['Message the Developer','For sensitive reports, ask the school privately for a secure channel. Never email passwords, LRNs, confidential records or student files. Your email app will open with your message. You decide whether to send it.']
+
 }
 const box=document.createElement('dialog')
 box.id='trust-box'
@@ -35,25 +35,8 @@ const observer=new MutationObserver(()=>{
 })
 observer.observe(document.querySelector('#page'),{childList:true})
 notice()
-function contact(el){
- el.insertAdjacentHTML('beforeend','<p>'+email+' <button type="button" aria-label="Copy email address">⧉</button></p><form><label>Subject<select></select></label><label>Message<textarea rows="4" maxlength="1200" required></textarea></label><button>Open email app</button></form><div role="status"></div>')
- const status=el.querySelector('[role=status]')
- el.querySelector('button').onclick=async()=>{
-  try{await navigator.clipboard.writeText(email);status.textContent='Address copied.'}
-  catch{status.textContent='Select the address above to copy it manually.'}
- }
- const form=el.querySelector('form')
- for(const label of ['General inquiry','Technical issue','Privacy concern','Data access request','Account assistance','Copyright complaint','Child safety concern','Accessibility issue','Suggestion'])form.querySelector('select').add(new Option(label))
- form.onsubmit=e=>{
-  e.preventDefault();e.stopPropagation()
-  const msg=form.querySelector('textarea').value.trim()
-  if(!msg){status.textContent='Enter a message first.';return}
-  status.textContent='If your email app does not open, copy the address above.'
-  location.href='mailto:'+email+'?subject='+encodeURIComponent('Wordside • '+form.querySelector('select').value)+'&body='+encodeURIComponent(msg)
- }
-}
 function render(){
- const id=location.hash.slice(7)
+ const id=location.hash==='#trust/contact'?'center':location.hash.slice(7)
  if(!location.hash.startsWith('#trust/')||!Object.hasOwn(pages,id)){box.close();return}
  box.innerHTML='<div class="trust-top"><h2 id="trust-title" tabindex="-1"></h2><button aria-label="Close">×</button></div><article><nav aria-label="Trust Center"></nav><p></p></article>'
  box.querySelector('button').onclick=()=>box.close()
@@ -64,8 +47,8 @@ function render(){
   if(k===id||id!=='center'&&k!=='center'&&!(['terms','teacher','student'].includes(id)&&['terms','teacher','student'].includes(k))&&!(['privacy','english','filipino'].includes(id)&&['privacy','english','filipino'].includes(k)))continue
   const a=document.createElement('a');a.href='#trust/'+k;a.textContent=pages[k][0];el.querySelector('nav').append(a)
  }
- if(id==='contact')contact(el)
- else{
+ if(id==='center')el.querySelector('nav').insertAdjacentHTML('beforeend','<a class="developer-mail" href="https://mail.google.com/mail/?view=cm&fs=1&to=learningmathside%40gmail.com&su=Wordside" target="_blank" rel="noopener noreferrer" aria-label="Email the developer in Gmail (opens in a new tab)" title="Email the developer in Gmail"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m4 6 7 5.5q1 .8 2 0L20 6"/></svg></a>')
+ {
   const b=document.createElement('button')
   b.textContent=id==='preferences'?'Got it':'Print or save PDF'
   b.onclick=id==='preferences'?()=>{accept();box.close()}:()=>window.print()

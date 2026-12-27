@@ -18,3 +18,16 @@ body:has(#trust-box[open]){overflow:hidden}
 #trust-note{position:fixed;bottom:12px;left:50%;transform:translateX(-50%);z-index:900;background:#fffcf5;padding:16px;border:1px solid #d6c5e8;border-radius:18px;box-shadow:0 6px 30px #271b3926;width:min(94vw,620px);display:flex;align-items:center;gap:14px;box-sizing:border-box;font:14px/1.5 system-ui;color:#39244c}
 #trust-note a{color:#543174;text-decoration:underline}
 @media print{body:has(#trust-box[open])>*:not(#trust-box),#trust-box button,#trust-box nav{display:none!important}body:has(#trust-box[open]),#trust-box[open]{display:block!important;position:static!important;overflow:visible!important;height:auto!important;max-height:none!important;width:100%!important;box-shadow:none!important}}
+
+.wordside-footer footer.wrap{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:center;max-width:1180px;padding-block:10px}
+.wordside-footer footer.wrap small{font:600 16px Georgia,serif;color:#533868;white-space:nowrap}
+#trust-links{gap:0 clamp(14px,2vw,30px);align-items:center}
+#trust-links a{color:#594968;font:500 14px/1.4 system-ui;text-decoration:none;min-height:44px}
+#trust-links a:hover,#trust-links a:focus-visible{text-decoration:underline;color:#633794}
+.wordside-footer .developer-mail,#trust-box a.developer-mail{display:grid;place-items:center;justify-self:end;width:44px;height:44px;border-radius:50%;color:#563676;background:#eee6fa;text-decoration:none;transition:background .18s,color .18s}
+.wordside-footer .developer-mail:is(:hover,:focus-visible),#trust-box a.developer-mail:hover{color:white;background:#593977}
+@media(max-width:840px){
+ .wordside-footer footer.wrap{grid-template-columns:1fr auto;gap:4px 12px}
+ #trust-links{grid-column:1/-1;grid-row:2;justify-content:center;gap:0 16px;border-top:1px solid #e7ddea}
+ #trust-links a{font-size:13px}
+}
