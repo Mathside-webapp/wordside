@@ -444,3 +444,75 @@ body:has(.library) #modal.chooser[open] h2{margin:0 0 12px;line-height:1.3}
 #assign .legacy-choices{padding:12px;background:#fff6e6;border-radius:10px}
 #assign :is(.choice-area,.key-line)[hidden]{display:none!important}
 @media(max-width:410px){#assign .rubric-heading,#assign .rubric-row{grid-template-columns:minmax(0,1fr) 64px 34px;gap:5px}#assign .rubric-row .tool{width:34px}}
+
+/* Wordside 24: compact icon actions and cohesive account layout. */
+#modal .notice-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:2px 0 10px;border-bottom:1px solid #ebe1f1}
+#modal .notice-toolbar [data-unread]{font-weight:700;color:#685478;font-size:13px}
+#modal .notice-actions{display:flex;align-items:center;justify-content:flex-end;gap:8px;flex-wrap:nowrap}
+#modal .notice-actions .notice-tool{
+ display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:43px;height:43px;min-width:43px;min-height:43px;padding:0;
+ background:#f1eafb;color:#684698;border:1px solid #e0d3ef;border-radius:11px;cursor:pointer
+}
+#modal .notice-actions .notice-tool svg{width:20px;height:20px;margin:0;display:block;flex:none;stroke:currentColor}
+#modal .notice-actions .notice-delete{color:#b51e3d;background:#ffe7eb;border-color:#f1b8c3}
+#modal .notice-actions .notice-on{color:#176748;background:#e4f4eb;border-color:#bcdcc8}
+#modal .notice-actions .notice-off{color:#655970;background:#f0edf2;border-color:#ddd7e3}
+#modal .notice-actions .notice-tool:disabled{opacity:1;cursor:default;border-style:dashed;color:#8d7da1;background:#f7f4fa}
+#modal .notice-actions .notice-delete:disabled{color:#ba5365;background:#fff1f3;border-color:#efc5cd}
+#modal .notice-actions .notice-tool:not(:disabled):hover{filter:brightness(.96);transform:translateY(-1px)}
+#modal .notice-actions .notice-tool:focus-visible,.portrait-upload:focus-within,.account-action:focus-visible{outline:3px solid #a88ace;outline-offset:2px}
+#notice-list .notice-entry button[data-dismiss]{color:#b51e3d;background:#ffe7eb}
+
+/* The menu is a compact row of equal text tiles underneath the trigger. */
+body:has(.library) #modal.chooser[open]{width:min(370px,calc(100vw - 20px));padding:16px 16px 18px;border-radius:18px;background:#fffdf8}
+body:has(.library) #modal.chooser[open] .pick.create-tiles{grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto;grid-auto-rows:auto;gap:8px}
+body:has(.library) #modal.chooser[open] .pick.create-tiles button{
+ min-height:76px;height:100%;padding:12px 6px;justify-content:center;text-align:center;font-size:14px;font-weight:700;line-height:1.3;
+ border:1px solid #e1d6ee;background:#f4eef9;color:#472f61;border-radius:12px;overflow-wrap:normal
+}
+body:has(.library) #modal.chooser[open] .pick.create-tiles button:nth-child(2){background:#f0ebfd;border-color:#dfd3f3}
+body:has(.library) #modal.chooser[open] .pick.create-tiles button:nth-child(3){background:#faf0e6;border-color:#efdec9;color:#705339}
+body:has(.library) #modal.chooser[open] .pick.create-tiles button:is(:hover,:focus-visible){background:#e4f4e9;color:#176748;border-color:#a9d4b9}
+body:has(.library) #modal.chooser[open] h2{font-size:22px;margin:0 0 16px;padding:0 40px 0 2px}
+@media(max-width:340px){body:has(.library) #modal.chooser[open] .pick.create-tiles{grid-template-columns:1fr}body:has(.library) #modal.chooser[open] .pick.create-tiles button{min-height:46px}}
+
+/* Account: a full-width identity panel and two balanced, responsive cards. */
+.library .account-layout{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:20px;align-items:stretch;margin:0 0 24px}
+.library .account-layout .chapter-card{padding:24px;border:1px solid #e6ddee;border-radius:18px;min-width:0;box-sizing:border-box}
+.library .account-layout .account-summary{
+ grid-column:1/-1;display:flex;align-items:center;gap:24px;min-height:176px;position:relative;overflow:hidden;
+ background:linear-gradient(90deg,#271738 4%,#392044ee 49%,#2b17365c),url("../assets/moon-library.webp") right 49%/cover;color:#fffaf4
+}
+.library .account-summary .account-avatar{position:relative;flex:none}
+.library .account-summary .account-initial{display:grid;place-items:center;width:94px;height:94px;border-radius:50%;background:#f2e8ff;color:#573d7a;border:3px solid #fff6e8;font:700 32px/1 Georgia,serif;overflow:hidden}
+.library .account-summary .account-initial img{width:100%;height:100%;object-fit:cover}
+.library .portrait-upload{position:absolute;bottom:-3px;right:-3px;width:37px;height:37px;display:grid;place-items:center;padding:0;margin:0;border:2px solid #fffaf5;border-radius:50%;background:#f0e5ff;color:#603f88;cursor:pointer;overflow:hidden}
+.library .portrait-upload input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;margin:0}
+.library .portrait-upload svg{display:block;pointer-events:none}
+.library .account-summary-copy{min-width:0;position:relative}
+.library .account-summary .account-role{font-size:13px;color:#eddbff;font-weight:700;margin-bottom:5px}
+.library .account-summary h2{font:700 clamp(29px,3vw,44px)/1.07 Georgia,"Playfair Display",serif;color:#fffaf5;margin:0 0 8px;overflow-wrap:anywhere}
+.library .account-summary p{font-size:15px;color:#f5ebfb;margin:0 0 14px;overflow-wrap:anywhere}
+.library .account-summary small{font-size:12px;color:#e9daed}
+.library .account-layout .account-details h2,.library .account-layout .account-settings h2{font-size:22px;margin:0 0 18px;color:#34204b}
+.library .account-details dl{display:grid;grid-template-columns:minmax(0,1fr);margin:0;gap:0}
+.library .account-details dl>div{display:flex;align-items:center;gap:13px;min-width:0;padding:16px 0;border-bottom:1px solid #eee6f1}
+.library .account-details dl>div:last-child{border-bottom:0}
+.library .account-detail-icon,.library .account-action-icon{display:grid;place-items:center;width:43px;height:43px;flex:none;border-radius:11px;background:#f2ebfa;color:#7652a4}
+.library .account-details dl>div>div{min-width:0}
+.library .account-details dt{display:block;color:#72647d;font-size:13px;font-weight:500;margin:0 0 5px}
+.library .account-details dd{font-size:15px;font-weight:700;margin:0;color:#34254b;overflow-wrap:anywhere;line-height:1.5}
+.library .account-actions{display:grid;gap:8px}
+.library .account-action{width:100%;min-height:66px;display:grid;grid-template-columns:43px minmax(0,1fr) 18px;gap:12px;align-items:center;text-align:left;color:#38274d;background:#fcfaff;border:1px solid #eae2ef;border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit}
+.library .account-action strong,.library .account-action small{display:block;line-height:1.35;overflow-wrap:anywhere}
+.library .account-action strong{font-size:14px;font-weight:700;margin:0 0 4px}
+.library .account-action small{color:#776984;font-size:12px}
+.library .account-action svg{display:block}
+.library .account-action.notifications-on .account-action-icon{color:#176748;background:#e4f4eb}
+.library .account-action.account-delete{color:#ac2944;background:#fff6f7;border-color:#efc6cf}
+.library .account-action.account-delete .account-action-icon{color:#af2341;background:#ffe7eb}
+.library .account-action.account-delete small{color:#a25165}
+.library .account-action:not(:disabled):hover{border-color:#cdb5e5;background:#f5effb}
+.library .account-action.account-delete:not(:disabled):hover{border-color:#e4a0b0;background:#ffedf0}
+@media(max-width:850px){.library .account-layout{grid-template-columns:1fr;gap:14px}.library .account-layout .account-summary{grid-column:1;min-height:155px}}
+@media(max-width:500px){.library .account-layout .chapter-card{padding:16px;border-radius:15px}.library .account-summary{gap:13px}.library .account-summary .account-initial{width:66px;height:66px;font-size:24px}.library .portrait-upload{width:32px;height:32px}.library .account-summary h2{font-size:27px}.library .account-summary p{font-size:13px}.library .account-action{padding:9px;grid-template-columns:38px minmax(0,1fr) 14px;gap:9px}.library .account-action-icon,.library .account-detail-icon{width:38px;height:38px}}

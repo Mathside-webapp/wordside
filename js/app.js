@@ -2,7 +2,7 @@ import {signInTarget} from "./login-id.js?v=22";
 import {status as workStatus,markSheet,bindMarks,paginate} from "./assessment.js?v=21";
 import {filePicker,bindFiles,sendOutput,getOutput,peerPicker} from "./outputs.js?v=20";
 import {reviewTools,annotate,reviewImages} from "./review.js?v=20";
-import {inbox,groupWork} from "./inbox.js?v=21";
+import {inbox,groupWork} from "./inbox.js?v=24";
 import {ask} from "./dialogs.js?v=22";
 import { collaborative, modes, manageTeam } from "./teams.js?v=21";
 import { sectionPicker } from "./sections.js?v=18";
@@ -709,9 +709,10 @@ async function pushSettings(enable){
  await pushCall({action:"register",sub:sub.toJSON()});
  localStorage.setItem("wordside:alerts",me.id);
 }
-function alertsButton(){
+function alertsButton(iconsOnly=false){
  if(demo)return "";
  const on=localStorage["wordside:alerts"]===me.id;
+ if(iconsOnly){const label=on?"Disable device notifications":"Enable device notifications";return '<button type="button" class="notice-tool '+(on?"notice-on":"notice-off")+'" data-action="alerts" data-value="'+(on?"off":"on")+'" title="'+label+'" aria-label="'+label+'" aria-pressed="'+on+'">'+icon(on?"bell":"bell-off",20)+'</button>'}
  return btn(on?"Disable device notifications":"Enable device notifications","alerts",on?"off":"on",on?"btn muted-action":"btn success-action","bell");
 }
 async function teams(id){
@@ -729,7 +730,7 @@ let postponedRelease=0;
 function checkVersion(){
  if(modal.open||document.querySelector("form,.workspace, #release-notice")||document.hidden)return;
  fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
-  if(!(v.release>23)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
+  if(!(v.release>24)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
   const notice=document.createElement("dialog");
   notice.id="release-notice";
   notice.setAttribute("aria-labelledby","release-title");
@@ -758,19 +759,19 @@ function teacherProfile() {
         }),
     ],
   ];
-  return (
-    teacherHeading("Account") +
-    `<div class="chapter-grid profile-grid">
-    <section class="chapter-card">${profileIdentity()}
-    <label class="portrait-picker">${icon("image", 17)} Choose profile picture<input type="file" id="portrait-file" accept="image/png,image/jpeg,image/webp"></label><small class="portrait-note">Synced across devices. Maximum 1 MB.</small>
-    <dl>${details.map(([symbol, label, value]) => `<div><dt>${icon(symbol, 18)}${label}</dt><dd>${esc(value || "Not provided")}</dd></div>`).join("")}</dl></section>
-    <section class="chapter-card"><h2>Preferences &amp; security</h2>
-      ${alertsButton()}
-      ${btn("View classes", "nav", "Classes", "member-action", "users")}
-      ${demo ? "" : btn("Change password", "password", "", "member-action", "key-round")}
-      ${btn("Sign out", "logout", "", "member-action", "log-out")}
-      ${demo?"":btn("Delete account","closeTeacher","","member-action danger","trash-2")}</section></div>`
-  );
+  const initials=me.name.trim().split(/\s+/).slice(0,2).map(word=>word[0]).join("").toUpperCase();
+  const photo=me.prefs?.portrait;
+  const on=!demo&&localStorage["wordside:alerts"]===me.id;
+  const action=(title,description,symbol,name,value="",extra="")=>`<button type="button" class="account-action ${extra}" data-action="${name}" data-value="${value}"><span class="account-action-icon">${icon(symbol,21)}</span><span><strong>${title}</strong><small>${description}</small></span>${icon("chevron-right",17)}</button>`;
+  return teacherHeading("Account")+`<div class="account-layout">
+    <section class="chapter-card account-summary"><div class="account-avatar"><span class="account-initial" aria-hidden="true">${photo?`<img src="${esc(photo)}" alt="">`:esc(initials)}</span><label class="portrait-upload" title="Change profile picture">${icon("image",19)}<input type="file" id="portrait-file" aria-label="Change profile picture" accept="image/png,image/jpeg,image/webp"></label></div><div class="account-summary-copy"><div class="account-role">Teacher</div><h2>${esc(me.name)}</h2><p>${esc(me.email||"Teacher")}</p><small>Profile picture · JPG, PNG or WebP · Up to 1 MB</small></div></section>
+    <section class="chapter-card account-details"><h2>Profile details</h2><dl>${details.map(([symbol,label,value])=>`<div><span class="account-detail-icon">${icon(symbol,21)}</span><div><dt>${label}</dt><dd>${esc(value||"Not provided")}</dd></div></div>`).join("")}</dl></section>
+    <section class="chapter-card account-settings"><h2>Preferences &amp; security</h2><div class="account-actions">
+    ${demo?"":action(on?"Disable device notifications":"Enable device notifications",on?"Device notifications are enabled":"Device notifications are disabled",on?"bell":"bell-off","alerts",on?"off":"on",on?"notifications-on":"")}
+    ${action("View classes","Manage your classrooms","users","nav","Classes")}
+    ${demo?"":action("Change password","Update your sign-in password","key-round","password")}
+    ${action("Sign out","End this session","log-out","logout")}
+    ${demo?"":action("Delete account","Permanently remove your account and associated records","trash-2","closeTeacher","","account-delete")}</div></section></div>`;
 }
 function teacherContent() {
   if (section === "Overview") return dashboard();
@@ -1542,7 +1543,7 @@ document.onclick = async (e) => {
     }
     if(action==="quick"&&section==="Overview"){
       createSource=b;
-      show("Create",'<div class="pick">'+["Classroom","Activity","Performance task"].map((title,i)=>`<button type="button" aria-label="Create ${title.toLowerCase()}" data-action="${i?"quickTask":"class"}" data-value="${["","Activity","Performance task"][i]}">${title}</button>`).join("")+'</div>');
+      show("Create",'<div class="pick create-tiles">'+["Classroom","Activity","Performance task"].map((title,i)=>`<button type="button" aria-label="Create ${title.toLowerCase()}" data-action="${i?"quickTask":"class"}" data-value="${["","Activity","Performance task"][i]}">${title}</button>`).join("")+'</div>');
       positionChooser();chooserMotion();return;
     }
     if (action === "quickTask") create(v);

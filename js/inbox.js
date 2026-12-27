@@ -10,7 +10,7 @@ export function inbox({api,current,icon,show,esc,fmt,toast,settings,openWork}){
  function paint(){
   const list=document.querySelector("#notice-list");
   if(!list)return;
-  const dlg=list.closest("dialog");if(dlg){dlg.querySelector("[data-read]").disabled=!rows.some(n=>!n.seen);dlg.querySelector("[data-clear-read]").disabled=!rows.some(n=>n.seen)}
+  const dlg=list.closest("dialog");if(dlg){dlg.querySelector("[data-read]").disabled=!rows.some(n=>!n.seen);dlg.querySelector("[data-clear-read]").disabled=!rows.some(n=>n.seen);const count=dlg.querySelector("[data-unread]");if(count)count.textContent=rows.filter(n=>!n.seen).length+" unread"}
   list.innerHTML=rows.map(n=>'<article class="notice-entry '+(n.seen?"":"unread")+'"><button type="button" data-notice="'+n.id+'"><strong>'+esc(n.heading)+'</strong><span>'+esc(n.detail)+'</span><small>'+esc(fmt(n.available))+'</small></button><button type="button" aria-label="Delete notification" data-dismiss="'+n.id+'">'+icon("trash-2",17)+'</button></article>').join("")||"<p>No notifications in the past seven days.</p>";
  }
  async function sync(force=false){
@@ -36,13 +36,13 @@ export function inbox({api,current,icon,show,esc,fmt,toast,settings,openWork}){
   return '<button class="word-bell" type="button" title="Notifications" aria-label="Notifications" data-action="inbox">'+icon("bell",22)+'<span></span></button>';
  }
  async function open(){
-  show("Notifications",'<div class="notice-actions"><button type="button" class="btn" data-read>Mark all read</button><button type="button" class="btn danger-action" data-clear-read>Delete read</button>'+settings()+'</div><div id="notice-list" aria-live="polite">Checking notifications…</div>');
+  show("Notifications",'<div class="notice-toolbar"><span data-unread aria-live="polite">Notifications</span><div class="notice-actions"><button type="button" class="notice-tool" title="Mark all read" aria-label="Mark all read" data-read disabled>'+icon("check-check",20)+'</button><button type="button" class="notice-tool notice-delete" title="Delete read notifications" aria-label="Delete read notifications" data-clear-read disabled>'+icon("trash-2",20)+'</button>'+settings(true)+'</div></div><div id="notice-list" aria-live="polite">Checking notifications…</div>');
   const list=document.querySelector("#notice-list"),dlg=list.closest("dialog");
   dlg.querySelector("[data-read]").onclick=async e=>{
     const button=e.currentTarget;button.disabled=true;
     const {error}=await api.from("notices").update({seen:true}).eq("recipient",owner).eq("seen",false);
     if(!error){rows.forEach(n=>n.seen=true);badge();paint()}else dlg.querySelector("[role=alert]").textContent="Unable to mark notifications read.";
-    button.disabled=false;
+    if(error)button.disabled=false;
   };
   dlg.querySelector("[data-clear-read]").onclick=async e=>{
    const button=e.currentTarget,ids=rows.filter(n=>n.seen).map(n=>n.id);if(!ids.length)return;
