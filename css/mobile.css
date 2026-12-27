@@ -1,0 +1,74 @@
+/* Teacher navigation uses the same sidebar on both sides of the breakpoint. */
+.library :is(.teacher-toggle,.teacher-dismiss,.teacher-create),#teacher-menu:not([open]){display:none}
+#teacher-menu[open]{position:fixed;inset:0 auto 0 0;margin:0;padding:0;width:min(320px,88vw);max-width:none;height:100dvh;max-height:none;border:none;border-radius:0 20px 20px 0;background:#271939;overflow:hidden}
+#teacher-menu aside{display:block;position:relative;inset:auto;width:100%;height:100%;min-height:0;overflow:auto;overscroll-behavior:contain;transform:none;visibility:visible;padding:calc(18px + env(safe-area-inset-top)) 14px calc(24px + env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+#teacher-menu aside .brand{display:flex;max-width:calc(100% - 54px);font-size:23px;gap:7px;margin:0 0 22px 6px;min-height:44px}
+#teacher-menu aside .navitem{width:100%;align-items:center;min-height:46px;line-height:1.4;text-align:left;white-space:normal}
+#teacher-menu aside .navitem svg{flex:none}
+#teacher-menu .teacher-dismiss,.library .teacher-toggle{place-items:center;border:0;border-radius:13px;width:44px;height:44px;flex:0 0 44px;padding:0}
+#teacher-menu .teacher-dismiss{display:grid;position:absolute;top:calc(18px + env(safe-area-inset-top));right:12px;background:#ffffff20;color:white;z-index:4}
+#teacher-menu button:focus-visible{outline:2px solid #f6dc97;outline-offset:2px}
+@media(prefers-reduced-motion:no-preference){
+ #teacher-menu[open]{animation:wsSlideIn .23s ease-out}
+ @keyframes wsSlideIn{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+}
+@media(max-width:1050px){
+ .library .teacher-toggle{display:grid;background:#f1eafa;color:#533478}
+ .library .teacher-create:not(:empty){display:flex}
+ .library .teacher-create .tool{height:44px;width:44px;padding:0;border-radius:14px}
+ .library .body>.content{padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+ body:has(.library) #status:not(:empty){bottom:calc(18px + env(safe-area-inset-bottom))}
+ .library .mast{display:flex;align-items:center;gap:10px;height:auto;min-height:68px;padding:10px clamp(10px,3vw,24px)}
+ .library .mast strong{display:block;flex:1;min-width:0;white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.22;font-size:clamp(17px,3vw,22px)}
+ .library .mast .user{display:flex;align-items:center;gap:10px;flex:none}
+ .library .mast .profile{min-height:44px;min-width:44px;justify-content:center}
+ .library .mast .user .word-bell{flex-basis:44px;width:44px;height:44px}
+ .library .mast .profile span:last-child{max-width:18vw;overflow-wrap:anywhere}
+}
+@media(max-width:780px){
+ .library .mast .profile{width:44px;padding:0}
+ .library .mast .profile span:not(.avatar){display:none}
+ .library .content :is(.chapter-toolbar,.work-controls,.account-actions,.record-filters),#modal :is(.dialog-actions,.release-actions,.credential-buttons){gap:12px;flex-wrap:wrap}
+ .library .content :is(.chapter-card,.chapter-head,.chapter-head>div,.shelves section),.enchanted .content :is(.task>div,.studio-link,.study-title>div){min-width:0;overflow-wrap:anywhere}
+ :is(.library,.enchanted) .content :is(h1,h2,h3,strong,small),#modal :is(h2,h3,label){overflow-wrap:anywhere}
+ :is(.library,.enchanted) .content .btn,#modal .dialog-actions button{min-height:44px;max-width:100%;white-space:normal;line-height:1.35}
+ :is(.library,.enchanted) .record-tabs{gap:8px;flex-wrap:wrap}
+ :is(.library,.enchanted) .record-tabs button{min-height:44px;white-space:normal;line-height:1.35}
+ .enchanted .mast{gap:8px;padding-inline:12px}
+ .dash.student.enchanted .mast .user{gap:10px}
+ .enchanted .mast strong{min-width:0;white-space:normal;overflow-wrap:anywhere}
+ .enchanted .content .task:not([hidden]){column-gap:14px;row-gap:10px}
+ .enchanted .studio-link small{line-height:1.45;padding-top:8px}
+ .enchanted .record-tabs.kinds{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ #modal:not(.enchanted-access) .dialog-actions{display:flex;gap:12px;flex-wrap:wrap}
+ #modal .dialog-actions button{flex:1 1 118px}
+ #modal.enchanted-access .consent{align-items:flex-start;gap:10px;line-height:1.5}
+ #modal.enchanted-access .consent input{flex:none;margin-top:2px}
+ #modal.enchanted-access .oauth-divider{margin-block:16px}
+ #trust-box .trust-top{gap:16px;padding:14px 16px}
+ #trust-box article{padding:16px}
+ #trust-box article p::first-letter{float:none;font:inherit;margin:0}
+ #trust-box nav{gap:6px 18px}
+ #trust-note{max-width:calc(100vw - 24px);bottom:calc(10px + env(safe-area-inset-bottom));padding:12px;gap:10px}
+ body:has(#trust-note) .wordside-footer{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+}
+@media(max-width:480px){
+ .library .mast{gap:8px;padding-inline:10px}
+ .library .mast .user{gap:8px}
+ .library .chapter-head{gap:12px;height:auto}
+ .library .chapter-head h1{font-size:23px;line-height:1.18}
+ .library .work-controls .panel-create{padding:12px}
+ .enchanted .mast .academy-logo{display:none}
+ .enchanted .mast strong{font-size:14px;line-height:1.25}
+ .enchanted .record-tabs.kinds{display:flex;flex-wrap:wrap}
+ .enchanted .record-tabs.kinds button{flex:1 1 105px}
+ .wordside-footer #trust-links{gap:4px 18px;padding-block:6px}
+}
+@media(max-width:380px){
+ .library .mast:has(.teacher-create:not(:empty)){display:grid;grid-template-columns:44px minmax(0,1fr)}
+ .library .mast:has(.teacher-create:not(:empty)) strong{grid-column:1/-1;grid-row:2;padding:0 4px 3px}
+ .library .mast .user{justify-self:end}
+ .dash.student.enchanted .mast{padding-inline:8px;gap:6px}
+ .dash.student.enchanted .mast .user{gap:8px}
+ .library .content .record-tabs button{flex:1 1 95px}
+}

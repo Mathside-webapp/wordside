@@ -656,19 +656,34 @@ const ledger = records({
   modal,
   toast,
 });
-function dock() {
-  const tab = (label, action, dest, i) =>
-    dest==="Submissions"?submissionNav(label,"dock-tab"+(dest===section?" current":""),i):btn(
-      label,
-      action,
-      dest,
-      "dock-tab" + (dest === section ? " current" : ""),
-      i,
-    );
-  return `<nav class="teacher-dock" aria-label="Teacher navigation">
- ${tab("Home", "nav", "Overview", "house")}${tab("Review", "nav", "Submissions", "inbox")}
- ${section==="Overview"?btn("Create","quick","","tool dock-create",""):section==="Classes"?tool("Create class","class","","plus"):["Activities","Performance Tasks"].includes(section)?tool("Create","new","","plus"):tool("My account","nav","Account","circle-user-round")}
- ${tab("Class Record", "nav", "Class Record", "table-2")}${tab("More", "drawer", "", "ellipsis")}</nav>`;
+const teacherMobile=matchMedia("(max-width: 1050px)");
+teacherMobile.addEventListener("change",()=>document.querySelector("#teacher-menu[open]")?.close());
+function mobileCreate(){
+  if(section==="Overview")return tool("Create","quick","","plus");
+  if(section==="Classes")return tool("Create class","class","","plus");
+  if(["Activities","Performance Tasks"].includes(section))return tool("Create "+(section==="Activities"?"activity":"performance task"),"new","","plus");
+  return "";
+}
+function bindTeacherMenu(root){
+ const trigger=root.querySelector(".teacher-toggle"),panel=root.querySelector("#teacher-menu"),side=root.querySelector("aside");
+ const dismiss=side.querySelector(".teacher-dismiss");
+ trigger.onclick=()=>{
+   if(!teacherMobile.matches||panel.open)return;
+   panel.append(side);
+   panel.showModal();
+   trigger.setAttribute("aria-expanded","true");
+   dismiss.focus({preventScroll:true});
+   side.scrollTop=0;
+ };
+ panel.onclick=e=>{
+   if(e.target===panel||e.target.closest("button"))panel.close();
+ };
+ panel.onclose=()=>{
+   if(panel.open)return;
+   root.prepend(side);
+   trigger.setAttribute("aria-expanded","false");
+   if(root.isConnected&&teacherMobile.matches&&!document.querySelector("dialog[open]"))trigger.focus({preventScroll:true});
+ };
 }
 const teacherPages = {
   Classes: [
@@ -857,7 +872,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=40;
+const WORDSIDE_RELEASE=41;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1186,12 +1201,14 @@ function render(next = section, navigating = false) {
     )
     .join("");
   if (isTeacher()) {
-    page.innerHTML = `<div class="dash teacher library"><aside>${brand}
+    page.innerHTML = `<div class="dash teacher library"><aside aria-label="Teacher navigation"><button type="button" class="teacher-dismiss" aria-label="Close navigation">${icon("x",22)}</button>${brand}
     <div class="nav-group">Workspace</div>${nav}</aside>
-    <div class="body"><header class="mast"><strong>${esc(section)}</strong>
+    <dialog id="teacher-menu" aria-label="Teacher navigation"></dialog>
+    <div class="body"><header class="mast"><button type="button" class="teacher-toggle" aria-label="Open navigation" aria-controls="teacher-menu" aria-expanded="false" aria-haspopup="dialog">${icon("menu",24)}</button><strong>${esc(section)}</strong>
     <div class="user">${demo ? "<small>Local demo</small>" : ""}
-    ${notices.bell()}<button class="profile" data-action="profile" aria-haspopup="dialog" aria-label="Open account"><span class="avatar">${me.prefs?.portrait ? `<img src="${esc(me.prefs?.portrait)}" alt="">` : esc(me.name.slice(0, 1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
-    </div></header><div class="content" ${shimmer ? 'aria-busy="true"' : ""}>${shimmer ? panelSkeleton(section) : content()}</div></div>${dock()}</div>`;
+    <span class="teacher-create">${mobileCreate()}</span>${notices.bell()}<button class="profile" data-action="profile" aria-haspopup="dialog" aria-label="Open account"><span class="avatar">${me.prefs?.portrait ? `<img src="${esc(me.prefs?.portrait)}" alt="">` : esc(me.name.slice(0, 1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
+    </div></header><div class="content" ${shimmer ? 'aria-busy="true"' : ""}>${shimmer ? panelSkeleton(section) : content()}</div></div></div>`;
+    bindTeacherMenu($(".library"));
     if (shimmer) revealPanel($(".library .content"));else mountTools();
     scrollTo(0, 0);
     return;
