@@ -361,7 +361,8 @@ const key = (id) =>
   "draft:" + me.id + ":" + id + ":" + lastVersion(id)+(assignment(id)?.question_revision?":q"+assignment(id).question_revision:"");
 const empty = (text) => `<p class="empty">${text}</p>`;
 function row(title, sub, label, action, id, i = "book-open") {
-  return `<button class="task" data-action="${action}" data-value="${esc(id)}"><span class="badge">${icon(i)}</span><span><b>${esc(title)}</b><small>${sub}</small></span><strong>${esc(label)}</strong>${icon("chevron-right", 16)}</button>`;
+  const tone=/missed|overdue/i.test(label)?"miss":/late|revise|draft|requested/i.test(label)?"attention":/submitted|graded|^\d.*\/|^v\d.*\//i.test(label)?"done":"open";
+  return `<button class="task" data-tone="${tone}" data-action="${action}" data-value="${esc(id)}"><span class="badge">${icon(i)}</span><span><b>${esc(title)}</b><small>${sub}</small></span><strong>${esc(label)}</strong>${icon("chevron-right", 16)}</button>`;
 }
 function task(a,group=[a]) {
   if(!Array.isArray(group))group=[a];
@@ -534,13 +535,35 @@ function studyHome(){
  const list=all.filter(a=>Math.max(0,studioGroups.findIndex(g=>g[2].includes(a.category)))===i);
  return '<button type="button" class="studio-link" data-action="openStudio" data-value="'+i+'"><span class="studio-cover"></span><span>'+icon(symbol)+' '+title+'</span><small>'+list.filter(a=>due.includes(a)).length+' pending · '+list.length+' assigned</small></button>'
  }).join("");
- return '<div class="academy"><small>'+esc(new Date().toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric",timeZone:"Asia/Manila"}))+'</small><h1>Welcome, '+esc(me.name)+'</h1><p>'+ (next?'Up next · '+esc(next.title):'You’re all caught up.')+'</p>'+(next?btn("Open task","task",next.id,"btn primary","arrow-right"):btn("My tasks","nav","Tasks","btn primary","clipboard-list"))+'</div><h2>Learning studios</h2><div class="studio-shelf">'+shelves+'</div><div class="cols"><div>'+panel("Pending tasks",due.slice(0,4).map(task).join("")||empty("No pending tasks."))+btn("All tasks","nav","Tasks","btn","arrow-right")+'</div><div>'+panel("Teacher feedback",feedback.slice(0,3).map(response).join("")||empty("Your teacher’s comments will appear here."))+btn("View feedback","nav","Feedback","btn","message-square")+'</div></div>'
+ return '<div class="study-start"><div class="academy"><small>'+esc(new Date().toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric",timeZone:"Asia/Manila"}))+'</small><h1>Welcome, '+esc(me.name)+'</h1><p>'+ (next?due.length+' pending · '+esc(next.title):'You’re all caught up.')+'</p>'+(next?btn("Open task","task",next.id,"btn primary","arrow-right"):btn("My tasks","nav","Tasks","btn primary","clipboard-list"))+'</div><div class="study-queue">'+panel("Up next",[next,...due.filter(a=>a!==next)].filter(Boolean).slice(0,2).map(task).join("")||empty("No pending work."))+btn("All tasks","nav","Tasks","btn","arrow-right")+'</div></div><h2>Learning studios</h2><div class="studio-shelf">'+shelves+'</div><div class="cols"><div>'+panel("Recently submitted",work().slice(0,3).map(response).join("")||empty("Your submissions will appear here."))+btn("View grades","nav","Grades","btn","file-text")+'</div><div>'+panel("Teacher feedback",feedback.slice(0,3).map(response).join("")||empty("Your teacher’s comments will appear here."))+btn("View feedback","nav","Feedback","btn","message-square")+'</div></div>'
+}
+function quickIcon(label,action,symbol,value=""){
+ return '<button type="button" class="quick-icon" title="'+esc(label)+'" aria-label="'+esc(label)+'" data-action="'+action+'" data-value="'+esc(value)+'">'+icon(symbol,20)+'</button>';
+}
+function studentFrame(){
+ const body=content();
+ if(section==="Home")return body;
+ const meta={
+ "Tasks":["clipboard-list","Assignments and performance tasks"],
+ "My Classes":["users","Classwork by section"],
+ "Grades":["file-text","Scores and submission history"],
+ "Feedback":["message-square","Teacher comments and revisions"],
+ "Academic Progress":["target","Skills and supporting classwork"],
+ "Calendar":["calendar-days","Class deadlines and personal reminders"],
+ "Account":["circle-user-round","Profile and preferences"]
+ }[section];
+ if(!meta)return body;
+ return '<div class="study-title"><span>'+icon(meta[0],26)+'</span><div><h1>'+esc(section)+'</h1><p>'+meta[1]+'</p></div></div><div class="study-pages">'+body+'</div>';
+}
+function studentProfile(){
+ const pic=photoFor(me.id);
+ return '<div class="student-profile"><section><div class="portrait-disc">'+(pic?'<img src="'+esc(pic)+'" alt="">':esc(me.name.slice(0,1)))+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Choose profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?alertsButton()+btn("Change password","password"):"")+btn("Switch to "+(document.body.classList.contains("night")?"light":"dark")+" mode","theme","","btn",document.body.classList.contains("night")?"sun":"moon")+btn("Sign out","logout")+'</section></div>';
 }
 function studentShell(nav){
  const logo='<button type="button" data-action="nav" data-value="Home" class="academy-logo" aria-label="Wordside home"></button>';
  const mobile=matchMedia("(max-width: 900px)");
  const portrait=photoFor(me.id);
- page.innerHTML='<div class="dash student enchanted"><button class="academy-shade" aria-label="Close menu" tabindex="-1"></button><aside id="academy-menu" aria-label="Student navigation"><div>'+logo+'<button class="academy-close" aria-label="Close menu">'+icon("x")+'</button></div>'+nav+btn("Sign out","logout","","navitem","log-out")+'</aside><div class="body"><header class="mast"><button class="academy-menu" aria-controls="academy-menu" aria-label="Toggle navigation">'+icon("menu",23)+'</button>'+logo+'<strong>'+esc(section)+'</strong><div class="user">'+notices.bell()+'<button aria-label="Refresh" data-action="refresh" class="academy-refresh">'+icon("refresh-cw")+'</button><button class="avatar" data-action="nav" data-value="Account" aria-label="Account">'+(portrait?'<img class="learner-photo" src="'+esc(portrait)+'" alt="">':esc(me.name.slice(0,1)))+'</button></div></header><div class="content">'+content()+'</div></div></div>';
+ page.innerHTML='<div class="dash student enchanted" data-panel="'+esc(section)+'"><button class="academy-shade" aria-label="Close menu" tabindex="-1"></button><aside id="academy-menu" aria-label="Student navigation"><div>'+logo+'<button class="academy-close" aria-label="Close menu">'+icon("x")+'</button></div>'+nav+btn("Sign out","logout","","navitem","log-out")+'</aside><div class="body"><header class="mast"><button class="academy-menu" title="Toggle navigation" aria-controls="academy-menu" aria-label="Toggle navigation">'+icon("menu",23)+'</button>'+logo+'<strong>'+esc(section)+'</strong><div class="user">'+notices.bell()+'<button aria-label="Refresh" data-action="refresh" title="Refresh" class="academy-refresh">'+icon("refresh-cw")+'</button><button class="avatar" title="Account" data-action="nav" data-value="Account" aria-label="Account">'+(portrait?'<img class="learner-photo" src="'+esc(portrait)+'" alt="">':esc(me.name.slice(0,1)))+'</button></div></header><div class="content">'+studentFrame()+'</div></div></div>';
  const root=$(".enchanted"),toggle=root.querySelector(".academy-menu"),side=root.querySelector("aside"),body=root.querySelector(".body");
  function set(open){root.classList.toggle("expanded",open);side.inert=!open;body.inert=mobile.matches&&open;toggle.setAttribute("aria-expanded",String(open))}
  function close(){set(false);toggle.focus()}
@@ -709,7 +732,7 @@ function learnerRecords(grades){
  });
  return entries.length?"<h4>"+(kind==="Activity"?"Activities":"Performance tasks")+"</h4>"+entries.join(""):"";
  }).join(""):list.map(task).join("");
- return panel("English "+c.grade+" · "+c.name,"<p>"+done+" of "+list.length+" submitted</p>"+(rows||empty("No published tasks yet.")));
+ return panel("English "+c.grade+" · "+c.name,(list.length?'<progress aria-label="Submitted work" max="'+list.length+'" value="'+done+'"></progress>':"")+"<p>"+done+" of "+list.length+" submitted</p>"+(rows||empty("No published tasks yet.")));
  }).join("")||empty("No active classes yet.");
 }
 function statusPanel(teacherView){
@@ -725,7 +748,7 @@ function statusPanel(teacherView){
   }
  }
  const items=rows.filter(x=>taskView==="All"||x.state===taskView);
- const kinds=teacherView?"":'<div class="record-tabs">'+["All","Activity","Performance task"].map((k,i)=>'<button data-action="studentKind" data-value="'+k+'" aria-pressed="'+(studentKind===k)+'">'+["All work","Activities","Performance tasks"][i]+'</button>').join("")+'</div>';
+ const kinds=teacherView?"":'<div class="record-tabs kinds">'+["All","Activity","Performance task"].map((k,i)=>'<button data-action="studentKind" data-value="'+k+'" aria-pressed="'+(studentKind===k)+'">'+["All work","Activities","Performance tasks"][i]+'</button>').join("")+'</div>';
  return kinds+'<div class="record-tabs">'+tabs.map(t=>'<button data-action="statusTab" data-value="'+t+'" aria-pressed="'+(t===taskView)+'">'+t+' · '+rows.filter(x=>t==="All"||x.state===t).length+'</button>').join("")+'</div><input aria-label="Search tasks" id="filter" placeholder="Search by title or name">'+(items.map(x=>x.draw()).join("")||empty("No matching work yet."));
 }
 async function checked(query){
@@ -950,6 +973,7 @@ function profileArchive(){
 function content() {
   if (isTeacher()) return teacherContent();
   if (!section || ["Overview", "Home"].includes(section)) return dashboard();
+  if(section==="Account"&&me.role==="student")return studentProfile();
   if (section === "Account")
     return panel(
       me.name,
@@ -1204,12 +1228,12 @@ async function studio(a,s){
   const cleared=!t&&!s&&clearedAttempt(a.id);
   const instructions = panel(
     a.title,
-    `${cleared?'<div class="cleared-notice"><strong>Submission cleared</strong><p>Reason: '+esc(cleared.cleared)+'</p><small>Open a new attempt when you are ready. For shared work, your designated submitter sends it for the team.</small></div>':""}${teamNote || (a.team_size>1&&!demo?btn("View team members","teams",a.id)+"<p>One person submits for the team. Feedback and scores are shared.</p>":"")}<small>${a.kind === "Activity" ? esc(a.category) : "Performance task"} · ${a.points} points · Attachments ${a.require_output?"required":"optional"} · Due ${fmt(a.due_at)}</small>${a.competency ? "<p><strong>Competency</strong> · " + esc(a.competency) + "</p>" : ""}<p class="prose">${esc(a.prompt)}</p>${a.passage ? btn("A−", "size", "-1") + btn("A+", "size", "1") + '<article class="prose">' + course.prose(a.passage) + "</article>" : ""}${course.materials(a)}${multi && t && !s ? course.answers(a) : ""}`,
+    `${cleared?'<div class="cleared-notice"><strong>Submission cleared</strong><p>Reason: '+esc(cleared.cleared)+'</p><small>Open a new attempt when you are ready. For shared work, your designated submitter sends it for the team.</small></div>':""}${teamNote || (a.team_size>1&&!demo?btn("View team members","teams",a.id)+"<p>One person submits for the team. Feedback and scores are shared.</p>":"")}<small>${a.kind === "Activity" ? esc(a.category) : "Performance task"} · ${a.points} points · Attachments ${a.require_output?"required":"optional"} · Due ${fmt(a.due_at)}</small>${a.competency ? "<p><strong>Competency</strong> · " + esc(a.competency) + "</p>" : ""}<p class="prose">${esc(a.prompt)}</p>${a.passage ? quickIcon("Decrease reading size","size","minus","-1") + quickIcon("Increase reading size","size","plus","1") + '<article class="prose">' + course.prose(a.passage) + "</article>" : ""}${course.materials(a)}${multi && t && !s ? course.answers(a) : ""}`,
   );
   const submitted = s
     ? panel(
         "Response · " + s.version,
-        `${s.auto_count?"<p>Automatically checked · "+s.auto_correct+" of "+s.auto_count+" correct</p>":""}${s.requested?"<p>Resubmission requested · Awaiting teacher decision</p>":a.allow_retry!==false&&canSend&&!demo&&!t&&!closed&&!editable&&latest(a.id)?.id===s.id?btn("Request resubmission","requestRevision",s.id):""}<b>${person(s.student_id)}</b><small>${fmt(s.created_at)}</small>${(s.outputs||[]).map((file,i)=>btn("Download · "+file.name,"output",s.id+":"+i)).join("")}${multi ? course.answers(a, s.answers) : `<article class="prose">${esc(s.body)}</article>`}`,
+        `${s.auto_count?"<p>Automatically checked · "+s.auto_correct+" of "+s.auto_count+" correct</p>":""}${s.requested?"<p>Resubmission requested · Awaiting teacher decision</p>":a.allow_retry!==false&&canSend&&!demo&&!t&&!closed&&!editable&&latest(a.id)?.id===s.id?btn("Request resubmission","requestRevision",s.id,"btn","undo-2"):""}<b>${person(s.student_id)}</b><small>${fmt(s.created_at)}</small>${(s.outputs||[]).map((file,i)=>btn("Download · "+file.name,"output",s.id+":"+i,"btn","arrow-down")).join("")}${multi ? course.answers(a, s.answers) : `<article class="prose">${esc(s.body)}</article>`}`,
       )
     : "";
   const feedback = r
@@ -1221,7 +1245,7 @@ async function studio(a,s){
   const editor = editable
     ? panel(
         a.category === "Writing" ? "Writing Studio" : "Your answer",
-        `<form id="answer" data-id="${a.id}">${multi ? course.answers(a, values, true) : area("Response", "body", answer,'maxlength="50000"')}<small id="count"></small>${peers}${filePicker(a)}<div class="row">${btn("Save draft", "draft", a.id)}${submit(s ? "Submit revision" : "Submit")}</div></form>`,
+        `<form id="answer" data-id="${a.id}">${multi ? course.answers(a, values, true) : area("Response", "body", answer,'maxlength="50000"')}<small id="count"></small>${peers}${filePicker(a)}<div class="row">${quickIcon("Save draft","draft","save",a.id)}${submit(s ? "Submit revision" : "Submit")}</div></form>`,
       )
     : "";
   const grading =
@@ -1242,7 +1266,7 @@ async function studio(a,s){
         )
       : "";
   $(".content").innerHTML =
-    `<div class="workhead">${btn("Back", "nav", section, "plain", "arrow-left")}<h1>${t ? (s ? "Check submission" : esc(a.kind)) : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t&&!s&&!demo&&!cls(a.class_id).archived?btn(a.archived?"Reopen missing only":"Archive","archiveWork",a.id):""}${t && !s && !closed ? tool("Delete classwork", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${submitted}<div id="image-reviews"></div></div><div>${feedback}${grading}${t&&s&&!closed&&!demo?toolsForReview().controls(a,s,r):""}${editor}${list}${(t?data.cleared||[]:[]).filter(x=>x.assignment_id===a.id).map(x=>"<p>Cleared · "+person(x.student_id)+" · v"+x.version+" · "+esc(x.cleared)+" · "+fmt(x.cleared_at)+"</p>").join("")}</div></div>`;
+    `<div class="workhead">${t?btn("Back", "nav", section, "plain", "arrow-left"):quickIcon("Back to "+section,"nav","arrow-left",section)}<h1>${t ? (s ? "Check submission" : esc(a.kind)) : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t&&!s&&!demo&&!cls(a.class_id).archived?btn(a.archived?"Reopen missing only":"Archive","archiveWork",a.id):""}${t && !s && !closed ? tool("Delete classwork", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${submitted}<div id="image-reviews"></div></div><div>${feedback}${grading}${t&&s&&!closed&&!demo?toolsForReview().controls(a,s,r):""}${editor}${list}${(t?data.cleared||[]:[]).filter(x=>x.assignment_id===a.id).map(x=>"<p>Cleared · "+person(x.student_id)+" · v"+x.version+" · "+esc(x.cleared)+" · "+fmt(x.cleared_at)+"</p>").join("")}</div></div>`;
   if($("#grade")){bindMarks($("#grade"));bindFeedback($("#grade"))}
   if(s?.outputs?.length&&api)reviewImages($("#image-reviews"),s,r,api,!!$("#grade"));
   if (editable){
@@ -1441,6 +1465,7 @@ document.onclick = async (e) => {
       dark = !dark;
       localStorage.theme = dark ? "dark" : "light";
       theme();
+      if(me.role==="student"&&section==="Account")render();
     }
     if(action==="nav"&&v==="Tasks"&&me.role==="student"){studentKind="All";taskView="All"}
     if(action==="openStudio"&&me.role==="student"){
@@ -1465,7 +1490,7 @@ document.onclick = async (e) => {
     }
 
     if(action==="photo")return photoDialog();
-    if(action==="removePhoto"){start("remove");try{await checked(api.from("learner_photos").delete().eq("id",me.id));await load(me.role);return render()}finally{finish()}}
+    if(action==="removePhoto"){if(!await ask("Remove profile picture?","Your initial will appear instead.","Remove"))return;start("remove");try{await checked(api.from("learner_photos").delete().eq("id",me.id));await load(me.role);return render()}finally{finish()}}
     if(action==="teams")return await teams(v);
     if(action==="requestRevision"){
       await checked(api.rpc("ask_revision",{sid:v}));await load(me.role);render("Tasks");return toast("Resubmission request sent");
