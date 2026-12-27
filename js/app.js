@@ -1,3 +1,4 @@
+import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.js?v=25";
 import {signInTarget} from "./login-id.js?v=22";
 import {status as workStatus,markSheet,bindMarks,paginate} from "./assessment.js?v=21";
 import {filePicker,bindFiles,sendOutput,getOutput,peerPicker} from "./outputs.js?v=20";
@@ -20,7 +21,7 @@ import {
   loadingMessage,
   updateConfirmation,
   registrationStep,
-} from "./access.js?v=moon22";
+} from "./access.js?v=moon25";
 import { home, brand, icon, art } from "./home.js?v=moon15";
 import {
   api,
@@ -107,6 +108,30 @@ const glyph = {
 };
 const btn = (label, action, value = "", cls = "btn", i = glyph[action] || "") =>
   `<button type="button" data-action="${action}" data-value="${esc(value)}" class="${cls}">${i ? icon(i) : ""}${esc(label)}</button>`;
+let countSnapshot=null,liveSubmissionCount=0,refreshingBadge=false;
+function currentSubmissionCount(){
+ return countSnapshot===data?liveSubmissionCount:pendingReviewRows(data).length;
+}
+function submissionNav(label,cls,symbol){
+ const count=currentSubmissionCount();
+ return btn(label,"nav","Submissions",cls,symbol).replace("</button>",'<span class="submission-count" aria-hidden="true" '+(count?"":"hidden")+'>'+badgeText(count)+'</span></button>').replace("<button ", '<button data-submission-caption="'+label+'" aria-label="'+label+(count?", "+count+" awaiting review":"")+'" ');
+}
+async function refreshSubmissionBadge(){
+ if(!api||!section||me?.role!=="teacher"||document.hidden||refreshingBadge)return;
+ const snapshot=data,owner=me.id;
+ refreshingBadge=true;
+ try{
+  const count=await fetchReviewCount(api,snapshot);
+  if(!section||me?.id!==owner||data!==snapshot)return;
+  countSnapshot=snapshot;liveSubmissionCount=count;
+  document.querySelectorAll("[data-submission-caption]").forEach(button=>{
+   const badge=button.querySelector(".submission-count");
+   badge.textContent=badgeText(count);badge.hidden=!count;
+   button.setAttribute("aria-label",button.dataset.submissionCaption+(count?", "+count+" awaiting review":""));
+  });
+ }catch{/* Keep the last known count offline. */}
+ finally{refreshingBadge=false}
+}
 const submit = (label) =>
   `<button class="btn primary">${icon(/send|submit|publish/i.test(label) ? "send" : "check", 17)}${label}</button>`;
 const field = (label, name, type = "text", attrs = "") =>
@@ -200,6 +225,7 @@ function theme() {
   document.body.classList.toggle("night", night);
 }
 function landing() {
+  countSnapshot=null;liveSubmissionCount=0;
   notices.reset();
   section = "";
   theme();
@@ -528,7 +554,7 @@ function studentShell(nav){
 function dashboard() {
   if(me.role==="student") return studyHome();
   const t = isTeacher(),
-    pending = work().filter((s) => latest(s.assignment_id,s.student_id)?.id===s.id&&!review(s.id)),
+    pending = t?pendingReviewRows(data).sort((a,b)=>b.created_at.localeCompare(a.created_at)):work().filter((s) => latest(s.assignment_id,s.student_id)?.id===s.id&&!review(s.id)),
     graded = work().filter((s) => review(s.id)),
     active = data.classes.filter((c) => !c.archived);
   const open = tasks().filter(
@@ -581,7 +607,7 @@ const ledger = records({
 });
 function dock() {
   const tab = (label, action, dest, i) =>
-    btn(
+    dest==="Submissions"?submissionNav(label,"dock-tab"+(dest===section?" current":""),i):btn(
       label,
       action,
       dest,
@@ -764,7 +790,7 @@ let postponedRelease=0;
 function checkVersion(){
  if(modal.open||document.querySelector("form,.workspace, #release-notice")||document.hidden)return;
  fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
-  if(!(v.release>24)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
+  if(!(v.release>25)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
   const notice=document.createElement("dialog");
   notice.id="release-notice";
   notice.setAttribute("aria-labelledby","release-title");
@@ -867,7 +893,7 @@ function teacherContent() {
   }
   if (section === "Submissions") {
     const submissions = work();
-    const waiting = submissions.filter((s) => latest(s.assignment_id,s.student_id)?.id===s.id&&!review(s.id));
+    const waiting = pendingReviewRows(data);
     return (
       teacherHeading(section, `${waiting.length} to review`) +
       `<div class="chapter-summary">${icon("inbox", 22)} <strong>${waiting.length}</strong> awaiting feedback <span>·</span> ${submissions.length} total</div>` +
@@ -1057,7 +1083,7 @@ function render(next = section, navigating = false) {
           : student;
   const nav = tabs
     .map((n, i) =>
-      btn(
+      isTeacher()&&n==="Submissions"?submissionNav(n,"navitem "+(section===n?"active":""),symbols[i]):btn(
         n,
         "nav",
         n,
@@ -1324,7 +1350,7 @@ document.onclick = async (e) => {
   const b = e.target.closest("button");
   if (!b || (b.type === "submit" && b.form)) return;
   const { action, value: v, screen } = b.dataset;
-  const waiting = ["refresh", "logout", "demo"].includes(action);
+  const waiting = ["refresh", "logout", "demo"].includes(action)||(action==="nav"&&v==="Submissions"&&section&&me?.role==="teacher"&&!!api);
   if (waiting) start(action === "demo" ? "login" : action);
   try {
     if (screen != null) {
@@ -1436,6 +1462,7 @@ document.onclick = async (e) => {
     if (action === "logout") await signOut();
     if (action === "nav") {
       modal.close();
+      if(v==="Submissions"&&isTeacher()&&api)await load(me.role);
       render(v, true);
     }
     if(action==="batch"&&isTeacher())return rosterEditor(v,{excel:ledger.spreadsheet,esc,show,api,demo,data,refresh:async()=>{await load(me.role);render()}});
@@ -1997,6 +2024,9 @@ async function checkRelease() {
   }
 }
 setInterval(checkRelease, 60000);
+setInterval(refreshSubmissionBadge,20000);
+window.addEventListener("focus",refreshSubmissionBadge);
+document.addEventListener("visibilitychange",refreshSubmissionBadge);
 setInterval(checkVersion,60000);
 window.addEventListener("focus",checkVersion);
 checkVersion();

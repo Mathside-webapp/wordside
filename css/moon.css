@@ -516,3 +516,14 @@ body:has(.library) #modal.chooser[open] h2{font-size:22px;margin:0 0 16px;paddin
 .library .account-action.account-delete:not(:disabled):hover{border-color:#e4a0b0;background:#ffedf0}
 @media(max-width:850px){.library .account-layout{grid-template-columns:1fr;gap:14px}.library .account-layout .account-summary{grid-column:1;min-height:155px}}
 @media(max-width:500px){.library .account-layout .chapter-card{padding:16px;border-radius:15px}.library .account-summary{gap:13px}.library .account-summary .account-initial{width:66px;height:66px;font-size:24px}.library .portrait-upload{width:32px;height:32px}.library .account-summary h2{font-size:27px}.library .account-summary p{font-size:13px}.library .account-action{padding:9px;grid-template-columns:38px minmax(0,1fr) 14px;gap:9px}.library .account-action-icon,.library .account-detail-icon{width:38px;height:38px}}
+
+/* Wordside 25: body-colored bell with lavender fill; unobtrusive review count. */
+.mast .user button.word-bell{background:var(--paper,#fbf9ff);color:#a986d2;border-color:transparent}
+.library .mast .user button.word-bell{background:#fbf9ff;color:#a986d2;border-color:transparent}
+.mast .user button.word-bell svg{fill:currentColor;stroke:currentColor}
+.mast .user button.word-bell:hover{box-shadow:0 0 0 2px #bda3e4}
+.submission-count{display:inline-grid;place-items:center;width:27px;height:27px;min-width:27px;flex:none;box-sizing:border-box;border-radius:50%;background:#fff;color:#7952b0;font:700 11px/1 system-ui;letter-spacing:-.25px;white-space:nowrap;box-shadow:0 1px 4px #39215a18}
+.submission-count[hidden]{display:none!important}
+.library aside .navitem .submission-count,#modal .drawer .submission-count{margin-left:auto}
+.library .teacher-dock .dock-tab:has(.submission-count){position:relative}
+.library .teacher-dock .submission-count{position:absolute;top:0;right:0;width:24px;height:24px;min-width:24px;font-size:10px}

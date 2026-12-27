@@ -18,5 +18,5 @@ assert.match(app,/portrait-upload.*aria-label="Change profile picture"/);
 assert.match(app,/action\("Delete account".*"closeTeacher"/);
 assert.match(css,/\.account-layout\{grid-template-columns:1fr/);
 assert.match(css,/\.account-action\.account-delete\{color:#ac2944/);
-assert.equal(JSON.parse(read("../version.json")).release,24);
+assert.ok(JSON.parse(read("../version.json")).release>=24);
 console.log("v24 icon notification controls, red destructive actions, Create tiles, profile and responsive layout checks passed.");
