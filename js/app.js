@@ -68,7 +68,6 @@ const teacher = [
 const student = [
   "Home",
   "Tasks",
-  "My Classes",
   "Grades",
   "Feedback",
   "Academic Progress",
@@ -551,7 +550,6 @@ function studentFrame(){
  if(section==="Home")return body;
  const meta={
  "Tasks":["clipboard-list","Assignments and performance tasks"],
- "My Classes":["users","Classwork by section"],
  "Grades":["file-text","Scores and submission history"],
  "Feedback":["message-square","Teacher comments and revisions"],
  "Academic Progress":["target","Skills and supporting classwork"],
@@ -563,7 +561,7 @@ function studentFrame(){
 }
 function studentProfile(){
  const pic=photoFor(me.id);
- return '<div class="student-profile"><section><div class="portrait-disc">'+(pic?'<img src="'+esc(pic)+'" alt="">':esc(me.name.slice(0,1)))+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Choose profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?alertsButton()+btn("Change password","password"):"")+btn("Sign out","logout")+'</section></div>';
+ return '<div class="student-profile"><section><div class="portrait-disc">'+(pic?'<img src="'+esc(pic)+'" alt="">':esc(me.name.slice(0,1)))+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Choose profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?alertsButton()+btn("Change password","password"):"")+btn("Check for updates","checkVersion","","btn","refresh-cw")+btn("Sign out","logout")+'</section></div>';
 }
 function studentShell(nav){
  const logo=brand.replace('class="brand" data-screen="0"','type="button" class="brand academy-logo" data-action="nav" data-value="Home" aria-label="Wordside home"');
@@ -840,24 +838,34 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-let postponedRelease=0;
-function checkVersion(){
- if(modal.open||document.querySelector("form,.workspace, #release-notice")||document.hidden)return;
- fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
-  if(!(v.release>29)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
+const WORDSIDE_RELEASE=33;
+let postponedRelease=0,postponedUntil=0,checkingVersion=false;
+function canOfferUpdate(){
+ return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
+}
+async function checkVersion(manual=false){
+ if(checkingVersion||!canOfferUpdate())return;
+ checkingVersion=true;
+ try{
+  const response=await fetch("./version.json?t="+Date.now(),{cache:"no-store"});
+  if(!response.ok)throw Error("Version check unavailable");
+  const v=await response.json();
+  if(!Number.isInteger(v.release))throw Error("Invalid version");
+  if(v.release<=WORDSIDE_RELEASE){if(manual)toast("Wordside is up to date");return}
+  if(!canOfferUpdate()||(!manual&&v.release===postponedRelease&&Date.now()<postponedUntil))return;
   const notice=document.createElement("dialog");
   notice.id="release-notice";
   notice.setAttribute("aria-labelledby","release-title");
   notice.setAttribute("aria-describedby","release-copy");
   notice.innerHTML='<h2 id="release-title">Wordside update available</h2>'+
    '<p id="release-copy">Reload Wordside to get the latest changes.</p>'+
-   '<div class="release-actions">'+btn("Later","defer")+btn("Update now","upgrade","","btn primary")+'</div>';
-  notice.onclose=()=>{postponedRelease=v.release;notice.remove()};
+   '<div class="release-actions">'+btn("Later","defer")+btn("Update now","upgrade","","btn primary","refresh-cw")+'</div>';
+  notice.onclose=()=>{postponedRelease=v.release;postponedUntil=Date.now()+15*60*1000;notice.remove()};
   document.body.append(notice);
   notice.showModal();
- }).catch(()=>{});
+ }catch(e){if(manual)toast("Unable to check for updates. Try again when connected.");}
+ finally{checkingVersion=false}
 }
-
 function teacherProfile() {
   const details = [
     ["school", "School", me.school],
@@ -991,7 +999,7 @@ function content() {
       "Approved teacher invitations",
       `<p>Send an invitation only to an approved teacher’s email.</p><form id="teacher">${field("Full name", "name") + field("Email", "email", "email") + submit("Approve and send invitation")}</form>`,
     );
-  if(me.role==="student"&&["Grades","My Classes"].includes(section))return learnerRecords(section==="Grades");
+  if(me.role==="student"&&section==="Grades")return learnerRecords(true);
   if (section === "Tasks")
     return panel(section,statusPanel(false)+profileArchive());
   if(section==="Academic Progress")return panel(section,progressRows(data,"all").filter(r=>r.learner===me.id).map(r=>`<details class="output-box"><summary>${esc(r.skill)} · ${esc(r.room.name)} · ${r.percent==null?"Pending":Math.round(r.percent)+"%"}</summary>${r.note?"<p>"+esc(r.note.level)+" · "+esc(r.note.reason)+"</p>":""}${r.items.map(({a})=>task(a)).join("")}</details>`).join("")||empty("No competencies linked yet."))+panel("Classwork",tasks().map(task).join(""));
@@ -1149,7 +1157,6 @@ function render(next = section, navigating = false) {
           : [
               "house",
               "clipboard-list",
-              "users",
               "file-text",
               "message-square",
               "chart-no-axes-column",
@@ -1508,9 +1515,10 @@ document.onclick = async (e) => {
       try{await pushSettings(v==="on");if(modal.open&&$("#notice-list"))await notices.open();else render();toast(v==="on"?"Notifications enabled":"Notifications disabled")}finally{b.disabled=false}
       return;
     }
+    if(action==="checkVersion")return checkVersion(true);
     if(action==="defer")return $("#release-notice")?.close();
     if(action==="upgrade"){
-      if(modal.open||$("form,.workspace"))return toast("Finish editing before updating.");
+      if(modal.open||$("#busy")?.open||$(".content .workspace"))return toast("Finish editing before updating.");
       const url=new URL(location.href);url.searchParams.set("build",Date.now());location.replace(url);return;
     }
     if (action === "logout") await signOut();
@@ -2082,8 +2090,9 @@ setInterval(checkRelease, 60000);
 setInterval(refreshSubmissionBadge,20000);
 window.addEventListener("focus",refreshSubmissionBadge);
 document.addEventListener("visibilitychange",refreshSubmissionBadge);
-setInterval(checkVersion,60000);
-window.addEventListener("focus",checkVersion);
+setInterval(()=>checkVersion(),20000);
+window.addEventListener("focus",()=>checkVersion());
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
 checkVersion();
 document.addEventListener("visibilitychange", checkRelease);
 start("entry");
