@@ -22,7 +22,7 @@ import {
   loadingMessage,
   updateConfirmation,
   registrationStep,
-} from "./access.js?v=moon25";
+} from "./access.js?v=google34";
 import { home, brand, icon, art } from "./home.js?v=student28";
 import {
   api,
@@ -1446,6 +1446,34 @@ document.onclick = async (e) => {
       }
       return login();
     }
+    if (action === "google-login") {
+      if (!api || b.disabled) return;
+      const alert = modal.querySelector('[role="alert"]');
+      alert.textContent = "";
+      b.disabled = true;
+      b.querySelector("span").textContent = "Connecting to Google…";
+      try {
+        if (!navigator.onLine) throw new Error("network");
+        const { data: oauth, error } = await api.auth.signInWithOAuth({
+          provider: "google",
+          options: {
+            redirectTo: new URL(".", location.href).href,
+            queryParams: { prompt: "select_account" },
+            skipBrowserRedirect: true
+          }
+        });
+        if (error || !oauth?.url) throw error || new Error("Google Sign-In unavailable");
+        try { sessionStorage.setItem("wordside:google-return", "1"); } catch {}
+        location.assign(oauth.url);
+      } catch (error) {
+        b.disabled = false;
+        b.querySelector("span").textContent = "Sign in with Google";
+        alert.textContent = navigator.onLine
+          ? "Google Sign-In could not start. Try again or sign in with your password."
+          : "You are offline. Reconnect and try again.";
+      }
+      return;
+    }
     if (action === "signup") await login("signup");
     if (action === "reg-back") {
       const f = b.closest("#signup");
@@ -2100,6 +2128,13 @@ document.querySelector("#entry-preload")?.remove();
 landing();
 if (api) {
   const invited = /type=(invite|recovery)/.test(location.hash);
+  let googleReturn = false;
+  try {
+    googleReturn = sessionStorage.getItem("wordside:google-return") === "1";
+    sessionStorage.removeItem("wordside:google-return");
+  } catch {}
+  const oauthError = new URLSearchParams(location.hash.slice(1)).has("error") ||
+    new URLSearchParams(location.search).has("error");
   api.auth.onAuthStateChange((event) => {
     if (event === "SIGNED_OUT") {
       modal.close();
@@ -2116,6 +2151,13 @@ if (api) {
           await load();
         } catch (err) {
           if(!navigator.onLine||/fetch|network|connection/i.test(err.message)){show("Offline","<p>Drafts are kept on this device. Reconnect to resume.</p>"+btn("Retry","onlineRetry"));return}
+          if (/No Wordside profile/.test(err.message) &&
+              (googleReturn || data.session.user.app_metadata?.provider === "google")) {
+            await api.auth.signOut({ scope: "local" });
+            show("Wordside account required",
+              "<p>This Google account is not connected to an existing Wordside profile. Use the same verified email as your Wordside account or contact Wordside support for access.</p>" + btn("Back to sign in", "entry"));
+            return;
+          }
           throw err;
         }
         classroomLoading(me.role);
@@ -2126,6 +2168,9 @@ if (api) {
           if(a&&!a.archived&&!cls(a.class_id)?.archived&&await ask("Resume your work?",a.title+" · Check your saved draft and submission status.","Open work"))await studio(a,latest(last));
           else sessionStorage.removeItem("wordside-open:"+me.id);
         }
+      } else if (googleReturn || oauthError) {
+        login();
+        modal.querySelector("[role=alert]").textContent = "Google Sign-In was not completed. Try again or sign in with your password.";
       }
     })
     .catch(fail)
