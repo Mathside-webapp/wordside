@@ -1,3 +1,4 @@
+import {preferences,credentials} from "./account-controls.js";
 import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-storage.js";
 import {decodePortrait,encodePortrait,makeTeacherPortrait,LEARNER_PORTRAIT_CHARS} from "./portrait.js?v=26";
 import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.js?v=25";
@@ -840,6 +841,10 @@ function photoDialog(){
  };
 }
 const pushCall=body=>checked(api.functions.invoke("wordside-push",{body}));
+function failPush(){
+ const message=!("PushManager" in window)||!("Notification" in window)?"Push is unavailable in this browser. On iPhone or iPad, open Wordside from your Home Screen.":Notification.permission!=="granted"?"Allow notifications in your browser settings, then try again.":"Could not update this device. Check your connection and retry.";
+ if(modal.open)modal.querySelector("[role=alert]").textContent=message;else toast(message);
+}
 async function pushSettings(enable){
  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))throw Error("Use a browser with notifications. On iPhone or iPad, add Wordside to your Home Screen first.");
  if(enable&&await Notification.requestPermission()!=="granted")throw Error("Allow notifications in your browser settings first.");
@@ -859,7 +864,7 @@ async function pushSettings(enable){
 function alertsButton(iconsOnly=false){
  if(demo)return "";
  const on=localStorage["wordside:alerts"]===me.id;
- if(iconsOnly){const label=on?"Disable device notifications":"Enable device notifications";return '<button type="button" class="notice-tool '+(on?"notice-on":"notice-off")+'" data-action="alerts" data-value="'+(on?"off":"on")+'" title="'+label+'" aria-label="'+label+'" aria-pressed="'+on+'">'+icon(on?"bell":"bell-off",20)+'</button>'}
+ if(iconsOnly)return '<button type="button" class="notice-tool" title="Notification settings" aria-label="Notification settings" data-action="preferences"><span aria-hidden="true" style="font-size:22px">⚙</span></button>';
  return btn(on?"Disable device notifications":"Enable device notifications","alerts",on?"off":"on",on?"btn muted-action":"btn success-action","bell");
 }
 async function teams(id){
@@ -1414,19 +1419,12 @@ document.addEventListener("change", async (event) => {
 
 });
 
-const password = () =>
-  show(
-    "Set a password",
-    `<form id="password">${field("New password (12 or more characters)", "password", "password", 'autocomplete="new-password" minlength="12"') + submit("Save password")}</form>`,
-  );
-const reset = () =>
-  show(
-    "Password recovery",
-    `<p>Students with a generated username should contact their school administrator.</p><form id="reset">${field("Staff email", "email", "email") + submit("Send reset link")}</form>`,
-  );
+const password=(mode="verify")=>credentials({api,modal,show,icon,signOut},mode);
+const reset=()=>password("forgot");
+const options=()=>preferences({api,modal,show,me,device:alertsButton(false)});
 async function signOut() {
  clearPortraitCache();
-  if(api&&localStorage["wordside:alerts"]===me.id)await pushSettings(false).catch(()=>localStorage.removeItem("wordside:alerts"));
+  if(api&&me&&localStorage["wordside:alerts"]===me.id)await pushSettings(false).catch(()=>localStorage.removeItem("wordside:alerts"));
   if (api) {
     const { error } = await api.auth.signOut({ scope: "local" });
     if (error) throw error;
@@ -1605,9 +1603,10 @@ document.onclick = async (e) => {
     if(action==="output"){const [sid,i]=v.split(":");return await getOutput(api,data.submissions.find(x=>x.id===sid).outputs[i])}
     if(["archiveWork","override","clearAttempt","decline"].includes(action))return await toolsForReview().action(action,v);
     if(action==="inbox")return await notices.open();
+    if(action==="preferences")return await options();
     if(action==="alerts"){
       b.disabled=true;
-      try{await pushSettings(v==="on");if(modal.open&&$("#notice-list"))await notices.open();else render();toast(v==="on"?"Notifications enabled":"Notifications disabled")}finally{b.disabled=false}
+      try{await pushSettings(v==="on");if(modal.open&&$(".account-controls"))await options();else render();toast(v==="on"?"Notifications enabled":"Notifications disabled")}catch{failPush()}finally{b.disabled=false}
       return;
     }
     if(action==="checkVersion")return checkVersion(true);
@@ -2063,21 +2062,6 @@ document.onsubmit = async (e) => {
       modal.close();
       return render("");
     }
-    if (type === "reset" || type === "password") {
-      const { error } =
-        type === "reset"
-          ? await api.auth.resetPasswordForEmail(x.email, {
-              redirectTo: new URL(".", location.href).href,
-            })
-          : await api.auth.updateUser({ password: x.password });
-      if (error) throw error;
-      modal.close();
-      return toast(
-        type === "reset"
-          ? "Check your email for a recovery link."
-          : "Password updated",
-      );
-    }
     if (type === "student" || type === "teacher") {
       const result = await provision(type, x);
       show(
@@ -2224,8 +2208,21 @@ document.addEventListener("visibilitychange", checkRelease);
 start("entry");
 document.querySelector("#entry-preload")?.remove();
 landing();
-if (api) {
-  const invited = /type=(invite|recovery)/.test(location.hash);
+if(api&&location.pathname==="/recover"){
+ const hash=new URLSearchParams(location.hash.slice(1)).get("token_hash");
+ history.replaceState(null,"","/");
+ finish();
+ show("Password recovery",'<section class="account-controls"><button type="button" class="btn" id="redeem">Continue to password reset</button></section>');
+ $("#redeem").onclick=async e=>{
+ const b=e.currentTarget;b.disabled=true;b.textContent="Checking link…";
+ try{
+ const result=hash&&await api.auth.verifyOtp({token_hash:hash,type:"recovery"});
+ if(!result?.data?.session||result.error)throw Error();
+ if(b.isConnected)password("recover");
+ }catch{show("Recovery link unavailable",'<p>This link is invalid, expired or already used.</p><button type="button" class="btn" data-action="forgot">Request a new link</button>')}
+ };
+}else if (api) {
+  const invited = /type=invite/.test(location.hash);
   let googleReturn = false;
   try {
     googleReturn = Boolean(sessionStorage.getItem("wordside:google-return"));
@@ -2258,7 +2255,7 @@ if (api) {
         }
         classroomLoading(me.role);
         render("");
-        if (invited) password();
+        if (invited) password("recover");
         else if(me.role==="student"){
           const last=sessionStorage.getItem("wordside-open:"+me.id),a=assignment(last);
           if(a&&!a.archived&&!cls(a.class_id)?.archived&&await ask("Resume your work?",a.title+" · Check your saved draft and submission status.","Open work"))await studio(a,latest(last));

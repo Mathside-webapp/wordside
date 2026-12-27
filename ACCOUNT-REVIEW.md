@@ -1,0 +1,7 @@
+Review branch only. Do not deploy this branch as-is.
+
+On an isolated copy of the Wordside schema through migration 18, apply supabase/sql/19-alerts.sql, deploy verify-password with authenticated token validation and use the test origin in its CORS header. Configure Supabase Auth to require the current password, enable password-change email notifications, configure Auth rate limits and set the minimum length to 12. Require HTTPS. Use a separate test origin throughout for staging, including the email template and resetPasswordForEmail redirect. The proposed production callback is https://wordside.pages.dev/recover with the Pages SPA fallback. Allowlist only the exact callback and retain existing approved Google sign-in callbacks. Install supabase/templates/recovery.html as the recovery template. Test expiry and link reuse using disposable accounts before rollout. Never use production credentials in preview.
+
+Run node tests/account-review.cjs with Playwright and CHROME pointing at Chromium. The test isolates the controls and mocks the account API. It does not exercise Supabase or production CSS.
+
+Open work includes Google-only reauthentication, temporary-password enforcement, additional alert producers, queued push suppression, persistent audit policy, recovery abuse controls and full staging verification. Review the auth.users trigger on staging before any production migration. Existing seven-day classroom history remains subject to existing RLS. Account notices use separate retention.
