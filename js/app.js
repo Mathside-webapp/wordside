@@ -23,7 +23,7 @@ import {
   updateConfirmation,
   registrationStep,
 } from "./access.js?v=moon25";
-import { home, brand, icon, art } from "./home.js?v=moon15";
+import { home, brand, icon, art } from "./home.js?v=student28";
 import {
   api,
   demo,
@@ -68,7 +68,8 @@ const teacher = [
 const student = [
   "Home",
   "Tasks",
-  "Notebook",
+  "My Classes",
+  "Grades",
   "Feedback",
   "Academic Progress",
   "Calendar",
@@ -439,7 +440,7 @@ async function preference(change){
 }
 function calendar(day=new Date(),room=""){
  const y=day.getFullYear(),m=day.getMonth(),d=day.getDate();
- const events=tasks().filter(a=>!room||a.class_id===room).flatMap(a=>[
+ const events=tasks().filter(a=>(isTeacher()||!scheduled(a))&&(!room||a.class_id===room)).flatMap(a=>[
    {a,date:new Date(a.due_at),label:"Due"},
    ...(a.publish_at?[{a,date:new Date(a.publish_at),label:"Publication"}]:[])
  ]).filter(x=>x.date.getFullYear()===y&&x.date.getMonth()===m).sort((a,b)=>a.date-b.date);
@@ -567,7 +568,7 @@ function dashboard() {
     [tasks().length - open.length, "Submitted"],
     [graded.length, "Reviews"],
   ];
-  return `<div class="greet"><div><div class="date">${new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" })} · My journal</div><h1>Hello, ${esc(me.name)}!</h1>${open.length ? btn("Continue learning", "task", open[0].id, "btn primary", "book-open") : btn("My notebook", "nav", "Notebook", "btn primary", "notebook-pen")}</div>${art(2)}</div>
+  return `<div class="greet"><div><div class="date">${new Date().toLocaleDateString("en", { weekday: "long", day: "numeric", month: "long" })} · My journal</div><h1>Hello, ${esc(me.name)}!</h1>${open.length ? btn("Continue learning", "task", open[0].id, "btn primary", "book-open") : btn("My tasks","nav","Tasks")}</div>${art(2)}</div>
   <section class="summary">${metrics.map(([v, l]) => `<div><strong>${v}</strong><small>${l}</small></div>`).join("")}</section>
   <div class="cols"><div>${panel("My assignments", tasks().map(task).join("") || empty("No assignments yet."))}</div><div>
   ${panel(
@@ -692,10 +693,28 @@ function profileIdentity() {
 }
 let taskView="All";
 const photoFor=id=>data.learner_photos?.find(p=>p.id===id)?.photo;
+let studentKind="All";
+function learnerRecords(grades){
+ const active=data.classes.filter(c=>!c.archived&&data.enrollments.some(e=>e.student_id===me.id&&e.class_id===c.id));
+ const visible=tasks().filter(a=>!scheduled(a));
+ return active.map(c=>{
+ const list=visible.filter(a=>a.class_id===c.id);
+ const done=list.filter(a=>latest(a.id)).length;
+ const rows=grades?["Activity","Performance task"].map(kind=>{
+ const entries=list.filter(a=>a.kind===kind).map(a=>{
+ const s=latest(a.id),r=s&&review(s.id);
+ return row(a.title,esc(a.category)+" · "+(s?"Attempt "+s.version:fmt(a.due_at)),!s?"No submission":!r?"Awaiting review":r.score==null?"Not rated":r.score+" / "+a.points,"attemptLog",a.id,"file-text");
+ });
+ return entries.length?"<h4>"+(kind==="Activity"?"Activities":"Performance tasks")+"</h4>"+entries.join(""):"";
+ }).join(""):list.map(task).join("");
+ return panel("English "+c.grade+" · "+c.name,"<p>"+done+" of "+list.length+" submitted</p>"+(rows||empty("No published tasks yet.")));
+ }).join("")||empty("No active classes yet.");
+}
 function statusPanel(teacherView){
  const tabs=["All","Submitted","To Do","Missed","Late"];
  const rows=[];
  for(const a of tasks().filter(a=>!scheduled(a))){
+  if(!teacherView&&studentKind!=="All"&&a.kind!==studentKind)continue;
   const ids=teacherView?data.enrollments.filter(e=>e.class_id===a.class_id).map(e=>e.student_id):[me.id];
   for(const id of ids){
    const s=latest(a.id,id);
@@ -704,7 +723,8 @@ function statusPanel(teacherView){
   }
  }
  const items=rows.filter(x=>taskView==="All"||x.state===taskView);
- return '<div class="record-tabs">'+tabs.map(t=>'<button data-action="statusTab" data-value="'+t+'" aria-pressed="'+(t===taskView)+'">'+t+' · '+rows.filter(x=>t==="All"||x.state===t).length+'</button>').join("")+'</div><input aria-label="Search tasks" id="filter" placeholder="Search by title or name">'+(items.map(x=>x.draw()).join("")||empty("No matching work yet."));
+ const kinds=teacherView?"":'<div class="record-tabs">'+["All","Activity","Performance task"].map((k,i)=>'<button data-action="studentKind" data-value="'+k+'" aria-pressed="'+(studentKind===k)+'">'+["All work","Activities","Performance tasks"][i]+'</button>').join("")+'</div>';
+ return kinds+'<div class="record-tabs">'+tabs.map(t=>'<button data-action="statusTab" data-value="'+t+'" aria-pressed="'+(t===taskView)+'">'+t+' · '+rows.filter(x=>t==="All"||x.state===t).length+'</button>').join("")+'</div><input aria-label="Search tasks" id="filter" placeholder="Search by title or name">'+(items.map(x=>x.draw()).join("")||empty("No matching work yet."));
 }
 async function checked(query){
  const {data:result,error}=await query;
@@ -938,6 +958,7 @@ function content() {
       "Approved teacher invitations",
       `<p>Send an invitation only to an approved teacher’s email.</p><form id="teacher">${field("Full name", "name") + field("Email", "email", "email") + submit("Approve and send invitation")}</form>`,
     );
+  if(me.role==="student"&&["Grades","My Classes"].includes(section))return learnerRecords(section==="Grades");
   if (section === "Tasks")
     return panel(section,statusPanel(false)+profileArchive());
   if(section==="Academic Progress")return panel(section,progressRows(data,"all").filter(r=>r.learner===me.id).map(r=>`<details class="output-box"><summary>${esc(r.skill)} · ${esc(r.room.name)} · ${r.percent==null?"Pending":Math.round(r.percent)+"%"}</summary>${r.note?"<p>"+esc(r.note.level)+" · "+esc(r.note.reason)+"</p>":""}${r.items.map(({a})=>task(a)).join("")}</details>`).join("")||empty("No competencies linked yet."))+panel("Classwork",tasks().map(task).join(""));
@@ -976,7 +997,7 @@ function content() {
   const notes = data.journal.filter((j) => j.section === section);
   return (
     (section === "Calendar"
-      ? panel("Deadlines", tasks().map(task).join("") || empty("No deadlines."))
+      ? panel("Deadlines",btn("Month view","calendar","","btn","calendar-days")+(tasks().filter(a=>!scheduled(a)).map(task).join("") || empty("No deadlines.")))
       : "") +
     panel(
       section,
@@ -1095,7 +1116,8 @@ function render(next = section, navigating = false) {
           : [
               "house",
               "clipboard-list",
-              "notebook-pen",
+              "users",
+              "file-text",
               "message-square",
               "chart-no-axes-column",
               "calendar-days",
@@ -1418,14 +1440,19 @@ document.onclick = async (e) => {
       localStorage.theme = dark ? "dark" : "light";
       theme();
     }
+    if(action==="nav"&&v==="Tasks"&&me.role==="student"){studentKind="All";taskView="All"}
     if(action==="openStudio"&&me.role==="student"){
       const i=Number(v);
       const rows=tasks().filter(a=>!scheduled(a)&&Math.max(0,studioGroups.findIndex(g=>g[2].includes(a.category)))===i);
       return show(studioGroups[i][0],rows.map(task).join("")||empty("No assigned work in this studio yet."));
     }
-    if(action==="statusTab"){
+    if(action==="attemptLog"&&me.role==="student"){
+      const a=assignment(v),history=work().filter(s=>s.assignment_id===v&&s.student_id===me.id);
+      return show(a.title,history.map(response).join("")+btn("Open task","task",v));
+    }
+    if(action==="statusTab"||action==="studentKind"){
       const query=$("#filter")?.value||"";
-      taskView=v;render();
+      if(action==="studentKind"){studentKind=v;taskView="All"}else taskView=v;render();
       const filter=$("#filter");
       if(filter&&query){filter.value=query;filter.dispatchEvent(new Event("input",{bubbles:true}))}
       return;
@@ -1724,6 +1751,7 @@ document.onclick = async (e) => {
       return expandFrom(b.closest(".assessment-card"),()=>studio(assignment(v),isTeacher()?null:latest(v)),()=>$(".content .workspace"));
     }
     if (action === "response") {
+      if(modal.open)modal.close();
       const s = data.submissions.find((x) => x.id === v);
       studio(assignment(s.assignment_id), s);
     }

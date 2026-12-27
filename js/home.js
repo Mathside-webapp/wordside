@@ -22,7 +22,7 @@ function home() {
  ${button("Sign in", "log-in", 1, "primary")}</div></section>
  <section class="audience wrap" id="students">
  <div class="still">${art(2)}</div>
- <div><h2>For students</h2><p>Keep your assignments, personal notes, and feedback together in your English journal.</p>
+ <div><h2>For students</h2><p>Track your assignments, grades, and feedback in one place.</p>
  <ul><li>${icon("calendar-days")}See what’s due next</li><li>${icon("notebook-pen")}Save drafts on your device</li><li>${icon("book-open")}Read feedback and revise your writing</li></ul>
  ${button("Sign in", "log-in", 1, "primary")}</div></section>
  </div><div class="wordside-footer"><footer class="wrap">${brand}<button data-action="signup">Create account</button><button data-action="terms">Terms and Conditions</button><button data-action="privacy">Privacy Policy</button><button data-action="contact">Contact</button></footer></div>`;
