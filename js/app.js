@@ -22,7 +22,7 @@ import {
   loadingMessage,
   updateConfirmation,
   registrationStep,
-} from "./access.js?v=google35";
+} from "./access.js?v=google36";
 import { home, brand, icon, art } from "./home.js?v=student28";
 import {
   api,
@@ -86,7 +86,7 @@ const symbols = [
   "archive",
   "circle-user-round",
 ];
-const isTeacher = () => me.role === "teacher";
+const isTeacher = () => me?.role === "teacher";
 let section = "",
   timer;
 const glyph = {
@@ -857,7 +857,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=35;
+const WORDSIDE_RELEASE=36;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1496,7 +1496,7 @@ document.onclick = async (e) => {
       }
       return;
     }
-    if (action === "signup") await login("signup");
+    if (action === "signup") return login("signup");
     if (action === "reg-back") {
       const f = b.closest("#signup");
       if (f) registrationStep(f, Math.max(0, Number(f.dataset.step) - 1));
@@ -1515,14 +1515,14 @@ document.onclick = async (e) => {
       b.setAttribute("aria-label", visible ? "Hide password" : "Show password");
       b.innerHTML = icon(visible ? "eye-off" : "eye");
     }
-    if (action === "entry") await login();
+    if (action === "entry") return login();
     if (action === "demo") {
       classroomLoading(v);
       await load(v);
       modal.close();
       render("");
     }
-    if (action === "forgot") reset();
+    if (action === "forgot") return reset();
     if (action === "password") password();
     if (action === "close") return modal.classList.contains("chooser")?chooserMotion(true):modal.close();
     if (action === "theme") {
