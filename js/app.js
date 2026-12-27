@@ -23,7 +23,7 @@ import {
   updateConfirmation,
   registrationStep,
 } from "./access.js?v=trust37";
-import { home, brand, icon, art } from "./home.js?v=trust38";
+import { home, brand, icon, art } from "./home.js?v=login39";
 import {
   api,
   demo,
@@ -857,7 +857,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=38;
+const WORDSIDE_RELEASE=39;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1334,7 +1334,31 @@ function fail(error) {
   if (modal.open) modal.querySelector("[role=alert]").textContent = msg;
   else toast(msg);
 }
+function markLoginError(form,...names){
+  for(const name of names)form.elements.namedItem(name).setAttribute("aria-invalid","true");
+}
+function clearLoginError(form){
+  for(const input of form.querySelectorAll('input[aria-invalid="true"]'))input.removeAttribute("aria-invalid");
+}
+function loginFields(error){
+  const message=error?.message||"";
+  if(error?.code==="invalid_credentials"||/invalid login credentials|invalid_credentials|^Check your LRN and password/i.test(message))return ["username","password"];
+  if(error?.code==="email_address_invalid"||/invalid email|^Enter a complete 12-digit LRN/i.test(message))return ["username"];
+  if(error?.code==="invalid_password"||/^incorrect password/i.test(message))return ["password"];
+  return [];
+}
+document.addEventListener("invalid",e=>{
+  if(e.target.matches("#login input"))markLoginError(e.target.form,e.target.name);
+},true);
 document.oninput = (e) => {
+  if(e.target.matches('#login input[aria-invalid="true"]')){
+    const form=e.target.form;
+    if(form.dataset.pairError)clearLoginError(form);
+    else e.target.removeAttribute("aria-invalid");
+    delete form.dataset.pairError;
+    const alert=modal.querySelector('[role="alert"]');
+    if(alert)alert.textContent="";
+  }
   if (e.target.matches("#signup [name=password]"))
     updateConfirmation(e.target.form);
   if (e.target.matches("#answer textarea,#answer input")) {
@@ -1901,6 +1925,17 @@ document.onsubmit = async (e) => {
   if (send.disabled) return;
   if (type === "assign" && !course.validate(f)) return;
   if (modal.open) modal.querySelector('[role="alert"]').textContent = "";
+  if(type==="login"){
+    clearLoginError(f);
+    delete f.dataset.pairError;
+    const value=x.username.trim();
+    if(!value || (value.includes("@")&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value))){
+      markLoginError(f,"username");
+      modal.querySelector('[role="alert"]').textContent=value?"Enter a valid email address.":"Enter your email, username or LRN.";
+      f.elements.namedItem("username").focus();
+      return;
+    }
+  }
   if (type === "googleTeacher") {
     if (!x.name?.trim() || !x.school?.trim() || !x.grade_levels?.trim() || !x.terms) return fail(Error("Complete the teacher information and accept the terms."));
     send.disabled = true; start("signup");
@@ -1982,12 +2017,20 @@ document.onsubmit = async (e) => {
       return;
     }
     if (type === "login") {
-      const target=signInTarget(x.username);
-      const { error } = target.lrn?await learnerSignIn(target.lrn,x.password):await api.auth.signInWithPassword({
-        email: target.email,
-        password: x.password,
-      });
-      if (error) throw error;
+      let target;
+      try{
+        target=signInTarget(x.username);
+        const { error } = target.lrn?await learnerSignIn(target.lrn,x.password):await api.auth.signInWithPassword({
+          email: target.email,
+          password: x.password,
+        });
+        if (error) throw error;
+      }catch(error){
+        const fields=loginFields(error);
+        if(fields.length===2)f.dataset.pairError="true";
+        markLoginError(f,...fields);
+        throw error;
+      }
       classroomLoading(target.role);
       try {
         await load();

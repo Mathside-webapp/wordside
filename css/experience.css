@@ -876,3 +876,6 @@ footer button:not(.brand):hover {
 .enchanted-access .google-login svg{flex:none;width:18px;height:18px}
 .enchanted-access .google-login span{min-width:0}
 @media(prefers-reduced-motion:reduce){.enchanted-access .google-login{transition:none}}
+
+#login input[aria-invalid="true"]{border:2px solid #bb293c!important}
+#login input[aria-invalid="true"]:focus{outline:3px solid #bb293c30;outline-offset:2px}
