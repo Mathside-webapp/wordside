@@ -401,3 +401,5 @@ body:has(.library) #modal[open]:has(#notice-list),body #modal[open]:has(#notice-
 .page-turn output,.page-turn progress{grid-column:1/-1;width:100%}
 #question-file{width:100%;max-width:100%}
 #answer [hidden],.page-turn [hidden],.task-grid [hidden]{display:none!important}
+.login-hint,.lrn-hint{display:block;line-height:1.55;font-size:13px;color:#675775;margin:2px 0 12px}
+.lrn-hint{background:#faf6ff;border:1px solid #e5d9f0;border-radius:10px;padding:10px 12px}

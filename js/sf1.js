@@ -1,5 +1,5 @@
-import {ask,progress,credentials} from "./dialogs.js?v=19";
-import {start,finish} from "./access.js?v=moon19";
+import {ask,progress,credentials} from "./dialogs.js?v=22";
+import {start,finish} from "./access.js?v=moon22";
 function studentImportCell(value) {
   if (value === null || value === undefined) return '';
   return String(value).replace(/\s+/g, ' ').trim();
@@ -123,7 +123,7 @@ export function sheetJS(){
 }
 export function rosterEditor(room,{esc,show,api,demo,data,refresh,excel}){
  show("Add students",`<form id="enrolSheet"><label>Import DepEd SF1<input type="file" accept=".xls,.xlsx"></label>
- <p>Review names, sex and optional 12-digit LRNs. Only confirmed rows are sent. Existing matching accounts keep their passwords.</p>
+ <p>Enter or import each learner’s official 12-digit LRN to enable LRN sign-in. Without an LRN, students can use their generated username. Existing matching accounts keep their passwords.</p>
  <div class="members-list"></div>
  <button class="btn" type="button" id="addRow">+ Add learner</button>
  <details><summary>Paste multiple names</summary><textarea placeholder="One name per line"></textarea><button type="button" class="btn" id="pasteNames">Add names</button></details>
@@ -132,7 +132,7 @@ export function rosterEditor(room,{esc,show,api,demo,data,refresh,excel}){
  const names=new Set(data.enrollments.filter(e=>e.class_id===room).map(e=>normalizeStudentNameKey(data.profiles.find(p=>p.id===e.student_id)?.name)));
  function add({name="",gender="Not specified",lrn=""}={}){
   const line=document.createElement('div');line.className='learner-row';
-  line.innerHTML=`<input aria-label="Student name" placeholder="Full name" maxlength="100" value="${esc(name)}"><select aria-label="Sex">${["Not specified","Male","Female","Prefer not to say"].map(g=>`<option ${g===gender?"selected":""}>${g}</option>`).join("")}</select><input aria-label="LRN" inputmode="numeric" placeholder="LRN (optional)" pattern="[0-9]{12}" value="${esc(lrn)}"><button type="button" aria-label="Remove row">×</button><small></small>`;
+  line.innerHTML=`<input aria-label="Student name" placeholder="Full name" maxlength="100" value="${esc(name)}"><select aria-label="Sex">${["Not specified","Male","Female","Prefer not to say"].map(g=>`<option ${g===gender?"selected":""}>${g}</option>`).join("")}</select><input aria-label="LRN" inputmode="numeric" placeholder="12-digit LRN" maxlength="12" autocomplete="off" pattern="[0-9]{12}" value="${esc(lrn)}"><button type="button" aria-label="Remove row">×</button><small></small>`;
   line.querySelector('button').onclick=()=>{line.remove();review()};
   list.append(line);
  }
@@ -194,7 +194,7 @@ export function rosterEditor(room,{esc,show,api,demo,data,refresh,excel}){
    finish();
    credentials(show,esc,rows.map((r,i)=>{
     const out=results[i];
-    return {name:r.name,username:out?.username,password:out?.ok?out.password:"",status:out?.ok&&out.existing?"Enrolled · existing password unchanged":out?.error};
+    return {name:r.name,lrn:out?.ok?r.lrn:"",username:out?.username,password:out?.ok?out.password:"",status:out?.ok&&out.existing?"Enrolled · existing password unchanged":out?.error};
    }),excel);
    try{await refresh()}catch{dlg.querySelector("[role=alert]").textContent="Refresh the roster after saving these details."}
   }

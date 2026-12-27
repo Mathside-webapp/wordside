@@ -1,14 +1,15 @@
+import {signInTarget} from "./login-id.js?v=22";
 import {status as workStatus,markSheet,bindMarks,paginate} from "./assessment.js?v=21";
 import {filePicker,bindFiles,sendOutput,getOutput,peerPicker} from "./outputs.js?v=20";
 import {reviewTools,annotate,reviewImages} from "./review.js?v=20";
 import {inbox,groupWork} from "./inbox.js?v=21";
-import {ask} from "./dialogs.js?v=19";
+import {ask} from "./dialogs.js?v=22";
 import { collaborative, modes, manageTeam } from "./teams.js?v=21";
 import { sectionPicker } from "./sections.js?v=18";
 import { tracker, progressRows } from "./tracker.js?v=20";
-import {rosterEditor} from "./sf1.js?v=21";
-import { coursework, scheduled } from "./coursework.js?v=moon21";
-import { records } from "./records.js?v=moon20";
+import {rosterEditor} from "./sf1.js?v=22";
+import { coursework, scheduled } from "./coursework.js?v=moon22";
+import { records } from "./records.js?v=moon22";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
 import {
@@ -19,7 +20,7 @@ import {
   loadingMessage,
   updateConfirmation,
   registrationStep,
-} from "./access.js?v=moon19";
+} from "./access.js?v=moon22";
 import { home, brand, icon, art } from "./home.js?v=moon15";
 import {
   api,
@@ -719,7 +720,7 @@ let postponedRelease=0;
 function checkVersion(){
  if(modal.open||document.querySelector("form,.workspace, #release-notice")||document.hidden)return;
  fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
-  if(!(v.release>21)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
+  if(!(v.release>22)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
   const notice=document.createElement("dialog");
   notice.id="release-notice";
   notice.setAttribute("aria-labelledby","release-title");
@@ -1359,7 +1360,7 @@ document.onclick = async (e) => {
     }
     if(action==="lrn"){
       const number=await checked(api.rpc("roster_number",{learner:v}));
-      return settingsForm("Student LRN","<p>"+person(v)+"</p><label>12-digit LRN (clear to remove)<input inputmode='numeric' pattern='[0-9]{12}' maxlength='12' name='lrn' value='"+esc(number||"")+"'></label>",x=>checked(api.rpc("roster_number",{learner:v,replacement:x.lrn})));
+      return settingsForm("Student LRN sign-in","<p>"+person(v)+"</p><p>Save the learner’s official 12-digit LRN. They can sign in with this number and their existing password. Username sign-in still works.</p><label>12-digit LRN (clear to remove)<input inputmode='numeric' pattern='[0-9]{12}' maxlength='12' autocomplete='off' name='lrn' value='"+esc(number||"")+"'></label>",x=>checked(api.rpc("roster_number",{learner:v,replacement:x.lrn})));
     }
 
     if(action==="photo")return photoDialog();
@@ -1771,13 +1772,13 @@ document.onsubmit = async (e) => {
       return;
     }
     if (type === "login") {
-      const name = x.username.trim();
-      const { error } = /^\d{12}$/.test(name)?await learnerSignIn(name,x.password):await api.auth.signInWithPassword({
-        email: name.includes("@") ? name : name + "@student.wordside.invalid",
+      const target=signInTarget(x.username);
+      const { error } = target.lrn?await learnerSignIn(target.lrn,x.password):await api.auth.signInWithPassword({
+        email: target.email,
         password: x.password,
       });
       if (error) throw error;
-      classroomLoading(name.includes("@") ? "teacher" : "student");
+      classroomLoading(target.role);
       try {
         await load();
       } catch (err) {

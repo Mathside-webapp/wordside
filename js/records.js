@@ -1,4 +1,4 @@
-import {credentials,progress} from "./dialogs.js?v=19";
+import {credentials,progress} from "./dialogs.js?v=22";
 import { api, data, demo } from "./data.js?v=moon20";
 import { icon } from "./home.js?v=moon15";
 import { zipSync, strToU8 } from "./vendor/fflate.js";
@@ -189,6 +189,7 @@ export function records({
      (hasOthers?btn("Enroll existing","enroll",c.id):"")}
  ${btn("Class record","record",c.id,"btn","table-2") + btn("Export roster","rosterExport",c.id,"plain","file-text")}
  ${c.archived?btn("Delete class","discardClass",c.id,"btn danger","trash-2"):""}</div>
+ ${list.length && !c.archived&&!demo?'<p class="lrn-hint">Students can log in using their LRN. Select <strong>LRN</strong> beside a learner to set or update the number without changing their password.</p>':""}
  ${list.length ? '<input type="search" placeholder="Search learners" aria-label="Search learners">' : ""}
  ${list.length && !c.archived ? '<div class="row"><label><input type="checkbox" id="all-members"> Select visible</label>' + btn("Reset selected", "resetSelected", "", "plain", "key-round") + "</div>" : ""}
  ${list.map((id) => `<div class="member-line"><label>${c.archived ? "" : `<input type="checkbox" value="${id}">`}${data.learner_photos?.find(p=>p.id===id)?'<img class="learner-photo" alt="" src="'+esc(data.learner_photos.find(p=>p.id===id).photo)+'">':""}${person(id)}</label>${c.archived ? "" : (demo?"":btn("LRN","lrn",id,"plain")) + tool("Reset password", "resetOne", id, "key-round") + tool("Remove from class", "removeMember", id, "x")}</div>`).join("") || "<p>No learners yet.</p>"}</div>`,

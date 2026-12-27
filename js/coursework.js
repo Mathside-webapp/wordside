@@ -1,10 +1,10 @@
-import {sheetJS} from "./sf1.js?v=21";
+import {sheetJS} from "./sf1.js?v=22";
 import {shuffleArray,parseQuestions,rubricRows} from "./assessment.js?v=21";
 import { planner } from "./teams.js?v=21";
 import { sectionPicker } from "./sections.js?v=18";
 import { api, data, demo, me, save } from "./data.js?v=moon20";
 import { icon } from "./home.js?v=moon15";
-import { start, finish } from "./access.js?v=moon19";
+import { start, finish } from "./access.js?v=moon22";
 const bucket = "wordside-materials";
 const formats = [
   "image/jpeg",

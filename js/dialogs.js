@@ -16,10 +16,10 @@ export function progress(text){
 }
 export function credentials(show,esc,entries,excel,title="Student accounts"){
  const ok=entries.filter(e=>e.password);
- show(title,'<p>'+ok.length+' new passwords · '+entries.length+' learners. Keep these private. Closing this window clears the passwords.</p>'+
+ show(title,'<p>'+ok.length+' new passwords · '+entries.length+' learners. Keep these private. Students with an assigned LRN can use it in place of their username. Closing this window clears the passwords.</p>'+
  '<div class="credential-buttons"><button type="button">Show passwords</button><button type="button">Export Excel</button><button type="button">Done</button></div>'+
  '<div class="credential-results">'+entries.map(r=>'<article class="credential"><strong>'+esc(r.name)+'</strong>'+(r.password?
- (r.username?'<label>Username<code>'+esc(r.username)+'</code></label>':"")+'<label>New password<code class="secret">••••••••••••</code></label>':'<small>'+esc(r.status||"Unconfirmed. Check the roster before retrying.")+'</small>')+'</article>').join("")+'</div>');
+ (r.username?'<label>Username<code>'+esc(r.username)+'</code></label>':"")+(r.lrn?'<label>LRN sign-in<code>'+esc(r.lrn)+'</code></label>':"")+'<label>New password<code class="secret">••••••••••••</code></label>':(r.lrn?'<label>LRN sign-in<code>'+esc(r.lrn)+'</code></label>':"")+'<small>'+esc(r.status||"Unconfirmed. Check the roster before retrying.")+'</small>')+'</article>').join("")+'</div>');
  const dlg=document.querySelector("#modal");
  const [toggle,download,done]=dlg.querySelectorAll(".credential-buttons button");
  toggle.disabled=download.disabled=!ok.length;
