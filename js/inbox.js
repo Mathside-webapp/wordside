@@ -10,6 +10,7 @@ export function inbox({api,current,icon,show,esc,fmt,toast,settings,openWork}){
  function paint(){
   const list=document.querySelector("#notice-list");
   if(!list)return;
+  const dlg=list.closest("dialog");if(dlg){dlg.querySelector("[data-read]").disabled=!rows.some(n=>!n.seen);dlg.querySelector("[data-clear-read]").disabled=!rows.some(n=>n.seen)}
   list.innerHTML=rows.map(n=>'<article class="notice-entry '+(n.seen?"":"unread")+'"><button type="button" data-notice="'+n.id+'"><strong>'+esc(n.heading)+'</strong><span>'+esc(n.detail)+'</span><small>'+esc(fmt(n.available))+'</small></button><button type="button" aria-label="Delete notification" data-dismiss="'+n.id+'">'+icon("trash-2",17)+'</button></article>').join("")||"<p>No notifications in the past seven days.</p>";
  }
  async function sync(force=false){
@@ -35,13 +36,19 @@ export function inbox({api,current,icon,show,esc,fmt,toast,settings,openWork}){
   return '<button class="word-bell" type="button" title="Notifications" aria-label="Notifications" data-action="inbox">'+icon("bell",22)+'<span></span></button>';
  }
  async function open(){
-  show("Notifications",'<div class="notice-actions"><button type="button" class="btn" data-read>Mark all read</button>'+settings()+'</div><div id="notice-list" aria-live="polite">Checking notifications…</div>');
+  show("Notifications",'<div class="notice-actions"><button type="button" class="btn" data-read>Mark all read</button><button type="button" class="btn danger-action" data-clear-read>Delete read</button>'+settings()+'</div><div id="notice-list" aria-live="polite">Checking notifications…</div>');
   const list=document.querySelector("#notice-list"),dlg=list.closest("dialog");
   dlg.querySelector("[data-read]").onclick=async e=>{
     const button=e.currentTarget;button.disabled=true;
     const {error}=await api.from("notices").update({seen:true}).eq("recipient",owner).eq("seen",false);
     if(!error){rows.forEach(n=>n.seen=true);badge();paint()}else dlg.querySelector("[role=alert]").textContent="Unable to mark notifications read.";
     button.disabled=false;
+  };
+  dlg.querySelector("[data-clear-read]").onclick=async e=>{
+   const button=e.currentTarget,ids=rows.filter(n=>n.seen).map(n=>n.id);if(!ids.length)return;
+   button.disabled=true;
+   const {error}=await api.from("notices").delete().eq("recipient",owner).eq("seen",true).in("id",ids);
+   if(!error){rows=rows.filter(n=>!ids.includes(n.id));badge();paint()}else {dlg.querySelector("[role=alert]").textContent="Unable to delete read notifications.";button.disabled=false}
   };
   list.onclick=async e=>{
    const b=e.target.closest("button");if(!b)return;
@@ -67,7 +74,7 @@ export function inbox({api,current,icon,show,esc,fmt,toast,settings,openWork}){
 export function groupWork(items){
  const buckets=new Map(),groups=[];
  for(const a of items){
-  const key=JSON.stringify([a.created_at,a.kind,a.title.trim(),a.category,a.prompt?.trim(),a.passage,a.competency,a.points,a.publish_at,a.due_at,a.reminder_hours,a.questions,a.attachments?.map(f=>[f.name,f.type]),a.team_mode,a.student_formed,a.member_limit]);
+  const key=a.link_id||JSON.stringify([a.created_at,a.kind,a.title.trim(),a.category,a.prompt?.trim(),a.passage,a.competency,a.points,a.publish_at,a.due_at,a.reminder_hours,a.questions,a.attachments?.map(f=>[f.name,f.type]),a.team_mode,a.student_formed,a.member_limit]);
   if(!buckets.has(key))buckets.set(key,[]);
   const candidates=buckets.get(key);
   let group=candidates.find(rows=>!rows.some(r=>r.class_id===a.class_id));

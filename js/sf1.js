@@ -112,7 +112,7 @@ export function extractStudentRecordsFromRows(sourceRows) {
 
 
 let library;
-function sheetJS(){
+export function sheetJS(){
  return library??=new Promise((resolve,reject)=>{
   const script=document.createElement("script");
   script.src=new URL("../vendor/sheetjs-0.20.3.js",import.meta.url).href;
