@@ -89,9 +89,6 @@ const symbols = [
 ];
 const isTeacher = () => me.role === "teacher";
 let section = "",
-  dark = localStorage.theme
-    ? localStorage.theme === "dark"
-    : matchMedia("(prefers-color-scheme:dark)").matches,
   timer;
 const glyph = {
   logout: "log-out",
@@ -221,10 +218,8 @@ function show(title, html) {
   }
 }
 function theme() {
-  const night = Boolean(section) && dark && !isTeacher();
-  page.className =
-    (section && me?.role === "student" ? "C" : "A") + (night ? " dark" : "");
-  document.body.classList.toggle("night", night);
+  page.className = section && me?.role === "student" ? "C" : "A";
+  document.body.classList.remove("night");
 }
 function landing() {
   countSnapshot=null;liveSubmissionCount=0;
@@ -441,7 +436,8 @@ async function preference(change){
  }
  me.prefs={...me.prefs,...change};
 }
-function calendar(day=new Date(),room=""){
+let studentCalendarDay=new Date(),studentCalendarRoom="";
+function calendarMarkup(day,room){
  const y=day.getFullYear(),m=day.getMonth(),d=day.getDate();
  const events=tasks().filter(a=>(isTeacher()||!scheduled(a))&&(!room||a.class_id===room)).flatMap(a=>[
    {a,date:new Date(a.due_at),label:"Due"},
@@ -450,15 +446,24 @@ function calendar(day=new Date(),room=""){
  const title=day.toLocaleDateString("en",{month:"long",year:"numeric"});
  const dateBtn=(value,label,attr="")=>`<button type="button" data-day="${value}" ${attr}>${label}</button>`;
  const month=new Date(y,m+1,0).getDate();
- show("Calendar",`<div class="month"><select aria-label="Filter by classroom"><option value="">All active classes</option>${data.classes.filter(c=>!c.archived).map(c=>`<option value="${c.id}" ${c.id===room?"selected":""}>${esc(c.name)} · Grade ${esc(c.grade)}</option>`).join("")}</select>
+ return `<div class="month"><select aria-label="Filter by classroom"><option value="">All active classes</option>${data.classes.filter(c=>!c.archived).map(c=>`<option value="${c.id}" ${c.id===room?"selected":""}>${esc(c.name)} · Grade ${esc(c.grade)}</option>`).join("")}</select>
  <div class="month-nav">${dateBtn("prev","‹",'aria-label="Previous month"')}<strong>${title}</strong>${dateBtn("today","Today")}${dateBtn("next","›",'aria-label="Next month"')}</div>
  <div class="dates">${"SMTWTFS".split("").map(x=>"<small>"+x+"</small>").join("")}<span style="display:contents"></span>${"<i></i>".repeat(new Date(y,m,1).getDay())}${Array.from({length:month},(_,i)=>dateBtn(i+1,i+1,`aria-pressed="${d===i+1}" class="${events.some(e=>e.date.getDate()===i+1)?"marked":""}"`)).join("")}</div>
  <h3>${day.toLocaleDateString("en",{weekday:"long",month:"long",day:"numeric"})}</h3>
- ${events.filter(e=>e.date.getDate()===d).map(({a,date,label})=>`<button type="button" class="event" data-action="task" data-value="${a.id}"><strong>${esc(a.title)}</strong><small>${esc(cls(a.class_id).name)} · ${esc(a.kind)} · ${label} ${date.toLocaleTimeString("en",{hour:"numeric",minute:"2-digit"})}</small></button>`).join("")||'<div class="cal-empty">'+picture(9)+'No deadlines or scheduled posts for this day.</div>'}</div>`);
- const box=modal.querySelector(".month");
+ ${events.filter(e=>e.date.getDate()===d).map(({a,date,label})=>`<button type="button" class="event" data-action="task" data-value="${a.id}"><strong>${esc(a.title)}</strong><small>${esc(cls(a.class_id).name)} · ${esc(a.kind)} · ${label} ${date.toLocaleTimeString("en",{hour:"numeric",minute:"2-digit"})}</small></button>`).join("")||'<div class="cal-empty">'+picture(9)+'No deadlines or scheduled posts for this day.</div>'}</div>`;
+}
+function bindCalendar(box,day,room){
+ const y=day.getFullYear(),m=day.getMonth();
  box.querySelector("select").onchange=e=>calendar(day,e.target.value);
  box.onclick=e=>{const key=e.target.closest("[data-day]")?.dataset.day;if(!key)return;
  calendar(key==="today"?new Date():key==="prev"?new Date(y,m-1,1):key==="next"?new Date(y,m+1,1):new Date(y,m,+key),room)};
+}
+function calendar(day=new Date(),room=""){
+ if(me.role==="student"&&section==="Calendar"&&$("#student-calendar")){
+   studentCalendarDay=day;studentCalendarRoom=room;
+   const host=$("#student-calendar");host.innerHTML=calendarMarkup(day,room);bindCalendar(host.querySelector(".month"),day,room);return;
+ }
+ show("Calendar",calendarMarkup(day,room));bindCalendar(modal.querySelector(".month"),day,room);
 }
 function closeAccount(){
  show("Delete teacher account?",`<form id="closeTeacher"><p>This permanently deletes your sign-in, classes, assignments, submissions, feedback, files and the student accounts you created that have no other classes or submissions. Shared student accounts are kept.</p><p>This cannot be undone.</p>
@@ -541,6 +546,7 @@ function quickIcon(label,action,symbol,value=""){
  return '<button type="button" class="quick-icon" title="'+esc(label)+'" aria-label="'+esc(label)+'" data-action="'+action+'" data-value="'+esc(value)+'">'+icon(symbol,20)+'</button>';
 }
 function studentFrame(){
+ if(section==="Calendar"&&studentCalendarRoom&&!data.classes.some(c=>c.id===studentCalendarRoom&&!c.archived))studentCalendarRoom="";
  const body=content();
  if(section==="Home")return body;
  const meta={
@@ -557,10 +563,10 @@ function studentFrame(){
 }
 function studentProfile(){
  const pic=photoFor(me.id);
- return '<div class="student-profile"><section><div class="portrait-disc">'+(pic?'<img src="'+esc(pic)+'" alt="">':esc(me.name.slice(0,1)))+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Choose profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?alertsButton()+btn("Change password","password"):"")+btn("Switch to "+(document.body.classList.contains("night")?"light":"dark")+" mode","theme","","btn",document.body.classList.contains("night")?"sun":"moon")+btn("Sign out","logout")+'</section></div>';
+ return '<div class="student-profile"><section><div class="portrait-disc">'+(pic?'<img src="'+esc(pic)+'" alt="">':esc(me.name.slice(0,1)))+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Choose profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?alertsButton()+btn("Change password","password"):"")+btn("Sign out","logout")+'</section></div>';
 }
 function studentShell(nav){
- const logo='<button type="button" data-action="nav" data-value="Home" class="academy-logo" aria-label="Wordside home"></button>';
+ const logo=brand.replace('class="brand" data-screen="0"','type="button" class="brand academy-logo" data-action="nav" data-value="Home" aria-label="Wordside home"');
  const mobile=matchMedia("(max-width: 900px)");
  const portrait=photoFor(me.id);
  page.innerHTML='<div class="dash student enchanted" data-panel="'+esc(section)+'"><button class="academy-shade" aria-label="Close menu" tabindex="-1"></button><aside id="academy-menu" aria-label="Student navigation"><div>'+logo+'<button class="academy-close" aria-label="Close menu">'+icon("x")+'</button></div>'+nav+btn("Sign out","logout","","navitem","log-out")+'</aside><div class="body"><header class="mast"><button class="academy-menu" title="Toggle navigation" aria-controls="academy-menu" aria-label="Toggle navigation">'+icon("menu",23)+'</button>'+logo+'<strong>'+esc(section)+'</strong><div class="user">'+notices.bell()+'<button aria-label="Refresh" data-action="refresh" title="Refresh" class="academy-refresh">'+icon("refresh-cw")+'</button><button class="avatar" title="Account" data-action="nav" data-value="Account" aria-label="Account">'+(portrait?'<img class="learner-photo" src="'+esc(portrait)+'" alt="">':esc(me.name.slice(0,1)))+'</button></div></header><div class="content">'+studentFrame()+'</div></div></div>';
@@ -572,6 +578,7 @@ function studentShell(nav){
  root.querySelector(".academy-close").onclick=root.querySelector(".academy-shade").onclick=close;
  root.onkeydown=e=>{if(e.key==="Escape"&&!side.inert&&mobile.matches)close()};
  root.querySelector(".navitem.active")?.setAttribute("aria-current","page");
+ if(section==="Calendar"){const box=root.querySelector("#student-calendar .month");if(box)bindCalendar(box,studentCalendarDay,studentCalendarRoom)}
  if(window.academyResize)window.academyResize.abort();
  window.academyResize=new AbortController();
  mobile.addEventListener("change",()=>set(!mobile.matches),{signal:window.academyResize.signal});
@@ -977,7 +984,7 @@ function content() {
   if (section === "Account")
     return panel(
       me.name,
-      `<p>${esc(me.role)} account</p>${!demo&&me.role==="student"?(photoFor(me.id)?'<img class="crop" src="'+esc(photoFor(me.id))+'" alt="Profile picture">'+btn("Remove picture","removePhoto"):"")+btn("Choose profile picture","photo")+alertsButton():""}<div class="row">${demo ? "" : btn("Change password", "password")}${btn("Switch theme", "theme") + btn("Sign out", "logout", "", "btn primary")}</div>`,
+      `<p>${esc(me.role)} account</p>${!demo&&me.role==="student"?(photoFor(me.id)?'<img class="crop" src="'+esc(photoFor(me.id))+'" alt="Profile picture">'+btn("Remove picture","removePhoto"):"")+btn("Choose profile picture","photo")+alertsButton():""}<div class="row">${demo ? "" : btn("Change password", "password")}${btn("Sign out", "logout", "", "btn primary")}</div>`,
     );
   if (section === "Administration")
     return panel(
@@ -1023,10 +1030,10 @@ function content() {
   const notes = data.journal.filter((j) => j.section === section);
   return (
     (section === "Calendar"
-      ? panel("Deadlines",btn("Month view","calendar","","btn","calendar-days")+(tasks().filter(a=>!scheduled(a)).map(task).join("") || empty("No deadlines.")))
+      ? panel("Month calendar",'<div id="student-calendar">'+calendarMarkup(studentCalendarDay,studentCalendarRoom)+'</div>')
       : "") +
     panel(
-      section,
+      section === "Calendar" ? "Reminders" : section,
       btn(
         section === "Calendar" ? "Add reminder" : "New entry",
         "note",
@@ -1462,10 +1469,7 @@ document.onclick = async (e) => {
     if (action === "password") password();
     if (action === "close") return modal.classList.contains("chooser")?chooserMotion(true):modal.close();
     if (action === "theme") {
-      dark = !dark;
-      localStorage.theme = dark ? "dark" : "light";
-      theme();
-      if(me.role==="student"&&section==="Account")render();
+      return;
     }
     if(action==="nav"&&v==="Tasks"&&me.role==="student"){studentKind="All";taskView="All"}
     if(action==="openStudio"&&me.role==="student"){
