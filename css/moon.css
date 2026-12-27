@@ -527,3 +527,18 @@ body:has(.library) #modal.chooser[open] h2{font-size:22px;margin:0 0 16px;paddin
 .library aside .navitem .submission-count,#modal .drawer .submission-count{margin-left:auto}
 .library .teacher-dock .dock-tab:has(.submission-count){position:relative}
 .library .teacher-dock .submission-count{position:absolute;top:0;right:0;width:24px;height:24px;min-width:24px;font-size:10px}
+
+/* Wordside 26: three matching account cards, without the illustrated banner. */
+.library .account-layout{grid-template-columns:minmax(0,.84fr) minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:stretch}
+.library .account-layout .account-summary{
+ grid-column:auto;flex-direction:column;justify-content:center;align-items:center;gap:25px;min-height:0;
+ background:#fff;color:#34204b;text-align:center
+}
+.library .account-summary .account-avatar{margin-top:8px}
+.library .account-summary .account-initial{width:116px;height:116px;font-size:38px;border-color:#f8f3fd}
+.library .account-summary .account-role{color:#75549a;font-size:13px;margin-bottom:10px}
+.library .account-summary h2{color:#34204b;font-size:clamp(22px,2.15vw,32px);margin-bottom:10px}
+.library .account-summary p{font-size:14px;color:#6d6078;margin:0}
+.library .account-summary .portrait-upload{border-color:#fff}
+@media(max-width:1150px){.library .account-layout{grid-template-columns:minmax(0,.83fr) minmax(0,1.17fr)}.library .account-layout .account-settings{grid-column:1/-1}}
+@media(max-width:850px){.library .account-layout{grid-template-columns:1fr;gap:14px}.library .account-layout .account-summary{min-height:0;padding-block:28px}.library .account-layout .account-settings{grid-column:auto}}

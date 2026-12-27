@@ -1,3 +1,4 @@
+import {decodePortrait,encodePortrait,makeTeacherPortrait,LEARNER_PORTRAIT_CHARS} from "./portrait.js?v=26";
 import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.js?v=25";
 import {signInTarget} from "./login-id.js?v=22";
 import {status as workStatus,markSheet,bindMarks,paginate} from "./assessment.js?v=21";
@@ -731,10 +732,10 @@ function settingsForm(title,fields,saveChanges){
  return f;
 }
 function photoDialog(){
- let image;
+ let image,selection=0;
  const f=settingsForm("Profile picture",'<input type="file" accept="image/jpeg,image/png,image/webp" required><canvas class="crop" width="240" height="240"></canvas>'+["Zoom","Horizontal","Vertical"].map((label,i)=>'<label>'+label+'<input type="range" min="'+(i?0:100)+'" max="'+(i?100:350)+'" value="'+(i?50:100)+'"></label>').join(""),async()=>{
   if(!image)throw Error("Choose a valid image first.");
-  await checked(api.from("learner_photos").upsert({id:me.id,photo:canvas.toDataURL("image/jpeg",.84)}));
+  await checked(api.from("learner_photos").upsert({id:me.id,photo:encodePortrait(canvas,LEARNER_PORTRAIT_CHARS)}));
  });
  const canvas=f.querySelector("canvas"),ctx=canvas.getContext("2d");
  function draw(){
@@ -746,10 +747,11 @@ function photoDialog(){
  }
  f.oninput=draw;
  f.querySelector("input").onchange=async e=>{
-  image=null;
-  const file=e.target.files[0];
-  if(!file||file.size>8*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type))return fail(Error("Choose a JPG, PNG or WebP under 8 MB."));
-  try{image=await createImageBitmap(file);draw()}catch{fail(Error("Unable to read this image."))}
+  image?.close?.();image=null;
+  const file=e.target.files[0],token=++selection;
+  if(!file)return;
+  start("save");
+  try{const decoded=await decodePortrait(file);if(token!==selection||!f.isConnected){decoded.close?.();return}image=decoded;draw()}catch(error){if(token===selection)fail(error)}finally{finish()}
  };
 }
 const pushCall=body=>checked(api.functions.invoke("wordside-push",{body}));
@@ -790,7 +792,7 @@ let postponedRelease=0;
 function checkVersion(){
  if(modal.open||document.querySelector("form,.workspace, #release-notice")||document.hidden)return;
  fetch("./version.json?t="+Date.now(),{cache:"no-store"}).then(r=>r.json()).then(v=>{
-  if(!(v.release>25)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
+  if(!(v.release>26)||v.release===postponedRelease||document.hidden||modal.open||document.querySelector("form,.workspace,#release-notice"))return;
   const notice=document.createElement("dialog");
   notice.id="release-notice";
   notice.setAttribute("aria-labelledby","release-title");
@@ -824,7 +826,7 @@ function teacherProfile() {
   const on=!demo&&localStorage["wordside:alerts"]===me.id;
   const action=(title,description,symbol,name,value="",extra="")=>`<button type="button" class="account-action ${extra}" data-action="${name}" data-value="${value}"><span class="account-action-icon">${icon(symbol,21)}</span><span><strong>${title}</strong><small>${description}</small></span>${icon("chevron-right",17)}</button>`;
   return teacherHeading("Account")+`<div class="account-layout">
-    <section class="chapter-card account-summary"><div class="account-avatar"><span class="account-initial" aria-hidden="true">${photo?`<img src="${esc(photo)}" alt="">`:esc(initials)}</span><label class="portrait-upload" title="Change profile picture">${icon("image",19)}<input type="file" id="portrait-file" aria-label="Change profile picture" accept="image/png,image/jpeg,image/webp"></label></div><div class="account-summary-copy"><div class="account-role">Teacher</div><h2>${esc(me.name)}</h2><p>${esc(me.email||"Teacher")}</p><small>Profile picture · JPG, PNG or WebP · Up to 1 MB</small></div></section>
+    <section class="chapter-card account-summary"><div class="account-avatar"><span class="account-initial" aria-hidden="true">${photo?`<img src="${esc(photo)}" alt="">`:esc(initials)}</span><label class="portrait-upload" title="Change profile picture">${icon("image",19)}<input type="file" id="portrait-file" aria-label="Change profile picture" accept="image/png,image/jpeg,image/webp"></label></div><div class="account-summary-copy"><div class="account-role">Teacher</div><h2>${esc(me.name)}</h2><p>${esc(me.email||"Teacher")}</p></div></section>
     <section class="chapter-card account-details"><h2>Profile details</h2><dl>${details.map(([symbol,label,value])=>`<div><span class="account-detail-icon">${icon(symbol,21)}</span><div><dt>${label}</dt><dd>${esc(value||"Not provided")}</dd></div></div>`).join("")}</dl></section>
     <section class="chapter-card account-settings"><h2>Preferences &amp; security</h2><div class="account-actions">
     ${demo?"":action(on?"Disable device notifications":"Enable device notifications",on?"Device notifications are enabled":"Device notifications are disabled",on?"bell":"bell-off","alerts",on?"off":"on",on?"notifications-on":"")}
@@ -1273,24 +1275,18 @@ document.oninput = (e) => {
 };
 document.addEventListener("change", async (event) => {
   if (event.target.id !== "portrait-file") return;
-  const file = event.target.files[0];
-  if (
-    !file ||
-    !["image/png", "image/jpeg", "image/webp"].includes(file.type) ||
-    file.size > 1048576
-  )
-    return toast("Choose a JPG, PNG or WebP image under 1 MB.");
-  const reader = new FileReader();
-  reader.onload = async () => {
-    try {
-      await preference({portrait:reader.result});
-      render("Account");
-      toast("Profile picture saved");
-    } catch {
-      toast("Could not save the picture. Check your connection.");
-    }
-  };
-  reader.readAsDataURL(file);
+  const input=event.target,file=input.files[0];
+  if(!file)return;
+  input.disabled=true;
+  start("save");
+  try{
+    const portrait=await makeTeacherPortrait(file);
+    await preference({portrait});
+    render("Account");
+    toast("Profile picture saved");
+  }catch(error){toast(error?.message||"Could not save the picture. Check your connection.")}
+  finally{finish();input.disabled=false;input.value=""}
+
 });
 
 const password = () =>
