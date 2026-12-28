@@ -10,9 +10,9 @@ export function passwordControls({api,show,modal,icon,role},mode='verify'){
  const f=modal.querySelector('form'),status=modal.querySelector('[role=alert]');
  f.querySelectorAll('.password-eye').forEach(b=>b.onclick=()=>{const i=b.previousElementSibling;i.type=i.type==='password'?'text':'password';const visible=i.type==='text';b.innerHTML=icon(visible?'eye-off':'eye',20);b.title=visible?'Hide password':'Show password';b.setAttribute('aria-label',b.title)});
  f.onsubmit=async e=>{
- e.preventDefault();e.stopPropagation();const b=f.querySelector('[type=submit]');if(b.disabled)return;b.disabled=true;status.textContent='Please wait…';
+ e.preventDefault();e.stopPropagation();const b=f.querySelector('[type=submit]');if(b.disabled||f.dataset.busy==='1')return;f.dataset.busy='1';b.disabled=true;status.textContent='Please wait…';
  try{await run(Object.fromEntries(new FormData(f)),status,f)}catch{if(f.isConnected)status.textContent='Could not reach account services. Please retry.'}
- finally{if(f.isConnected){b.disabled=false;f.dispatchEvent(new Event('input'))}}
+ finally{if(f.isConnected){delete f.dataset.busy;b.disabled=false;f.dispatchEvent(new Event('input'))}}
  };
  return f;
  }
@@ -50,7 +50,7 @@ export function passwordControls({api,show,modal,icon,role},mode='verify'){
  const v=f.elements.fresh.value,confirm=f.elements.confirm.value;
  f.querySelector('meter').value=Number(v.length>=8)+Number(v.length>=12)+Number(v.length>=16)+Number(/[0-9]/.test(v)&&/[^a-z0-9]/i.test(v));
  f.querySelector('.password-match').textContent=confirm?(v===confirm?'Passwords match.':'Passwords do not match.'):'Re-enter the new password.';
- const b=f.querySelector('[type=submit]');b.disabled=!valid(v)||!confirm||v!==confirm;
+ const b=f.querySelector('[type=submit]');b.disabled=f.dataset.busy==='1'||!valid(v)||!confirm||v!==confirm;
  };
  f.addEventListener('input',sync);sync();
  }

@@ -1,3 +1,4 @@
+import {notificationOptions} from "./notification-options.js";
 import {passwordControls} from "./password-controls.js";
 import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-storage.js";
 import {decodePortrait,encodePortrait,makeTeacherPortrait,LEARNER_PORTRAIT_CHARS} from "./portrait.js?v=26";
@@ -582,7 +583,7 @@ function studentFrame(){
 }
 function studentProfile(){
  const pic=photoFor(me.id);
- return '<div class="student-profile"><section><div class="portrait-disc">'+(pic?'<img src="'+esc(pic)+'" alt="">':esc(me.name.slice(0,1)))+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Choose profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?alertsButton()+btn("Change password","password"):"")+btn("Check for updates","checkVersion","","btn","refresh-cw")+btn("Sign out","logout")+'</section></div>';
+ return '<div class="student-profile"><section><div class="portrait-disc">'+(pic?'<img src="'+esc(pic)+'" alt="">':esc(me.name.slice(0,1)))+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Choose profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?btn("Notification settings","notificationPreferences","","btn","settings-2")+btn("Change password","password"):"")+btn("Check for updates","checkVersion","","btn","refresh-cw")+btn("Sign out","logout")+'</section></div>';
 }
 function studentShell(nav){
  const logo=brand.replace('class="brand" data-screen="0"','type="button" class="brand academy-logo" data-action="nav" data-value="Home" aria-label="Wordside home"');
@@ -857,10 +858,11 @@ async function pushSettings(enable){
  await pushCall({action:"register",sub:sub.toJSON()});
  localStorage.setItem("wordside:alerts",me.id);
 }
+function openNotificationPreferences(){return notificationOptions({api,modal,show,me,device:alertsButton(false)})}
 function alertsButton(iconsOnly=false){
  if(demo)return "";
  const on=localStorage["wordside:alerts"]===me.id;
- if(iconsOnly){const label=on?"Disable device notifications":"Enable device notifications";return '<button type="button" class="notice-tool '+(on?"notice-on":"notice-off")+'" data-action="alerts" data-value="'+(on?"off":"on")+'" title="'+label+'" aria-label="'+label+'" aria-pressed="'+on+'">'+icon(on?"bell":"bell-off",20)+'</button>'}
+ if(iconsOnly)return '<button type="button" class="notice-tool" data-action="notificationPreferences" title="Notification settings" aria-label="Notification settings">'+icon("settings-2",20)+'</button>';
  return btn(on?"Disable device notifications":"Enable device notifications","alerts",on?"off":"on",on?"btn muted-action":"btn success-action","bell");
 }
 async function teams(id){
@@ -874,7 +876,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=45;
+const WORDSIDE_RELEASE=46;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -925,7 +927,7 @@ function teacherProfile() {
     <section class="chapter-card account-summary"><div class="account-avatar"><span class="account-initial" aria-hidden="true">${photo?`<img src="${esc(photo)}" alt="">`:esc(initials)}</span><label class="portrait-upload" title="Change profile picture">${icon("image",19)}<input type="file" id="portrait-file" aria-label="Change profile picture" accept="image/png,image/jpeg,image/webp"></label></div><div class="account-summary-copy"><div class="account-role">Teacher</div><h2>${esc(me.name)}</h2><p>${esc(me.email||"Teacher")}</p></div></section>
     <section class="chapter-card account-details"><h2>Profile details</h2><dl>${details.map(([symbol,label,value])=>`<div><span class="account-detail-icon">${icon(symbol,21)}</span><div><dt>${label}</dt><dd>${esc(value||"Not provided")}</dd></div></div>`).join("")}</dl></section>
     <section class="chapter-card account-settings"><h2>Preferences &amp; security</h2><div class="account-actions">
-    ${demo?"":action(on?"Disable device notifications":"Enable device notifications",on?"Device notifications are enabled":"Device notifications are disabled",on?"bell":"bell-off","alerts",on?"off":"on",on?"notifications-on":"")}
+    ${demo?"":action("Notification settings","Manage in-app and push notifications","settings-2","notificationPreferences")}
     ${action("View classes","Manage your classrooms","users","nav","Classes")}
     ${demo?"":action("Change password","Update your sign-in password","key-round","password")}
     ${action("Sign out","End this session","log-out","logout")}
@@ -1028,7 +1030,7 @@ function content() {
   if (section === "Account")
     return panel(
       me.name,
-      `<p>${esc(me.role)} account</p>${!demo&&me.role==="student"?(photoFor(me.id)?'<img class="crop" src="'+esc(photoFor(me.id))+'" alt="Profile picture">'+btn("Remove picture","removePhoto"):"")+btn("Choose profile picture","photo")+alertsButton():""}<div class="row">${demo ? "" : btn("Change password", "password")}${btn("Sign out", "logout", "", "btn primary")}</div>`,
+      `<p>${esc(me.role)} account</p>${!demo&&me.role==="student"?(photoFor(me.id)?'<img class="crop" src="'+esc(photoFor(me.id))+'" alt="Profile picture">'+btn("Remove picture","removePhoto"):"")+btn("Choose profile picture","photo")+btn("Notification settings","notificationPreferences","","btn","settings-2"):""}<div class="row">${demo ? "" : btn("Change password", "password")}${btn("Sign out", "logout", "", "btn primary")}</div>`,
     );
   if (section === "Administration")
     return panel(
@@ -1598,9 +1600,10 @@ document.onclick = async (e) => {
     if(action==="output"){const [sid,i]=v.split(":");return await getOutput(api,data.submissions.find(x=>x.id===sid).outputs[i])}
     if(["archiveWork","override","clearAttempt","decline"].includes(action))return await toolsForReview().action(action,v);
     if(action==="inbox")return await notices.open();
+    if(action==="notificationPreferences")return await openNotificationPreferences();
     if(action==="alerts"){
       b.disabled=true;
-      try{await pushSettings(v==="on");if(modal.open&&$("#notice-list"))await notices.open();else render();toast(v==="on"?"Notifications enabled":"Notifications disabled")}catch{const message=!("PushManager" in window)||!("Notification" in window)?"This browser does not support device alerts. On iPhone or iPad, use Wordside from the Home Screen.":v==="on"&&Notification.permission!=="granted"?"Allow notifications in your browser settings, then try again.":"Could not update device notifications. Check your connection and retry.";if(modal.open)modal.querySelector("[role=alert]").textContent=message;else toast(message)}finally{b.disabled=false}
+      try{await pushSettings(v==="on");if(modal.open&&$(".notice-preferences"))await openNotificationPreferences();else if(modal.open&&$("#notice-list"))await notices.open();else render();toast(v==="on"?"Notifications enabled":"Notifications disabled")}catch{const message=!("PushManager" in window)||!("Notification" in window)?"This browser does not support device alerts. On iPhone or iPad, use Wordside from the Home Screen.":v==="on"&&Notification.permission!=="granted"?"Allow notifications in your browser settings, then try again.":"Could not update device notifications. Check your connection and retry.";if(modal.open)modal.querySelector("[role=alert]").textContent=message;else toast(message)}finally{b.disabled=false}
       return;
     }
     if(action==="checkVersion")return checkVersion(true);
