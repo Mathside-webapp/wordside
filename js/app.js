@@ -1,7 +1,7 @@
 import {notificationOptions} from "./notification-options.js";
 import {passwordControls} from "./password-controls.js?v=51";
 import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-storage.js";
-import {portraitEditor} from "./portrait-editor.js";
+import {portraitEditor} from "./portrait-editor.js?v=52";
 import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.js?v=25";
 import {signInTarget} from "./login-id.js?v=22";
 import {status as workStatus,markSheet,bindMarks,paginate} from "./assessment.js?v=21";
@@ -818,13 +818,21 @@ function settingsForm(title,fields,saveChanges){
  return f;
 }
 function photoDialog(){
- if(demo)return;
- const teacher=isTeacher();
- return portraitEditor({show,modal,icon,teacher,existing:teacher?me.prefs?.portrait:photoFor(me.id),save:async picture=>{
-  const ref=await uploadPortrait(api,me.id,picture);
-  if(teacher){await preference({portrait:ref});me.prefs.portrait=await resolvePortrait(api,ref)}
-  else await checked(api.from("learner_photos").upsert({id:me.id,photo:ref}));
- },done:async()=>{await load(me.role);render("Account");toast("Profile picture saved")}});
+ if(demo||!["teacher","student"].includes(me?.role))return;
+ const teacher=me.role==="teacher",owner=me.id;
+ return portraitEditor({show,modal,icon,teacher,existing:teacher?me.prefs?.portrait:photoFor(owner),
+  loadSource:async()=>{
+   const saved=await checked(api.rpc("get_my_portrait_edit"));
+   return {...saved,url:saved?.source_path?await resolvePortrait(api,saved.source_path):null};
+  },
+  save:async ({picture,source,sourceRef,crop,expected})=>{
+   if(me?.id!==owner)throw Error("Your session changed. Open your account again.");
+   const original=sourceRef||await uploadPortrait(api,owner,source);
+   const ref=await uploadPortrait(api,owner,picture);
+   if(me?.id!==owner)throw Error("Your session changed. Open your account again.");
+   await checked(api.rpc("save_my_portrait_edit",{p_avatar:ref,p_source:original,p_crop:crop,p_expected:expected}));
+   // Uploads that are not referenced after a failed or superseded save are collected by the existing R2 cleanup.
+  },done:async()=>{await load(me.role);render("Account");toast("Profile picture saved")}});
 }
 const pushCall=body=>checked(api.functions.invoke("wordside-push",{body}));
 async function pushSettings(enable){
@@ -861,7 +869,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=51;
+const WORDSIDE_RELEASE=52;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");

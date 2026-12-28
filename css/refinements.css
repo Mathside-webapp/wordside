@@ -87,3 +87,23 @@ body .enchanted .record-tabs button:hover{filter:brightness(.96)}
 .rich-passage-editor .ws-inline-image[data-wrap="behind"],.rich-passage-editor .ws-inline-image[data-wrap="front"]{height:auto;z-index:1;opacity:1}
 .rich-passage-editor .ws-inline-image[data-wrap="behind"] img,.rich-passage-editor .ws-inline-image[data-wrap="front"] img{position:static;pointer-events:auto}
 @media(max-width:500px){#assign .rich-toolbar button,#assign .rich-toolbar select{min-height:44px;height:44px}.rich-toolbar{gap:4px}.ws-inline-image[data-wrap$="-left"],.ws-inline-image[data-wrap$="-right"]{max-width:65%}}
+
+/* Profile crop editor: a live editable frame, with independent crop confirmation. */
+#portrait-editor{gap:12px}
+#portrait-editor .portrait-preview{width:min(100%,290px);touch-action:none}
+#portrait-editor .portrait-grid{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .15s;background:linear-gradient(to right,transparent 33%,#fff9 33%,#fff9 33.5%,transparent 33.5%,transparent 66.5%,#fff9 66.5%,#fff9 67%,transparent 67%),linear-gradient(to bottom,transparent 33%,#fff9 33%,#fff9 33.5%,transparent 33.5%,transparent 66.5%,#fff9 66.5%,#fff9 67%,transparent 67%);filter:drop-shadow(0 1px 1px #2d183e66)}
+#portrait-editor.has-crop-image:not(.crop-confirmed) .portrait-grid{opacity:1}
+#portrait-editor canvas.crop-applied{cursor:grab}
+#portrait-editor canvas.dragging{cursor:grabbing}
+#portrait-editor .portrait-zoom-label{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#portrait-editor .portrait-zoom-label output{color:#62458e;font-size:14px;font-weight:700;min-width:4ch;text-align:right;font-variant-numeric:tabular-nums}
+#portrait-editor .portrait-zoom-row input[type=range]{appearance:auto;accent-color:#7552a5;border:0;background:transparent;box-shadow:none}
+#portrait-editor .portrait-rotate-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#portrait-editor .portrait-rotate-row button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px;font-size:13px;white-space:nowrap}
+#portrait-editor .portrait-rotate-row button span{font-size:21px;line-height:1}
+#portrait-editor .portrait-crop{background:#eee5fa;color:#563479;border:1px solid #9879ba;display:flex;align-items:center;justify-content:center;gap:7px;min-height:46px}
+#portrait-editor .portrait-crop[aria-pressed=true]{background:#e4f0e8;border-color:#8bb49b;color:#27653d}
+#portrait-editor .portrait-footer .btn{min-height:46px;white-space:normal}
+#portrait-editor .portrait-footer{gap:10px}
+#portrait-editor .portrait-message{min-height:1.4em}
+@media(max-width:500px){#portrait-editor .portrait-preview{width:min(100%,220px)}#portrait-editor{gap:10px}}
