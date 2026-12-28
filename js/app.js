@@ -4,7 +4,7 @@ import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-st
 import {portraitEditor} from "./portrait-editor.js?v=52";
 import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.js?v=25";
 import {signInTarget} from "./login-id.js?v=22";
-import {status as workStatus,markSheet,bindMarks,paginate} from "./assessment.js?v=21";
+import {status as workStatus,markSheet,bindMarks,paginate} from "./assessment.js?v=54";
 import {filePicker,bindFiles,sendOutput,getOutput,peerPicker} from "./outputs.js?v=49";
 import {reviewTools,annotate,reviewImages,feedbackPicker,bindFeedback} from "./review.js?v=r242";
 import {inbox,groupWork} from "./inbox.js?v=24";
@@ -13,7 +13,7 @@ import { collaborative, modes, manageTeam } from "./teams.js?v=49";
 import { sectionPicker } from "./sections.js?v=18";
 import { tracker, progressRows } from "./tracker.js?v=20";
 import {rosterEditor} from "./sf1.js?v=53";
-import { coursework, scheduled } from "./coursework.js?v=50";
+import { coursework, scheduled } from "./coursework.js?v=54";
 import { records } from "./records.js?v=moon28";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
@@ -193,6 +193,8 @@ function chooserMotion(reverse=false){
 }
 function show(title, html) {
   createMotion?.cancel();createMotion=null;
+  modal.classList.toggle("compact-notices",html.includes('id="notice-list"'));
+  modal.classList.toggle("compact-studio",html.includes('class="studio-task-list"'));
   modal.classList.toggle("roster-import",html.includes('id="enrolSheet"'));
   modal.classList.toggle("anchored",title==="Teacher account");
   modal.classList.toggle("chooser",title==="Create");
@@ -222,6 +224,7 @@ function show(title, html) {
 function theme() {
   page.className = section && me?.role === "student" ? "C" : "A";
   document.body.classList.remove("night");
+  document.body.classList.toggle("student-lavender",!!section&&me?.role==="student");
 }
 function landing() {
   countSnapshot=null;liveSubmissionCount=0;
@@ -757,7 +760,7 @@ function profileIdentity() {
   return `<div class="member-id"><span class="account-initial" aria-hidden="true">${photo ? `<img src="${esc(photo)}" alt="">` : esc(initials)}</span>
     <div><strong>${esc(me.name)}</strong><small>${esc(me.email || "Teacher")}</small></div></div>`;
 }
-let taskView="All";
+let taskView="All",reviewView="New";
 const photoFor=id=>data.learner_photos?.find(p=>p.id===id)?.photo;
 let studentKind="All";
 function learnerRecords(grades){
@@ -777,6 +780,11 @@ function learnerRecords(grades){
  }).join("")||empty("No active classes yet.");
 }
 function statusPanel(teacherView){
+ if(teacherView){
+  const rows=work().filter(s=>latest(s.assignment_id,s.student_id)?.id===s.id).map(s=>({s,state:review(s.id)&&!s.requested?"Checked":"New"}));
+  const tabs=["All","Checked","New"],items=rows.filter(r=>reviewView==="All"||r.state===reviewView);
+  return '<div class="record-tabs review-tabs">'+tabs.map(t=>'<button data-action="statusTab" data-value="'+t+'" aria-pressed="'+(t===reviewView)+'">'+t+' · '+rows.filter(r=>t==="All"||r.state===t).length+'</button>').join("")+'</div><input aria-label="Search submissions" id="filter" placeholder="Search by title or name">'+(items.map(r=>response(r.s)).join("")||empty("No matching submissions yet."));
+ }
  const tabs=["All","Submitted","To Do","Missed","Late"];
  const rows=[];
  for(const a of tasks().filter(a=>!scheduled(a))){
@@ -869,7 +877,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=53;
+const WORDSIDE_RELEASE=54;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1547,11 +1555,12 @@ document.onclick = async (e) => {
     if (action === "theme") {
       return;
     }
+    if(action==="nav"&&v==="Submissions"&&isTeacher())reviewView="New";
     if(action==="nav"&&v==="Tasks"&&me.role==="student"){studentKind="All";taskView="All"}
     if(action==="openStudio"&&me.role==="student"){
       const i=Number(v);
       const rows=tasks().filter(a=>!scheduled(a)&&studioGroups.findIndex(g=>g[2].includes(a.category))===i);
-      return show(studioGroups[i][0],rows.map(task).join("")||empty("No assigned work in this studio yet."));
+      return show(studioGroups[i][0],'<div class="studio-task-list">'+(rows.map(a=>task(a)).join("")||empty("No assigned work in this studio yet."))+'</div>');
     }
     if(action==="attemptLog"&&me.role==="student"){
       const a=assignment(v),history=work().filter(s=>s.assignment_id===v&&s.student_id===me.id);
@@ -1559,7 +1568,7 @@ document.onclick = async (e) => {
     }
     if(action==="statusTab"||action==="studentKind"){
       const query=$("#filter")?.value||"";
-      if(action==="studentKind"){studentKind=v;taskView="All"}else taskView=v;render();
+      if(action==="studentKind"){studentKind=v;taskView="All"}else if(isTeacher())reviewView=v;else taskView=v;render();
       const filter=$("#filter");
       if(filter&&query){filter.value=query;filter.dispatchEvent(new Event("input",{bubbles:true}))}
       return;

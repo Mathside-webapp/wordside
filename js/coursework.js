@@ -1,7 +1,9 @@
+import {previewMaterial} from "./material-viewer.js?v=54";
+import {bindRubric,rubricPreview} from "./rubric-editor.js?v=54";
 import {bindRich,richMarkup,richHTML,loadInlineImages,MATERIAL_LIMIT} from "./rich-passage.js";
 import {filesIn} from "./r2-storage.js";
 import {shuffleArray} from "./assessment.js?v=21";
-import {authorChoices,fixedChoicePayload,collectRubric} from "./composer-rules.js?v=23";
+import {authorChoices,fixedChoicePayload} from "./composer-rules.js?v=23";
 import { planner } from "./teams.js?v=49";
 import { sectionPicker } from "./sections.js?v=18";
 import { api, data, demo, me, save } from "./data.js?v=moon20";
@@ -73,7 +75,7 @@ export function coursework({
  <div>${part(1, "Details")}
  ${kind ? `<input type="hidden" name="kind" value="${kind}">` : select("Type", "kind", ["Activity", "Performance task"])}
  ${field("Title", "title", "text", 'autofocus maxlength="180"')}
- <div data-activity>${select("Category", "category", categories)}</div>
+ <div >${select("Category", "category", categories)}</div>
  ${area("Instructions", "prompt", "", 'maxlength="8000" required')}
  <div class="passage-area">
  <label for="passage-editor">Passage or reference (optional)</label>
@@ -85,7 +87,7 @@ export function coursework({
  <div class="choose-skill"><label>Competency (optional)<select name="competency"><option value="">None selected</option>${opts(comps)}</select></label>${btn("New", "newSkill", "", "btn", "plus")}</div>
  <div class="make-skill" hidden><label>New competency<input maxlength="180" placeholder="Identify supporting evidence"></label>${btn("Add competency", "saveSkill", "", "btn", "check")}</div>
  ${field("Total points", "points", "number", 'min="1" max="1000" value="20"')}
- <fieldset class="rubric-editor"><legend>Rubric (optional)</legend><div class="rubric-heading"><span>Criterion</span><span>Points</span><span></span></div><div class="rubric-rows"></div><div class="rubric-foot">${btn("Add criterion","addCriterion","","btn","plus")}<output class="rubric-total" aria-live="polite">0 points</output></div></fieldset>
+ <fieldset class="rubric-editor"><legend>Rubric (optional)</legend><label>Rubric type<select data-rubric-type><option value="analytic">Analytic · score each criterion</option><option value="holistic">Holistic · choose an overall level</option></select></label><label class="rubric-upload">Import rubric from Excel<input data-rubric-file type="file" accept=".xlsx,.xls"></label><small data-rubric-note></small><div class="rubric-heading"><span>Criterion</span><span>Points</span><span></span></div><div class="rubric-rows"></div><div class="rubric-foot">${btn("Add criterion","addCriterion","","btn","plus")}<output class="rubric-total" aria-live="polite">0 points</output></div></fieldset>
  <fieldset id="group-mode"></fieldset>
  ${part(3, "Publishing")}
  <label>Student attachments<select name="output"><option value="optional">Optional</option><option value="required">Require at least one file</option></select></label>
@@ -130,14 +132,8 @@ export function coursework({
         icon(later ? "clock" : "send", 17) +
         (later ? "Schedule post" : "Publish to sections");
     }
-    const rubricData=()=>[...f.querySelectorAll(".rubric-row")].map(row=>({text:row.querySelector("input").value,points:row.querySelector("input[type=number]").value}));
-    function addCriterion(value={}){
-     const row=document.createElement("div");row.className="rubric-row";
-     row.innerHTML='<input type="text" aria-label="Criterion name" maxlength="5000" placeholder="e.g. Evidence"><input type="number" aria-label="Criterion points" min="1" max="1000" step="1" placeholder="0">'+tool("Remove criterion","removeCriterion","","trash-2");
-     const [name,points]=row.querySelectorAll("input");name.value=value.text||"";points.value=value.points??"";
-     get(".rubric-rows").append(row);return row;
-    }
-    addCriterion();addCriterion();
+    const rubricEditor=f.rubricEditor=bindRubric(f,{tool,toast,onChange:()=>queueMicrotask(total)});
+    const addCriterion=rubricEditor.add;
     function option(set,letter){
       const line = document.createElement("label");
       line.className = "option-line fixed-choice"+(letter==="D"?" correct-choice":"");
@@ -151,7 +147,7 @@ export function coursework({
      box.querySelectorAll("input").forEach(input=>input.disabled=box.hidden);
     }
     function total(){
-     const rubric=rubricData(),rubricPoints=rubric.reduce((sum,r)=>sum+Number(r.points||0),0);
+     const rubricPoints=rubricEditor.total();
      get(".rubric-total").textContent=rubricPoints+" points";
      if(f.locked)return;
      const boxes=[...f.querySelectorAll(".q-points")];
@@ -296,7 +292,7 @@ export function coursework({
       input.value=v;
      }
      f.originalShuffle=!!source.shuffle;
-     if(source.rubric?.length){get(".rubric-rows").replaceChildren();source.rubric.forEach(addCriterion);while(get(".rubric-rows").children.length<2)addCriterion()}
+     if(source.rubric?.length)rubricEditor.restore(source.rubric);
      total();
      el.retry.value=source.allow_retry===false?"no":"yes";el.output.value=source.require_output?"required":"optional";
      if(edit)el.due_at.value=local(source.due_at);
@@ -338,7 +334,7 @@ export function coursework({
     }
     if(!f.locked){
      try{
-      const rubric=collectRubric([...f.querySelectorAll(".rubric-row")].map(row=>({text:row.querySelector("input").value,points:row.querySelector("input[type=number]").value})));
+      const rubric=f.rubricEditor.collect();
       if(rubric.length&&rubric.reduce((n,c)=>n+c.points,0)!==+el.points.value)throw Error("Rubric points must equal the total question points.");
      }catch(error){f.closest("dialog").querySelector("[role=alert]").textContent=error.message;return false}
     }
@@ -370,10 +366,10 @@ export function coursework({
     for(const q of questions)if(q.choices.length&&q.accepted.some(v=>!q.choices.some(c=>c.toLowerCase()===v.toLowerCase())))throw Error("Each accepted answer must match a choice.");
     if (JSON.stringify(questions).length > 99000)
       throw Error("Please shorten the questions or choices before publishing.");
-    const rubric=f.locked?[]:collectRubric([...f.querySelectorAll(".rubric-row")].map(row=>({text:row.querySelector("input").value,points:row.querySelector("input[type=number]").value}))),link_id=crypto.randomUUID();
+    const rubric=f.locked?[]:f.rubricEditor.collect(),link_id=crypto.randomUUID();
     if(+x.points>1000||rubric.length&&rubric.reduce((n,c)=>n+c.points,0)!==+x.points)throw Error("Check the point total and rubric.");
     if(f.editing?.length){
-     const changes={title:x.title,prompt:x.prompt,category:task?"Standard":x.category,competency:x.competency,allow_retry:x.retry==="yes",reminder_hours:+x.reminder_hours,due_at:new Date(x.due_at).toISOString(),publish_at:x.timing==="later"?new Date(x.release).toISOString():null,versions:Object.fromEntries(f.editing.map(a=>[a.id,a.revision]))};
+     const changes={title:x.title,prompt:x.prompt,category:x.category,competency:x.competency,allow_retry:x.retry==="yes",reminder_hours:+x.reminder_hours,due_at:new Date(x.due_at).toISOString(),publish_at:x.timing==="later"?new Date(x.release).toISOString():null,versions:Object.fromEntries(f.editing.map(a=>[a.id,a.revision]))};
      if(!f.locked)Object.assign(changes,{questions,points:+x.points,shuffle:!!f.originalShuffle,passage:x.passage,rubric,require_output:x.output==="required"});
      const {error}=await api.rpc("revise_work",{ids:f.editing.map(a=>a.id),changes});if(error)throw error;
      return;
@@ -406,7 +402,7 @@ export function coursework({
         ...settings.get(class_id),
         title: x.title,
         kind: x.kind,
-        category: task ? "Standard" : x.category,
+        category: x.category,
         passage:x.passage,rubric,shuffle:!!f.originalShuffle,link_id,
         prompt: x.prompt,
         competency: x.competency,
@@ -449,37 +445,9 @@ export function coursework({
       return false;
     }
   }
-  async function download(a, i) {
-    const file = a.attachments[i];
-    const blob = demo
-      ? demoFiles.get(file.path)
-      : (await filesIn(api,bucket).download(file.path)).data;
-    if (!blob) return toast("File unavailable. Refresh and try again.");
-    const url = URL.createObjectURL(blob),
-      link = document.createElement("a");
-    link.href = url;
-    link.download = file.name;
-    if (["image/png", "image/jpeg", "image/webp"].includes(file.type)) {
-      show(
-        "Attached image",
-        '<img style="width:100%" alt="" src="' +
-          url +
-          '"><p>' +
-          esc(file.name) +
-          "</p>",
-      );
-      document
-        .getElementById("modal")
-        .addEventListener("close", () => URL.revokeObjectURL(url), {
-          once: true,
-        });
-    } else {
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 30000);
-    }
-  }
+  async function download(a,i){const file=a?.attachments?.[i];if(file)await previewMaterial(file,loadMaterial);}
   function materials(a) {
-    return (a.attachments || [])
+    return rubricPreview(a,esc)+(a.attachments || [])
       .map((file, i) =>
         btn(
           file.name,
