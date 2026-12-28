@@ -49,3 +49,41 @@ body .enchanted .record-tabs button:hover{filter:brightness(.96)}
 #team-dialog .team-leader{background:#e7ddf8;color:#593780;border-radius:12px;padding:4px 9px;font-size:12px}
 #team-dialog .participation-rating select{height:auto;min-height:46px;margin-top:5px}
 #team-dialog select{width:100%;max-width:100%}
+/* Rich passage authoring and reader share the same safe formatting rules. */
+.rich-toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:5px;background:#eee8f9;border:1px solid #dcd0e9;border-radius:12px 12px 0 0;padding:8px;min-width:0}
+#assign .rich-toolbar button,#assign .rich-toolbar select{width:auto;min-width:38px;max-width:100%;min-height:40px;height:40px;margin:0;padding:5px 8px;border:1px solid transparent;border-radius:7px;background:#fff;color:#503569;font-size:14px}
+#assign .rich-toolbar button:hover{background:#e0d1f3;border-color:#c5b0dd}
+#assign .rich-toolbar select{max-width:140px}
+#assign .rich-toolbar label.rich-color{display:flex;align-items:center;gap:3px;padding:3px;background:white;border-radius:7px;margin:0;min-height:40px}
+#assign .rich-toolbar input[type=color]{width:30px;height:32px;min-height:0;padding:2px;border:0;background:white;cursor:pointer}
+#assign .rich-toolbar input[hidden],#assign #passage[hidden],#assign .rich-image-tools[hidden],#assign .rich-passage-editor[hidden],#assign .rich-passage-view[hidden]{display:none!important}
+.rich-toolbar [data-cmd^=justify]{font-size:0!important;position:relative;width:38px}
+.rich-toolbar [data-cmd^=justify]::before{content:"";position:absolute;inset:10px 8px;background:linear-gradient(currentColor,currentColor) 0 0/100% 2px no-repeat,linear-gradient(currentColor,currentColor) 0 6px/65% 2px no-repeat,linear-gradient(currentColor,currentColor) 0 12px/100% 2px no-repeat,linear-gradient(currentColor,currentColor) 0 18px/65% 2px no-repeat}
+.rich-toolbar [data-cmd=justifyCenter]::before{background-position:center 0,center 6px,center 12px,center 18px}
+.rich-toolbar [data-cmd=justifyRight]::before{background-position:right 0,right 6px,right 12px,right 18px}
+.rich-toolbar [data-cmd=justifyFull]::before{background-size:100% 2px}
+.rich-passage-editor,.rich-passage-view,article.prose:has(.ws-inline-image){display:flow-root;position:relative;isolation:isolate;overflow:hidden;overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.65}
+.rich-passage-editor{min-height:180px;padding:14px;border:1px solid #dcd0e9;border-top:0;border-radius:0 0 12px 12px;background:#fffdf9;color:#342747;outline:none}
+.rich-passage-editor:focus-visible{box-shadow:0 0 0 2px #b89bdd}
+.rich-passage-editor:empty::before{content:attr(data-placeholder);color:#80768b;pointer-events:none}
+.rich-passage-editor ul,.rich-passage-view ul,article.prose ul{list-style:disc;padding-left:1.5em}
+.rich-passage-editor ol,.rich-passage-view ol,article.prose ol{list-style:decimal;padding-left:1.5em}
+.rich-image-tools{display:flex;align-items:end;flex-wrap:wrap;gap:8px;background:#f6f0fb;padding:10px;margin:9px 0;border-radius:10px}
+.rich-image-tools>label{flex:1 1 130px;min-width:0;margin:0}
+.rich-image-tools>label select,.rich-image-tools>label input{width:100%;min-width:0}
+.ws-inline-image{display:inline-block;position:relative;width:var(--ws-image-width,50%);max-width:100%;vertical-align:middle;margin:4px;line-height:0;box-sizing:border-box;cursor:default}
+.ws-inline-image img{display:block;max-width:100%;width:100%;height:auto;object-fit:contain;min-height:20px}
+.rich-passage-editor .ws-inline-image{cursor:pointer}
+.rich-passage-editor .ws-inline-image.selected{outline:2px solid #9467c5;outline-offset:3px}
+.ws-inline-image[data-wrap$="-left"]{float:left;margin:6px 12px 6px 0}
+.ws-inline-image[data-wrap$="-right"]{float:right;margin:6px 0 6px 12px}
+.ws-inline-image[data-wrap^="tight"]{shape-outside:inset(0 round 14px);shape-margin:8px}
+.ws-inline-image[data-wrap^="through"]{shape-margin:8px;shape-image-threshold:.25}
+.ws-inline-image[data-wrap="top-bottom"]{display:block;clear:both;margin:12px auto}
+.ws-inline-image[data-wrap="behind"],.ws-inline-image[data-wrap="front"]{display:block;height:0;margin:0;position:relative}
+.ws-inline-image[data-wrap="behind"] img,.ws-inline-image[data-wrap="front"] img{position:absolute;top:0;left:0;pointer-events:none}
+.ws-inline-image[data-wrap="behind"]{z-index:-1;opacity:.4}
+.ws-inline-image[data-wrap="front"]{z-index:2}
+.rich-passage-editor .ws-inline-image[data-wrap="behind"],.rich-passage-editor .ws-inline-image[data-wrap="front"]{height:auto;z-index:1;opacity:1}
+.rich-passage-editor .ws-inline-image[data-wrap="behind"] img,.rich-passage-editor .ws-inline-image[data-wrap="front"] img{position:static;pointer-events:auto}
+@media(max-width:500px){#assign .rich-toolbar button,#assign .rich-toolbar select{min-height:44px;height:44px}.rich-toolbar{gap:4px}.ws-inline-image[data-wrap$="-left"],.ws-inline-image[data-wrap$="-right"]{max-width:65%}}

@@ -1,3 +1,4 @@
+import {bindRich,richMarkup,richHTML,loadInlineImages,MATERIAL_LIMIT} from "./rich-passage.js";
 import {filesIn} from "./r2-storage.js";
 import {shuffleArray} from "./assessment.js?v=21";
 import {authorChoices,fixedChoicePayload,collectRubric} from "./composer-rules.js?v=23";
@@ -38,7 +39,7 @@ export function coursework({
 }) {
   const opts = (items) =>
     items.map((item) => `<option>${esc(item)}</option>`).join("");
-  function prose(source) {
+  function legacyProse(source) {
     return esc(source)
       .split("\n")
       .map((line) => {
@@ -49,6 +50,9 @@ export function coursework({
       })
       .join("\n");
   }
+  function prose(source){return richHTML(source,legacyProse)}
+  const loadMaterial=async file=>demo?demoFiles.get(file.path):(await filesIn(api,bucket).download(file.path)).data;
+  function hydrate(root,a){return loadInlineImages(root,a.attachments,loadMaterial)}
   const part = (number, title) =>
     `<h3 class="form-part"><span>${number}</span>${title}</h3>`;
   function compose(kind, room, source=null, editing=[], keys=[]) {
@@ -72,12 +76,10 @@ export function coursework({
  <div data-activity>${select("Category", "category", categories)}</div>
  ${area("Instructions", "prompt", "", 'maxlength="8000" required')}
  <div class="passage-area">
- <label for="passage">Passage or reference (optional)</label>
- <div class="text-tools">${tool("Heading", "format", "## ", "type") + tool("Bold", "format", "**", "bold") + tool("Italic", "format", "*", "italic") + btn("Preview", "preview", "", "plain", "eye")}</div>
- <textarea id="passage" aria-label="Passage" placeholder="Write or paste a passage, or attach a file below." name="passage" maxlength="50000"></textarea>
- <article class="prose" hidden></article></div>
+ <label for="passage-editor">Passage or reference (optional)</label>
+ ${richMarkup}</div>
  <label class="clip-control" title="Attach files or images"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11 12 20a6 6 0 0 1-8.5-8.5L13 2a4 4 0 0 1 5.7 5.7l-9.5 9.5a2 2 0 0 1-2.8-2.8l9-9"/></svg>
- <input aria-label="Attach files or images" type="file" multiple accept="${formats.join(",")}"></label><small>Up to 3 files · 10 MB each · PDF, DOCX, TXT or images</small><div class="file-list"></div>
+ <input aria-label="Attach files or images" type="file" id="material-files" multiple accept="${formats.join(",")}"></label><small>Up to 3 files total including inline images · 100 MB each · PDF, DOCX, TXT or images</small><div class="file-list"></div>
  </div><div>${part(2, "Class and scoring")}
  <fieldset class="section-box"><legend>Sections</legend><div class="section-picker"></div></fieldset>
  <div class="choose-skill"><label>Competency (optional)<select name="competency"><option value="">None selected</option>${opts(comps)}</select></label>${btn("New", "newSkill", "", "btn", "plus")}</div>
@@ -101,9 +103,9 @@ export function coursework({
     const f = document.getElementById("assign"),
       el = f.elements,
       get = (q) => f.querySelector(q);
-    const files = get("[type=file]"),
-      editor = get("#passage"),
-      preview = get("article");
+    const files = get("#material-files");
+    const rich=f.rich=bindRich(f,{source,editing:edit,canInsert:!edit,legacy:legacyProse,loadImage:loadMaterial,attachmentCount:()=>files.files.length});
+    const editor=rich.editor;
     if(edit){
      get(".section-box").textContent="Editing · "+editing.map(a=>classes.find(c=>c.id===a.class_id)?.name).join(", ")+" · Existing attachments and teams stay in place.";
      files.closest("label").hidden=true;files.closest("label").nextElementSibling.hidden=true;
@@ -173,14 +175,14 @@ export function coursework({
       if (t === files) {
         const list = Array.from(files.files);
         files.setCustomValidity(
-          list.length > 3 ||
+          list.length + rich.files().length > 3 ||
             list.some(
               (file) =>
                 !formats.includes(file.type) ||
-                file.size > 10485760 ||
+                file.size > MATERIAL_LIMIT ||
                 !file.size,
             )
-            ? "Select up to three supported files, no larger than 10 MB each."
+            ? "Select up to three supported files including inserted images, no larger than 100 MB each."
             : "",
         );
         files.reportValidity();
@@ -200,31 +202,6 @@ export function coursework({
       const b = e.target.closest("button");
       if (!b) return;
       const a = b.dataset.action;
-      if (a === "format") {
-        const token = b.dataset.value,
-          start = editor.selectionStart,
-          end = editor.selectionEnd;
-        const h = token === "## ",
-          from = h ? editor.value.lastIndexOf("\n", start - 1) + 1 : start;
-        editor.setRangeText(
-          token + editor.value.slice(from, end) + (h ? "" : token),
-          from,
-          end,
-        );
-        editor.hidden = false;
-        preview.hidden = true;
-        get("[data-action=preview]").innerHTML = icon("eye") + " Preview";
-        editor.focus();
-        editor.setSelectionRange(start + token.length, end + token.length);
-      }
-      if (a === "preview") {
-        preview.innerHTML = prose(editor.value) || "No passage yet.";
-        preview.hidden = !preview.hidden;
-        editor.hidden = !preview.hidden;
-        b.innerHTML = preview.hidden
-          ? icon("eye") + " Preview"
-          : icon("pencil") + " Edit";
-      }
       if (a === "newSkill") {
         const box = get(".make-skill");
         box.hidden = !box.hidden;
@@ -313,7 +290,7 @@ export function coursework({
     if(source){
      f.editing=editing;f.locked=locked;
      const local=v=>new Date(Date.parse(v)-new Date(v).getTimezoneOffset()*60000).toISOString().slice(0,16);
-     for(const field of ["title","category","prompt","passage","points","competency","reminder_hours"]){
+     for(const field of ["title","category","prompt","points","competency","reminder_hours"]){
       const input=el.namedItem(field),v=field==="category"&&!edit&&["Listening","Speaking"].includes(source[field])?"Standard":source[field]??"";
       if(input.tagName==="SELECT"&&v&&![...input.options].some(o=>o.value===String(v)))input.add(new Option(v,v));
       input.value=v;
@@ -325,7 +302,7 @@ export function coursework({
      if(edit)el.due_at.value=local(source.due_at);
      if(edit&&scheduled(source)){el.timing.value="later";el.release.value=local(source.publish_at);timing()}
      else if(edit)el.timing.closest("label").hidden=true;
-     if(!edit){el.namedItem("title").value=("Copy · "+source.title).slice(0,180);if(source.attachments?.length) get(".file-list").textContent="Reattach any materials needed for this copy."}
+     if(!edit){el.namedItem("title").value=("Copy · "+source.title).slice(0,180);if(source.attachments?.length) get(".file-list").textContent="Reattach materials and insert images again for this copy."}
      if(edit)get("#group-mode").hidden=true;
      if(!edit&&["group","pair","class"].includes(source.team_mode)){
       el.collab.value=source.team_mode;get("#group-mode select").value=source.student_formed?"students":"teacher";get(".limit select").value=source.member_limit;get("#group-mode select").dispatchEvent(new Event("change",{bubbles:true}));
@@ -334,7 +311,7 @@ export function coursework({
      (source.questions||[]).forEach((q,i)=>append({...q,points:q.points??Math.max(1,Math.round((i+1)*source.points/n)-Math.round(i*source.points/n)),accepted:keys?.[i]}));
      if(locked){
       el.points.value=source.points;
-      for(const node of [get(".questions"),el.points,get(".rubric-editor"),el.output,editor])node.inert=true;
+      for(const node of [get(".questions"),el.points,get(".rubric-editor"),el.output,get(".passage-area")])node.inert=true;
       get(".questions").querySelectorAll("input,textarea,select").forEach(input=>input.disabled=true);
       get(".rubric-editor").querySelectorAll("input,button").forEach(input=>input.disabled=true);
       get(".section-box").append(" Submissions exist. Questions, points, passage, rubric and file requirements are locked.");
@@ -345,6 +322,13 @@ export function coursework({
   }
   function validate(f) {
     const el = f.elements;
+    if(!f.locked){
+     const passage=f.rich.sync(), all=[...f.querySelector("#material-files").files,...f.rich.files().map(x=>x.file)];
+     if(passage.length>50000||all.length>3||all.some(file=>!formats.includes(file.type)||!file.size||file.size>MATERIAL_LIMIT)){
+      f.closest("dialog").querySelector("[role=alert]").textContent=passage.length>50000?"The formatted passage is too long. Shorten it before saving.":"Use up to three supported files, including inline images, no larger than 100 MB each.";
+      return false;
+     }
+    }
     if (el.timing.value === "later") {
       const pub = Date.parse(el.release.value);
       if (pub <= Date.now()&&!f.editing?.length)
@@ -402,7 +386,7 @@ export function coursework({
     try {
       for(const class_id of targets){
       const attachments=[];
-      for (const file of f.querySelector("[type=file]").files) {
+      for (const {file,inline_id} of [...Array.from(f.querySelector("#material-files").files,file=>({file})),...f.rich.files()]) {
         const path = me.id + "/" + crypto.randomUUID();
         if (demo) demoFiles.set(path, file);
         else {
@@ -414,6 +398,7 @@ export function coursework({
           path,
           name: file.name.slice(-200),
           type: file.type,
+          ...(inline_id?{inline_id}:{}),
         });
       }
       rows.push({
@@ -541,6 +526,7 @@ export function coursework({
     materials,
     libraryFiles,
     prose,
+    hydrate,
     answers,
   };
 }

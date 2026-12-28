@@ -68,12 +68,26 @@ export async function onRequest({request,env}){
   if(request.method==='PUT'){
    if(p.split('/')[0]!==user.id)return json({error:'Denied'},403);
    const control=await r2.get(internal);if(!control)return json({error:'File registry initializing'},503);
-   const token=await control.text(),mime=mimeFor(request,p),limit=b==='wordside-portraits'?1572864:b==='wordside-materials'?10485760:15728640;
+   const token=await control.text(),mime=mimeFor(request,p),limit=b==='wordside-portraits'?1572864:b==='wordside-materials'?100000000:15728640;
    if(!safeMime(mime,b))return json({error:'Unsupported file type'},415);
-   let bytes;try{bytes=await bounded(request,limit)}catch{return json({error:'Invalid file size'},413)}
-   await rpc('r2_reserve',{b,p,m:mime,n:bytes.byteLength},auth);
+   const opts={httpMetadata:{contentType:mime},onlyIf:{etagDoesNotMatch:'*'}};
+   let bytes, size;
+   if(b==='wordside-materials'){
+    const header=request.headers.get('Content-Length'),claimed=request.headers.get('X-Wordside-Size');
+    size=Number(header||claimed||0);
+    if(!request.body||!Number.isSafeInteger(size)||size<1||size>limit||(header&&claimed&&Number(header)!==Number(claimed)))return json({error:'Invalid file size'},413);
+   }else{
+    try{bytes=await bounded(request,limit);size=bytes.byteLength}catch{return json({error:'Invalid file size'},413)}
+   }
+   await rpc('r2_reserve',{b,p,m:mime,n:size},auth);
    try{
-    await r2.put(key,bytes,{httpMetadata:{contentType:mime},onlyIf:{etagDoesNotMatch:'*'}}).then(result=>{if(!result)throw Error('Object exists')});
+    let result;
+    if(b==='wordside-materials'){
+     // Stream through Cloudflare's fixed-length stream. Never load a 100 MB object into Worker memory.
+     const stream=new FixedLengthStream(size);const writing=request.body.pipeTo(stream.writable);
+     [result]=await Promise.all([r2.put(key,stream.readable,opts),writing]);
+    }else result=await r2.put(key,bytes,opts);
+    if(!result||result.size!==size)throw Error('Incomplete upload');
     await rpc('r2_confirm',{t:token,b,p,u:user.id});
    }catch(e){try{await rpc('r2_retire',{b,p},auth)}catch{}throw e}
    return json({path:p});
@@ -88,3 +102,4 @@ export async function onRequest({request,env}){
   return json({error:'Method not allowed'},405);
  }catch{return json({error:'File operation unavailable'},400)}
 }
+

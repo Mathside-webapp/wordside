@@ -13,7 +13,7 @@ import { collaborative, modes, manageTeam } from "./teams.js?v=49";
 import { sectionPicker } from "./sections.js?v=18";
 import { tracker, progressRows } from "./tracker.js?v=20";
 import {rosterEditor} from "./sf1.js?v=47";
-import { coursework, scheduled } from "./coursework.js?v=49";
+import { coursework, scheduled } from "./coursework.js?v=50";
 import { records } from "./records.js?v=moon28";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
@@ -861,7 +861,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=49;
+const WORDSIDE_RELEASE=50;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1307,6 +1307,7 @@ async function studio(a,s){
       : "";
   $(".content").innerHTML =
     `<div class="workhead">${t?btn("Back", "nav", section, "plain", "arrow-left"):quickIcon("Back to "+section,"nav","arrow-left",section)}<h1>${t ? (s ? "Check submission" : esc(a.kind)) : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t&&!s&&!demo&&!cls(a.class_id).archived?btn(a.archived?"Reopen missing only":"Archive","archiveWork",a.id):""}${t && !s && !closed ? tool("Delete classwork", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${submitted}<div id="image-reviews"></div></div><div>${feedback}${grading}${t&&s&&!closed&&!demo?toolsForReview().controls(a,s,r):""}${editor}${list}${(t?data.cleared||[]:[]).filter(x=>x.assignment_id===a.id).map(x=>"<p>Cleared · "+person(x.student_id)+" · v"+x.version+" · "+esc(x.cleared)+" · "+fmt(x.cleared_at)+"</p>").join("")}</div></div>`;
+  course.hydrate($(".content"),a);
   if($("#grade")){bindMarks($("#grade"));bindFeedback($("#grade"))}
   if(s?.outputs?.length&&api)reviewImages($("#image-reviews"),s,r,api,!!$("#grade"));
   if (editable){
@@ -1421,6 +1422,7 @@ function publishedDetails(rows){
  show(a.title,'<div class="published-meta"><span>'+esc(closed?"Archived":scheduled(a)?"Scheduled":"Published")+'</span><span>'+a.points+' points</span><span>'+esc(a.kind)+'</span></div><p>Deadline · '+fmt(a.due_at)+'</p><div class="published-counts">'+Object.entries(counts).map(([k,n])=>'<span><b>'+n+'</b>'+k+'</span>').join("")+'</div><p class="prose">'+esc(a.prompt)+'</p>'+(a.passage?'<details><summary>Reading passage</summary><article class="prose">'+course.prose(a.passage)+'</article></details>':"")+course.materials(a)+(a.questions?.length?'<details><summary>'+a.questions.length+' questions</summary>'+course.answers(a)+'</details>':"")+
  '<h3>Linked sections</h3>'+rows.map(x=>'<section class="linked-section"><strong>'+cname(cls(x.class_id))+'</strong><div class="row">'+btn("Preview","previewWork",x.id,"btn","eye")+btn("Students","workStudents",x.id,"btn","users")+btn("Submissions","openPublished",x.id,"btn","inbox")+(collaborative(x)?btn("Teams","teams",x.id):"")+'</div><div class="row">'+actions(x)+'</div></section>').join("")+
  '<div class="row">'+(!closed?btn("Duplicate","copyWork",a.id,"btn success-action","copy"):"")+(rows.length>1&&!cls(a.class_id)?.archived?(closed?btn("Restore all","restoreLinked",ids,"btn success-action"):btn("Edit all sections","editWork",ids,"btn edit-action")+btn("Archive all","archiveLinked",ids,"btn muted-action"))+btn("Delete all sections","deleteLinked",ids,"btn danger-action"):"")+'</div>');
+ course.hydrate(modal,a);
 }
 function assessmentPopup(id,preview){
  const a=assignment(id);if(!a)return;
@@ -1429,6 +1431,7 @@ function assessmentPopup(id,preview){
  show(preview?"Student preview":"Students",`<h3>${esc(a.title)}</h3>`+info+(preview?
  `<p class="prose">${esc(a.prompt)}</p><article class="prose">${course.prose(a.passage||"")}</article>${course.materials(a)}<div class="preview-sheet">${a.questions?.length?course.answers(a,[],true):'<textarea aria-label="Response" placeholder="Your response"></textarea>'}</div>`:
  members.map(e=>{const last=latest(id,e.student_id),r=last&&review(last.id);return `<div class="member-line"><strong>${person(e.student_id)}</strong><span>${r?r.revise?"Revision requested":(r.score==null?"Not rated":r.score+"/"+a.points)+" · "+workStatus(a,last,r):scheduled(a)?"Scheduled":workStatus(a,last,r)}</span>${last?tool("Review submission","reviewWork",last.id,"eye"):""}${last&&!demo&&!a.archived&&!cls(a.class_id)?.archived&&!last.frozen?tool("Clear submission","clearAttempt",last.id,"trash-2"):""}</div>`}).join("")||picture(1)+"No students enrolled."));
+ if(preview)course.hydrate(modal,a);
 }
 document.onclick = async (e) => {
   if(!e.target.closest("button,input,select,textarea,a")&&e.target.closest(".assessment-card")){e.target.closest(".assessment-card").querySelector(".assessment-link").click();return}
@@ -1893,8 +1896,9 @@ modal.addEventListener("click", (e) => {
 });
 document.onsubmit = async (e) => {
   e.preventDefault();
-  const f = e.target,
-    id = f.dataset.id,
+  const f = e.target;
+  if(f.id==="assign")f.rich?.sync();
+  const id = f.dataset.id,
     x = Object.fromEntries(new FormData(f)),
     type = f.id;
   const send = f.querySelector("button:not([type=button])");

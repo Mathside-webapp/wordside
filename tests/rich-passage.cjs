@@ -1,0 +1,25 @@
+const {chromium}=require("playwright"),fs=require("fs"),assert=require("node:assert/strict");
+(async()=>{const browser=await chromium.launch({executablePath:"/tmp/chromium",args:["--no-sandbox"]});
+try{for(const width of [320,390,1280]){
+ const p=await browser.newPage({viewport:{width,height:900}});
+ p.on("pageerror",e=>console.error("PAGE",e.message));await p.route("https://wordside.example/**",r=>r.fulfill({contentType:"text/html",body:"<!doctype html>"}));await p.goto("https://wordside.example/");
+ await p.setContent('<meta name="viewport" content="width=device-width,initial-scale=1"><dialog id="modal"><form id="assign"><div class="passage-area"></div></form></dialog>');
+ for(const s of ["design","styles","experience","course","moon","mobile","refinements"])await p.addStyleTag({path:"css/"+s+".css"});
+ await p.addScriptTag({content:fs.readFileSync("js/rich-passage.js","utf8").replaceAll("export ","")});
+ await p.evaluate(()=>{const form=document.querySelector("form");form.querySelector(".passage-area").innerHTML=richMarkup;document.querySelector("dialog").showModal();window.rich=bindRich(form,{source:null,editing:false,canInsert:true,legacy:s=>s,loadImage:async()=>null,attachmentCount:()=>0})});
+ const editor=p.locator("#passage-editor");await editor.fill("Sample passage");
+ await editor.evaluate(e=>{const range=document.createRange();range.selectNodeContents(e);const s=getSelection();s.removeAllRanges();s.addRange(range);e.dispatchEvent(new KeyboardEvent("keyup",{bubbles:true}))});
+ await p.getByRole("button",{name:"Bold",exact:true}).click();await p.getByRole("button",{name:"Underline",exact:true}).click();
+ assert((await p.locator("#passage").inputValue()).includes("underline"));
+ await p.getByRole("button",{name:"Align center",exact:true}).click();assert((await p.locator("#passage").inputValue()).includes("center"));
+ const img=await p.evaluate(()=>{let c=document.createElement("canvas");c.width=80;c.height=80;c.getContext("2d").fillRect(0,0,80,80);return c.toDataURL("image/png").split(",")[1]});
+ await p.locator("#rich-image-input").setInputFiles({name:"sample.png",mimeType:"image/png",buffer:Buffer.from(img,"base64")});await p.locator("#passage-editor .ws-inline-image").waitFor();
+ await p.locator("#rich-wrap").selectOption("square-right");await p.locator("#rich-width").fill("65");
+ let stored=await p.locator("#passage").inputValue();assert(stored.includes('data-wrap="square-right"'));assert(stored.includes('data-width="65"'));assert(!stored.includes("blob:")&&!stored.includes("data:image/"));
+ assert.equal(await p.evaluate(()=>rich.files().length),1);
+ await p.locator("#rich-preview").click();assert(await p.locator(".rich-passage-view .ws-inline-image img").isVisible());
+ const bad=await p.evaluate(()=>sanitizeRich('<script>alert(1)</script><img src=x onerror=alert(2)><p style="position:fixed;color:red" onclick=x>Hello</p><svg onload=x></svg>'));
+ assert(!/script|onerror|onclick|position|svg/i.test(bad));assert(bad.includes("color: red"));
+ assert(await p.locator("dialog").evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+ console.log("Rich formatting, alignment, image wrap, preview and sanitization passed",width);await p.close();
+ }}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});
