@@ -26,7 +26,7 @@ export async function preferences({api,me,show,modal,device}){
  box.onchange=e=>save(false,e.target.dataset.key);
  box.querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>save(true,b.dataset.all==='yes'));
 }
-export function credentials({api,modal,show,icon,signOut},mode='verify'){
+export function credentials({api,modal,show,icon,signOut,role},mode='verify'){
  const recovery=mode==='recover';
  const field=(label,name)=>'<label>'+label+'<span class="secret-row"><input type="password" required name="'+name+'" autocomplete="'+(name==='old'?'current-password':'new-password')+'"><button type="button" title="Show password" aria-label="Show password">'+icon('eye',20)+'</button></span></label>';
  function form(title,html,submit,run){
@@ -38,10 +38,11 @@ export function credentials({api,modal,show,icon,signOut},mode='verify'){
  return f;
  }
  if(mode==='forgot'){
- form('Forgot password','<label>Email, username or LRN<input required type="text" autocomplete="email" name="email"></label><small>Enter your verified email for a link, or a school username or LRN to request help from your teacher.</small>','Request help',async({email},status)=>{
- const id=email.trim();
- const {error}=!id.includes("@")?await api.rpc("request_teacher_help",{identifier:/^[0-9 -]+$/.test(id)?id.replace(/[ -]/g,""):id}):await api.auth.resetPasswordForEmail(id,{redirectTo:'https://wordside.pages.dev/recover'});
- status.textContent=error?.status===429?'Too many requests. Please wait before retrying.':'If eligible, check your email or follow up privately with your teacher.'});return;
+ form('Teacher password recovery','<label>Verified teacher email<input required type="email" autocomplete="email" maxlength="254" name="email"></label><small>Students should ask their teacher for a password reset.</small>','Send reset link',async({email},status,f)=>{
+ const {error}=await api.functions.invoke('teacher-recovery',{body:{email:email.trim()}});
+ status.textContent=error?'Could not request a reset link. Please try again later.':'If this email belongs to an eligible teacher, a reset link will arrive shortly.';
+ if(!error)f.querySelector('button[type=submit]').hidden=true;
+ });return;
  }
  function next(old){
  const f=form(recovery?'Reset password':'Choose a new password',field('New password','fresh')+'<meter min="0" max="4" value="0" aria-label="Password strength"></meter><small>Use at least 12 characters, up to 72 bytes, without surrounding spaces.</small>'+field('Confirm password','confirm'),'Save password',async({fresh,confirm},s,form)=>{
@@ -57,12 +58,12 @@ export function credentials({api,modal,show,icon,signOut},mode='verify'){
  f.elements.fresh.oninput=e=>{const v=e.target.value;f.querySelector('meter').value=Number(v.length>=8)+Number(v.length>=12)+Number(v.length>=16)+Number(/[0-9]/.test(v)&&/[^a-z0-9]/i.test(v))};
  }
  if(recovery)return next();
- form('Verify your password',field('Current password','old')+'<button type="button" data-action="forgot">Forgot password?</button>','Verify password',async({old},s,f)=>{
+ form('Verify your password',field('Current password','old')+(role==='student'?'<small>Forgot your password? Ask your teacher for a reset.</small>':'<button type="button" data-action="forgot">Forgot password?</button>'),'Verify password',async({old},s,f)=>{
  const {data:{user}}=await api.auth.getUser();
  if(!user?.email)return s.textContent='Sign in again to continue.';
  const {data,error}=await api.functions.invoke('verify-password',{body:{password:old}});
  if(!f.isConnected)return;
  if(error||data?.id!==user.id)return s.textContent=data?.limited?'Too many attempts. Wait before retrying.':error?'Verification unavailable. Please retry.':'Incorrect current password.';
- f.reset();next(old);
+ if((await api.auth.getUser()).data.user?.id!==user.id)return s.textContent='Sign in again to continue.';f.reset();next(old);
  });
 }

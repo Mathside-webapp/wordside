@@ -1,3 +1,4 @@
+import welcomeArt from "../assets/moon-library.webp";
 import {preferences,credentials} from "./account-controls.js";
 import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-storage.js";
 import {decodePortrait,encodePortrait,makeTeacherPortrait,LEARNER_PORTRAIT_CHARS} from "./portrait.js?v=26";
@@ -525,7 +526,7 @@ function overview(pending, active) {
   return `<div class="welcome">
     <div class="today">${icon("calendar-days", 17)}${date}</div>
     <h1>Hello, ${esc(me.name)}!</h1>
-    <img class="welcome-art" src="./assets/moon-library.webp" alt="">
+    <img class="welcome-art" src="${welcomeArt}" alt="">
     </div>
     <div class="counts">${metrics
       .map(
@@ -1419,7 +1420,7 @@ document.addEventListener("change", async (event) => {
 
 });
 
-const password=(mode="verify")=>credentials({api,modal,show,icon,signOut},mode);
+const password=(mode="verify")=>credentials({api,modal,show,icon,signOut,role:me?.role},mode);
 const reset=()=>password("forgot");
 const options=()=>preferences({api,modal,show,me,device:alertsButton(false)});
 async function signOut() {
@@ -2218,11 +2219,13 @@ if(api&&location.pathname==="/recover"){
  try{
  const result=hash&&await api.auth.verifyOtp({token_hash:hash,type:"recovery"});
  if(!result?.data?.session||result.error)throw Error();
+ const {data:teacher}=await api.from("profiles").select("role").eq("id",result.data.session.user.id).maybeSingle();
+ if(teacher?.role!=="teacher"){await api.auth.signOut({scope:"local"});throw Error()}
  if(b.isConnected)password("recover");
  }catch{show("Recovery link unavailable",'<p>This link is invalid, expired or already used.</p><button type="button" class="btn" data-action="forgot">Request a new link</button>')}
  };
 }else if (api) {
-  const invited = /type=invite/.test(location.hash);
+  
   let googleReturn = false;
   try {
     googleReturn = Boolean(sessionStorage.getItem("wordside:google-return"));
@@ -2255,8 +2258,7 @@ if(api&&location.pathname==="/recover"){
         }
         classroomLoading(me.role);
         render("");
-        if (invited) password("recover");
-        else if(me.role==="student"){
+        if(me.role==="student"){
           const last=sessionStorage.getItem("wordside-open:"+me.id),a=assignment(last);
           if(a&&!a.archived&&!cls(a.class_id)?.archived&&await ask("Resume your work?",a.title+" · Check your saved draft and submission status.","Open work"))await studio(a,latest(last));
           else sessionStorage.removeItem("wordside-open:"+me.id);

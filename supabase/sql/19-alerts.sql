@@ -50,22 +50,16 @@ begin
 end $$;
 revoke all on function wordside_private.password_alert() from public,anon,authenticated;
 create trigger wordside_password_alert after update of encrypted_password on auth.users for each row execute function wordside_private.password_alert();
-create function public.request_teacher_help(identifier text) returns void language plpgsql security definer set search_path='' as $$
-declare target record; address text; attempts int; bucket_key text;
+-- Only the server may resolve a recovery address. No raw addresses in rate-limit records.
+create function public.teacher_recovery_allowed(address text) returns boolean language plpgsql security definer set search_path='' as $$
+declare attempts int;
 begin
- if length(identifier) not between 1 and 120 then return;end if;
- bucket_key:='help:'||md5(lower(identifier));
- delete from wordside_private.login_limits where expires<now();
- insert into wordside_private.login_limits values(bucket_key,1,now()+interval '30 minutes') on conflict(bucket) do update set hits=wordside_private.login_limits.hits+1 returning hits into attempts;
- if attempts>1 then return;end if;
- address:=case when identifier ~ '^[0-9]{12}$' then public.learner_login_target(identifier) else lower(identifier)||'@student.wordside.invalid' end;
- select p.name,p.created_by into target from public.profiles p join auth.users u on u.id=p.id
- where p.role='student' and p.created_by is not null and u.email like '%@student.wordside.invalid'
- and lower(u.email)=address;
- if found then
- insert into public.account_alerts(recipient,heading,detail) values(target.created_by,'Student password help requested',target.name||' · Verify identity privately before using the class roster password reset. A request alone does not establish identity.');
- end if;
+ if address is null or length(address) not between 5 and 254 then return false; end if;
+ delete from wordside_private.login_limits where expires<now() and bucket like 'recovery:%';
+ insert into wordside_private.login_limits values('recovery:'||md5(lower(trim(address))),1,now()+interval '30 minutes')
+ on conflict(bucket) do update set hits=wordside_private.login_limits.hits+1 returning hits into attempts;
+ return attempts<=3 and exists(select from auth.users u join public.profiles p on p.id=u.id where p.role='teacher' and lower(u.email)=lower(trim(address)) and u.email_confirmed_at is not null and coalesce(u.encrypted_password,'')<>'' and u.deleted_at is null);
 end $$;
-revoke all on function public.request_teacher_help(text) from public,anon,authenticated;
-grant execute on function public.request_teacher_help(text) to anon,authenticated;
+revoke all on function public.teacher_recovery_allowed(text) from public,anon,authenticated;
+grant execute on function public.teacher_recovery_allowed(text) to service_role;
 commit;
