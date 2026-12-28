@@ -12,7 +12,7 @@ import {ask} from "./dialogs.js?v=22";
 import { collaborative, modes, manageTeam } from "./teams.js?v=49";
 import { sectionPicker } from "./sections.js?v=18";
 import { tracker, progressRows } from "./tracker.js?v=20";
-import {rosterEditor} from "./sf1.js?v=47";
+import {rosterEditor} from "./sf1.js?v=53";
 import { coursework, scheduled } from "./coursework.js?v=50";
 import { records } from "./records.js?v=moon28";
 import { illustration } from "./features.js?v=enchanted-4";
@@ -869,7 +869,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=52;
+const WORDSIDE_RELEASE=53;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -2035,7 +2035,7 @@ document.onsubmit = async (e) => {
       show(
         "Account setup",
         type === "student"
-          ? `<p>Share privately. This password is shown once. Ask the student to change it in Account.</p><p>Username <code>${esc(result.username)}</code></p><p>Password <code>${esc(result.password)}</code></p>`
+          ? (result.existing ? "<p>Existing student enrolled. Their password was not changed.</p>" : `<p>Share privately. This password is shown once. Students should ask their teacher for a password reset if needed.</p><p>Username <code>${esc(result.username)}</code></p><p>Password <code>${esc(result.password)}</code></p>`)
           : "<p>Teacher invitation sent.</p>",
       );
       await load(me.role);

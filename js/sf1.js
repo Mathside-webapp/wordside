@@ -178,15 +178,24 @@ export function rosterEditor(room,{esc,show,api,demo,data,refresh,excel}){
   form.inert=true;submit.disabled=true;
   const dlg=form.closest("dialog"),block=e=>e.preventDefault();
   dlg.addEventListener("cancel",block);dlg.querySelector(".close").disabled=true;
-  const results=[];
+  const results=Array(rows.length).fill(null);
+  let attemptedThrough=0, stopReason="Import stopped. Retry the remaining learners.";
   try{
    for(let i=0;i<rows.length;i+=2){
+    const chunk=rows.slice(i,i+2);
     status.textContent="Processing "+(i+1)+"–"+Math.min(i+2,rows.length)+" of "+rows.length+"…";
     progress(status.textContent);
-    const {data:batch,error}=await api.functions.invoke("enroll-roster",{body:{class_id:room,confirm:true,students:rows.slice(i,i+2)}});
-    if(error||!batch?.results)break;
-    results.push(...batch.results);
-    if(batch.processed<batch.requested||batch.results.some(r=>r.status===429))break;
+    // If the network fails, only the current request is uncertain. Later rows were not sent.
+    attemptedThrough=i+chunk.length;
+    const {data:batch,error}=await api.functions.invoke("enroll-roster",{body:{class_id:room,confirm:true,students:chunk}});
+    if(error||!Array.isArray(batch?.results))break;
+    for(const r of batch.results)if(Number.isInteger(r.index)&&r.index>=0&&r.index<chunk.length)results[i+r.index]=r;
+    const stopped=batch.results.find(r=>[401,403,429,503].includes(r.status));
+    if(batch.processed<batch.requested||stopped){
+     attemptedThrough=i+Math.min(chunk.length,Math.max(0,Number(batch.processed)||0));
+     if(stopped)stopReason=stopped.error||stopReason;
+     break;
+    }
    }
   }catch{
    // Preserve confirmed credentials when later batches are interrupted.
@@ -195,7 +204,7 @@ export function rosterEditor(room,{esc,show,api,demo,data,refresh,excel}){
    finish();
    credentials(show,esc,rows.map((r,i)=>{
     const out=results[i];
-    return {name:r.name,lrn:out?.ok?r.lrn:"",username:out?.username,password:out?.ok?out.password:"",status:out?.ok&&out.existing?"Enrolled · existing password unchanged":out?.error};
+    return {name:r.name,lrn:out?.ok?r.lrn:"",username:out?.username,password:out?.ok?out.password:"",status:out?.ok&&out.existing?"Enrolled · existing password unchanged":out?.error||(i>=attemptedThrough?"Not attempted · "+stopReason:"Unconfirmed. Check the roster before retrying.")};
    }),excel);
    try{await refresh()}catch{dlg.querySelector("[role=alert]").textContent="Refresh the roster after saving these details."}
   }

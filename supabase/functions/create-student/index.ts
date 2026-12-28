@@ -58,13 +58,17 @@ export function provision(role: "student" | "teacher") {
           return reply(403, { error: "Select an active class you teach" });
         grade=data.grade;
       }
-      const { count, error: limitError } = await db
-        .from("profiles")
-        .select("id", { count: "exact", head: true })
-        .eq("created_by", user.id)
-        .gte("created_at", new Date(Date.now() - 3600000).toISOString());
-      if (limitError || count === null || count >= 60)
-        return reply(429, { error: "Try again later" });
+      // Student provisioning has no application-imposed hourly creation cap.
+      // Preserve the existing administrator invitation safeguard.
+      if (role === "teacher") {
+        const { count, error: limitError } = await db.from("profiles")
+          .select("id", { count: "exact", head: true }).eq("created_by", user.id)
+          .gte("created_at", new Date(Date.now() - 3600000).toISOString());
+        if (limitError || count === null)
+          return reply(503, { error: "Could not check the invitation limit. Please retry shortly." });
+        if (count >= 60)
+          return reply(429, { error: "Invitation limit reached. Try again later." });
+      }
       const invitedEmail=input?.email;
       if(role==="teacher"&&(typeof invitedEmail!=="string"||invitedEmail.length>254||!/^\S+@\S+\.\S+$/.test(invitedEmail)))
         return reply(400,{error:"Enter a valid email"});
@@ -72,6 +76,8 @@ export function provision(role: "student" | "teacher") {
       const result=role==="student"
         ?await createStudentIdentity(db.auth.admin,grade,name,password)
         :await db.auth.admin.inviteUserByEmail(invitedEmail);
+      if (Number((result.error as {status?:number}|null)?.status) === 429)
+        return reply(429, {error:"Account service is temporarily rate limited. Wait a few minutes and retry the remaining learners."});
       if (result.error || !result.data.user)
         return reply(409, {
           error: "Account creation failed. Check for an existing account.",

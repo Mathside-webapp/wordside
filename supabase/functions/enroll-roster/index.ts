@@ -65,13 +65,17 @@ export function provision(role: "student" | "teacher") {
         if(check.error||check.data==="mismatch")return reply(409,{error:"Check this LRN and name before enrolling."});
         if(check.data==="existing")return reply(200,{existing:true});
       }
-      const { count, error: limitError } = await db
-        .from("profiles")
-        .select("id", { count: "exact", head: true })
-        .eq("created_by", user.id)
-        .gte("created_at", new Date(Date.now() - 3600000).toISOString());
-      if (limitError || count === null || count >= 60)
-        return reply(429, { error: "Try again later" });
+      // Student provisioning has no application-imposed hourly creation cap.
+      // Preserve the existing administrator invitation safeguard.
+      if (role === "teacher") {
+        const { count, error: limitError } = await db.from("profiles")
+          .select("id", { count: "exact", head: true }).eq("created_by", user.id)
+          .gte("created_at", new Date(Date.now() - 3600000).toISOString());
+        if (limitError || count === null)
+          return reply(503, { error: "Could not check the invitation limit. Please retry shortly." });
+        if (count >= 60)
+          return reply(429, { error: "Invitation limit reached. Try again later." });
+      }
       const invitedEmail=input?.email;
       if(role==="teacher"&&(typeof invitedEmail!=="string"||invitedEmail.length>254||!/^\S+@\S+\.\S+$/.test(invitedEmail)))
         return reply(400,{error:"Enter a valid email"});
@@ -79,6 +83,8 @@ export function provision(role: "student" | "teacher") {
       const result=role==="student"
         ?await createStudentIdentity(db.auth.admin,grade,name,password)
         :await db.auth.admin.inviteUserByEmail(invitedEmail);
+      if (Number((result.error as {status?:number}|null)?.status) === 429)
+        return reply(429, {error:"Account service is temporarily rate limited. Wait a few minutes and retry the remaining learners."});
       if (result.error || !result.data.user)
         return reply(409, {
           error: "Account creation failed. Check for an existing account.",
@@ -150,7 +156,7 @@ function studentBatch(
         results.push({index:i,ok:response.ok,status:response.status,...(response.ok
           ?kind==="create"?{username:data.username,password:data.password,existing:data.existing}:{temporary_password:data.temporary_password}
           :{error:data.error??"Student operation failed"})});
-        if(response.status===401||(kind==="create"&&[403,429].includes(response.status)))break;
+        if(response.status===401||(kind==="create"&&[403,429,503].includes(response.status)))break;
       }catch{
         results.push({index:i,...detail,ok:false,status:500,error:"Student operation unavailable; check the roster before retrying."});
         break;
