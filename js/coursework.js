@@ -1,7 +1,7 @@
 import {previewMaterial} from "./material-viewer.js?v=54";
-import {bindRubric,rubricPreview} from "./rubric-editor.js?v=55";
+import {bindRubric,rubricPreview} from "./rubric-editor.js?v=57";
 import {bindRich,richMarkup,richHTML,loadInlineImages,MATERIAL_LIMIT} from "./rich-passage.js";
-import {filesIn} from "./r2-storage.js";
+import {filesIn} from "./r2-storage.js?v=57";
 import {shuffleArray} from "./assessment.js?v=55";
 import {authorChoices,fixedChoicePayload} from "./composer-rules.js?v=23";
 import { planner } from "./teams.js?v=49";
@@ -18,6 +18,22 @@ const formats = [
   "text/plain",
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 ];
+const fileExtensions={jpg:"image/jpeg",jpeg:"image/jpeg",png:"image/png",webp:"image/webp",pdf:"application/pdf",txt:"text/plain",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document"};
+export function materialMime(file){
+ const actual=String(file.type||"").split(";")[0].toLowerCase();
+ if(formats.includes(actual))return actual;
+ if(actual==="image/jpg"||actual==="image/pjpeg")return "image/jpeg";
+ if(!actual||actual==="application/octet-stream"||actual==="binary/octet-stream")return fileExtensions[file.name.split(".").pop().toLowerCase()]||"";
+ return "";
+}
+function materialProblem(files){
+ if(files.length>3)return "Choose up to three files total, including inline images.";
+ for(const file of files){
+  if(!materialMime(file))return file.name+": choose a JPG, PNG, WebP, PDF, DOCX or TXT file.";
+  if(!file.size||file.size>MATERIAL_LIMIT)return file.name+": choose a non-empty file up to 100 MB.";
+ }
+ return "";
+}
 const categories = [
   "Reading",
   "Writing",
@@ -80,14 +96,13 @@ export function coursework({
  <div class="passage-area">
  <label for="passage-editor">Passage or reference (optional)</label>
  ${richMarkup}</div>
- <label class="clip-control" title="Attach files or images"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11 12 20a6 6 0 0 1-8.5-8.5L13 2a4 4 0 0 1 5.7 5.7l-9.5 9.5a2 2 0 0 1-2.8-2.8l9-9"/></svg>
- <input aria-label="Attach files or images" type="file" id="material-files" multiple accept="${formats.join(",")}"></label><small>Up to 3 files total including inline images · 100 MB each · PDF, DOCX, TXT or images</small><div class="file-list"></div>
+ <div class="material-picker"><button type="button" class="btn clip-control" data-material-choose title="Attach files or images" aria-label="Attach files or images"><svg class="ico" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11 12 20a6 6 0 0 1-8.5-8.5L13 2a4 4 0 0 1 5.7 5.7l-9.5 9.5a2 2 0 0 1-2.8-2.8l9-9"/></svg></button><input hidden type="file" id="material-files" multiple accept="${formats.join(",")},.jpg,.jpeg,.png,.webp,.pdf,.docx,.txt"><button type="button" class="btn" data-material-clear hidden>Clear attachments</button></div><small class="material-hint">Up to 3 files total including inline images · 100 MB each · PDF, DOCX, TXT or JPG, PNG, WebP</small><div class="file-list" aria-live="polite"></div><small class="material-error" role="status"></small>
  </div><div>${part(2, "Class and scoring")}
  <fieldset class="section-box"><legend>Sections</legend><div class="section-picker"></div></fieldset>
  <div class="choose-skill"><label>Competency (optional)<select name="competency"><option value="">None selected</option>${opts(comps)}</select></label>${btn("New", "newSkill", "", "btn", "plus")}</div>
  <div class="make-skill" hidden><label>New competency<input maxlength="180" placeholder="Identify supporting evidence"></label>${btn("Add competency", "saveSkill", "", "btn", "check")}</div>
  ${field("Total points", "points", "number", 'min="1" max="1000" value="20"')}
- <fieldset class="rubric-editor"><legend>Rubric (optional)</legend><label>Rubric type<select data-rubric-type><option value="analytic">Analytic · score each criterion</option><option value="holistic">Holistic · choose an overall level</option></select></label><label class="rubric-upload">Import rubric from Excel<input data-rubric-file type="file" accept=".xlsx,.xls"></label><small data-rubric-note></small><div class="rubric-heading"><span>Criterion</span><span>Points</span><span></span></div><div class="rubric-rows"></div><div class="rubric-foot">${btn("Add criterion","addCriterion","","btn","plus")}<output class="rubric-total" aria-live="polite">0 points</output></div></fieldset>
+ <fieldset class="rubric-editor"><legend>Rubric (optional)</legend><label>Rubric type<select data-rubric-type><option value="analytic">Analytic · score each criterion</option><option value="holistic">Holistic · choose an overall level</option></select></label><div class="rubric-import-tools"><label class="rubric-upload">Import rubric from Excel<input data-rubric-file type="file" accept=".xlsx,.xls"></label><button type="button" class="btn" data-rubric-download><svg class="ico" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg> Download Excel template</button></div><small data-rubric-note></small><div class="rubric-heading"><span>Criterion</span><span>Points</span><span></span></div><div class="rubric-rows"></div><div class="rubric-foot">${btn("Add criterion","addCriterion","","btn","plus")}<output class="rubric-total" aria-live="polite">0 points</output></div></fieldset>
  <fieldset id="group-mode"></fieldset>
  ${part(3, "Publishing")}
  <label>Student attachments<select name="output"><option value="optional">Optional</option><option value="required">Require at least one file</option></select></label>
@@ -106,11 +121,20 @@ export function coursework({
       el = f.elements,
       get = (q) => f.querySelector(q);
     const files = get("#material-files");
+    const allMaterials=()=>[...files.files,...f.rich.files().map(x=>x.file)];
+    function updateMaterials(){
+     const list=Array.from(files.files);
+     get(".file-list").innerHTML=list.map(file=>"<small>"+esc(file.name)+"</small>").join("");
+     get("[data-material-clear]").hidden=!list.length;
+     get(".material-error").textContent=materialProblem(allMaterials());
+    }
+    get("[data-material-choose]").addEventListener("click",()=>files.click());
+    get("[data-material-clear]").addEventListener("click",()=>{files.value="";updateMaterials()});
     const rich=f.rich=bindRich(f,{source,editing:edit,canInsert:!edit,legacy:legacyProse,loadImage:loadMaterial,attachmentCount:()=>files.files.length});
     const editor=rich.editor;
     if(edit){
      get(".section-box").textContent="Editing · "+editing.map(a=>classes.find(c=>c.id===a.class_id)?.name).join(", ")+" · Existing attachments and teams stay in place.";
-     files.closest("label").hidden=true;files.closest("label").nextElementSibling.hidden=true;
+     files.closest(".material-picker").hidden=true;get(".material-hint").hidden=true;
     }else sectionPicker(get(".section-picker"),classes,"wordside:"+me.id+":new:"+kind,esc,null,room||(classes.length===1?classes[0].id:null));
     f.teamSettings=planner(f,data,api,esc);
     const updateKind = () => {
@@ -172,24 +196,7 @@ export function coursework({
       if (t === el.kind) {updateKind();if(el.kind.value==="Activity")f.querySelectorAll(".q-card").forEach(configureQuestion);total()}
       if (t === el.timing) timing();
       if(t.matches(".q-type")){configureQuestion(t.closest(".q-card"));total()}
-      if (t === files) {
-        const list = Array.from(files.files);
-        files.setCustomValidity(
-          list.length + rich.files().length > 3 ||
-            list.some(
-              (file) =>
-                !formats.includes(file.type) ||
-                file.size > MATERIAL_LIMIT ||
-                !file.size,
-            )
-            ? "Select up to three supported files including inserted images, no larger than 100 MB each."
-            : "",
-        );
-        files.reportValidity();
-        get(".file-list").innerHTML = list
-          .map((file) => "<small>" + esc(file.name) + "</small>")
-          .join("");
-      }
+      if (t === files) updateMaterials();
     };
     f.oninput = () => {total();
       el.release.setCustomValidity("");
@@ -324,8 +331,9 @@ export function coursework({
     const el = f.elements;
     if(!f.locked){
      const passage=f.rich.sync(), all=[...f.querySelector("#material-files").files,...f.rich.files().map(x=>x.file)];
-     if(passage.length>50000||all.length>3||all.some(file=>!formats.includes(file.type)||!file.size||file.size>MATERIAL_LIMIT)){
-      f.closest("dialog").querySelector("[role=alert]").textContent=passage.length>50000?"The formatted passage is too long. Shorten it before saving.":"Use up to three supported files, including inline images, no larger than 100 MB each.";
+     const problem=materialProblem(all);
+     if(passage.length>50000||problem){
+      f.closest("dialog").querySelector("[role=alert]").textContent=passage.length>50000?"The formatted passage is too long. Shorten it before saving.":problem;
       return false;
      }
     }
@@ -387,17 +395,18 @@ export function coursework({
       for(const class_id of targets){
       const attachments=[];
       for (const {file,inline_id} of [...Array.from(f.querySelector("#material-files").files,file=>({file})),...f.rich.files()]) {
-        const path = me.id + "/" + crypto.randomUUID();
-        if (demo) demoFiles.set(path, file);
+        const path = me.id + "/" + crypto.randomUUID(),mime=materialMime(file);
+        const uploadFile=file.type===mime?file:new File([file],file.name,{type:mime,lastModified:file.lastModified});
+        if (demo) demoFiles.set(path, uploadFile);
         else {
           const { error } = await filesIn(api,bucket)
-            .upload(path, file, { contentType: file.type });
-          if (error) throw error;
+            .upload(path, uploadFile, { contentType: mime });
+          if (error) throw Error("Upload failed: "+file.name+" · "+error.message);
         }
         uploaded.push({path}); attachments.push({
           path,
           name: file.name.slice(-200),
-          type: file.type,
+          type: mime,
           ...(inline_id?{inline_id}:{}),
         });
       }

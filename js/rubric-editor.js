@@ -24,6 +24,19 @@ export function normalizeRubric(rows,type){
  return result;
 }
 export const rubricTotal=(rows,type)=>type==="holistic"?Math.max(0,...rows.map(r=>Number(r.points)||0)):rows.reduce((sum,r)=>sum+(Number(r.points)||0),0);
+export function rubricTemplate(XLSX){
+ const book=XLSX.utils.book_new();
+ const sheets=[
+  ["Analytic", [["Criterion","Points","Description"],["Content",5,"Ideas are clear and accurate."],["Organization",5,"Ideas are logically organized."],["Evidence",5,"Relevant evidence supports the response."],["Language and mechanics",5,"Writing is clear with appropriate grammar and spelling."]]],
+  ["Holistic",[["Level","Points","Description"],["Excellent",20,"Complete, accurate and well-organized response."],["Proficient",15,"Mostly complete and clear response."],["Developing",10,"Partial response; important details need improvement."],["Beginning",5,"Limited response."],["No evidence",0,"No assessable response."]]]
+ ];
+ for(const [name,rows] of sheets){
+  const sheet=XLSX.utils.aoa_to_sheet(rows);
+  sheet["!cols"]=[{wch:28},{wch:12},{wch:75}];
+  XLSX.utils.book_append_sheet(book,sheet,name);
+ }
+ return book;
+}
 export function bindRubric(f,{tool,toast,onChange}){
  const root=f.querySelector(".rubric-editor"),box=root.querySelector(".rubric-rows"),type=root.querySelector("[data-rubric-type]"),file=root.querySelector("[data-rubric-file]"),note=root.querySelector("[data-rubric-note]");
  let current="analytic";
@@ -44,6 +57,13 @@ export function bindRubric(f,{tool,toast,onChange}){
   if(rows().some(r=>clean(r.text)||clean(r.points)||clean(r.description))&&!confirm("Replace your current rubric with the imported rows?"))return;
   replace(current,list);toast("Rubric imported. Review the rows before publishing.");
  }catch(e){toast(e.message||"Unable to import rubric.")}finally{file.value="";file.disabled=false}});
+ const download=root.querySelector("[data-rubric-download]");
+ download.addEventListener("click",async()=>{
+  download.disabled=true;
+  try{const XLSX=await sheetJS();XLSX.writeFile(rubricTemplate(XLSX),"Wordside-Rubric-Template.xlsx");}
+  catch(e){toast("Unable to download the Excel template. Please try again.");}
+  finally{download.disabled=false}
+ });
  replace("analytic");
  return {add,rows,total:()=>rubricTotal(rows(),current),collect:()=>normalizeRubric(rows(),current),restore:r=>replace(r[0]?.kind==="holistic"?"holistic":"analytic",r[0]?.kind==="holistic"?r[0].levels:r)};
 }

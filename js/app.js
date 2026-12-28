@@ -1,6 +1,6 @@
 import {notificationOptions} from "./notification-options.js";
 import {passwordControls} from "./password-controls.js?v=51";
-import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-storage.js";
+import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-storage.js?v=57";
 import {portraitEditor} from "./portrait-editor.js?v=52";
 import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.js?v=25";
 import {signInTarget} from "./login-id.js?v=22";
@@ -13,7 +13,7 @@ import { collaborative, modes, manageTeam } from "./teams.js?v=49";
 import { sectionPicker } from "./sections.js?v=18";
 import { tracker, progressRows } from "./tracker.js?v=20";
 import {rosterEditor} from "./sf1.js?v=53";
-import { coursework, scheduled } from "./coursework.js?v=55";
+import { coursework, scheduled } from "./coursework.js?v=57";
 import { records } from "./records.js?v=moon28";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
@@ -878,7 +878,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=56;
+const WORDSIDE_RELEASE=57;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");

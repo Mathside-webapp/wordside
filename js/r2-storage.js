@@ -7,9 +7,9 @@ export function filesIn(api,bucket){
    const url=new URL("api/files",document.baseURI);
    url.searchParams.set("bucket",bucket);url.searchParams.set("path",path);
    const headers={Authorization:"Bearer "+data.session.access_token};
-   if(body){headers["Content-Type"]=body.type||options.contentType||"application/octet-stream";if(Number.isSafeInteger(body.size))headers["X-Wordside-Size"]=String(body.size)}
+   if(body){headers["Content-Type"]=options.contentType||body.type||"application/octet-stream";if(Number.isSafeInteger(body.size))headers["X-Wordside-Size"]=String(body.size)}
    const result=await fetch(url,{method,headers,body,signal:options.signal,cache:"no-store"});
-   if(!result.ok)throw Error(result.status===413?"The file exceeds the allowed upload size.":result.status===415?"This file type is not supported.":"File operation failed. Check your connection and permissions.");
+   if(!result.ok)throw Error(result.status===413?"The file exceeds the allowed upload size.":result.status===415?"This file type is not supported.":result.status===401?"Sign in again before uploading.":result.status===403?"Your account does not have permission for this file.":result.status===503?"File storage is temporarily unavailable. Please try again.":"File operation failed. Check your connection and permissions.");
    return {data:method==="GET"?await result.blob():await result.json(),error:null};
   }catch(error){return {data:null,error}}
  };

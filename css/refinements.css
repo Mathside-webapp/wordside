@@ -172,3 +172,15 @@ dialog.passage-dialog{width:min(92vw,900px);max-height:86dvh;overflow:auto}
 #grade .allow-resubmission input{width:18px!important;height:18px!important;min-height:0!important;max-width:18px;margin:0!important;flex:none;accent-color:#7451ac;appearance:auto}
 #assign .rubric-editor[hidden]{display:none!important}
 @media(max-width:420px){.response-panel h3 .show-passage{font-size:12px;padding:6px 9px}#grade .review-actions{gap:6px}#grade .review-actions>.btn,#grade .review-actions .allow-resubmission{font-size:12px;padding:7px 8px}#grade .mark-value input{width:58px}}
+
+/* Composer attachments and rubric template download */
+#assign .material-picker{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0}
+#assign .material-picker[hidden],#assign .material-picker [hidden]{display:none!important}
+#assign .material-picker .clip-control{margin:0;flex:0 0 44px;min-height:44px;padding:0}
+#assign .material-picker .clip-control svg{pointer-events:none}
+#assign .material-error{display:block;color:#9b2745;margin-top:4px;overflow-wrap:anywhere}
+#assign .file-list small{display:block;overflow-wrap:anywhere}
+#assign .rubric-import-tools{display:flex;align-items:end;flex-wrap:wrap;gap:8px;margin-bottom:8px}
+#assign .rubric-import-tools .rubric-upload{flex:1 1 190px;min-width:0;margin:0}
+#assign .rubric-import-tools button{min-height:44px;flex:0 1 auto;white-space:normal}
+@media(max-width:520px){#assign .rubric-import-tools button{width:100%;justify-content:center}}
