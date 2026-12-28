@@ -1,3 +1,4 @@
+import {rubricFor} from "./assessment.js?v=55";
 import {sheetJS} from "./sf1.js";
 const clean=v=>String(v??"").trim();
 export function parseRubricRows(rows,type){
@@ -47,8 +48,8 @@ export function bindRubric(f,{tool,toast,onChange}){
  return {add,rows,total:()=>rubricTotal(rows(),current),collect:()=>normalizeRubric(rows(),current),restore:r=>replace(r[0]?.kind==="holistic"?"holistic":"analytic",r[0]?.kind==="holistic"?r[0].levels:r)};
 }
 export function rubricPreview(a,esc){
- if(!a.rubric?.length)return "";
- const holistic=a.rubric[0]?.kind==="holistic",items=holistic?a.rubric[0].levels:a.rubric;
+ const rubric=rubricFor(a);if(!rubric.length)return "";
+ const holistic=rubric[0]?.kind==="holistic",items=holistic?rubric[0].levels:rubric;
  if(!Array.isArray(items))return "";
  return '<details class="rubric-preview"><summary>'+(holistic?"Holistic rubric":"Analytic rubric")+'</summary><p>'+(holistic?"One overall performance level":"Points from each criterion are added")+'</p><ul>'+items.map(r=>'<li><strong>'+esc(r.text)+' · '+esc(r.points)+' pts</strong>'+(r.description?'<p>'+esc(r.description)+'</p>':"")+'</li>').join("")+'</ul></details>';
 }

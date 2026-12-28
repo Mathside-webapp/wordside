@@ -46,33 +46,49 @@ export function rubricRows(text){
   return {text,points};
  });
 }
+export function questionItems(a){
+ const n=a.questions?.length||0;
+ return (a.questions||[]).map((q,i)=>({text:q.text,type:q.type,points:q.points??(Math.round((i+1)*a.points/n)-Math.round(i*a.points/n)),question:i+1}));
+}
+export function rubricFor(a){
+ const rubric=a.rubric||[];
+ if(a.kind==="Performance task")return rubric;
+ const essays=questionItems(a).filter(q=>q.type==="Essay");
+ if(!essays.length)return [];
+ const total=essays.reduce((n,q)=>n+q.points,0);
+ return rubric.reduce((n,r)=>n+Number(r.points),0)===total?rubric:[];
+}
 export function itemsFor(a){
- if(a.rubric?.length)return a.rubric;
- const n=a.questions?.length;
- if(!n)return [];
- return a.questions.map((q,i)=>({text:q.text,points:q.points??(Math.round((i+1)*a.points/n)-Math.round(i*a.points/n))}));
+ const rubric=rubricFor(a),questions=questionItems(a);
+ return rubric.length?[...questions.filter(q=>q.type!=="Essay"),...rubric]:questions;
 }
 export function markSheet(a,r,esc){
- const items=itemsFor(a),marks=r?.annotations?.find(v=>v?.marks)?.marks;
+ const rubric=rubricFor(a),questions=questionItems(a),objective=rubric.length?questions.filter(q=>q.type!=="Essay"):questions;
+ const oldMarks=r?.annotations?.find(v=>Array.isArray(v?.marks))?.marks;
+ const items=itemsFor(a),marks=oldMarks?.length===items.length&&(!a.rubric?.length||rubric.length)?oldMarks:[];
  if(!items.length)return "";
- if(a.rubric?.[0]?.kind==="holistic"&&Array.isArray(items[0].levels)){
-  return '<fieldset class="mark-sheet"><legend>Holistic rubric</legend><label>Overall performance<select data-mark required><option value="">Select performance level</option>'+items[0].levels.map(l=>'<option value="'+l.points+'" '+(marks?.[0]===l.points?"selected":"")+'>'+esc(l.text)+' ('+l.points+' points)'+(l.description?" — "+esc(l.description):"")+'</option>').join("")+'</select></label><output aria-live="polite"></output></fieldset>';
+ const numeric=(item,i,label)=>'<div class="mark-row"><label><span>'+label+esc(item.text)+(item.description?'<small>'+esc(item.description)+'</small>':"")+'</span><span class="mark-value"><input type="number" aria-label="Points for '+esc(item.text)+'" min="0" max="'+item.points+'" step="1" data-mark value="'+(Number.isFinite(marks?.[i])?marks[i]:"")+'"> / '+item.points+'</span></label></div>';
+ let html=objective.length?'<fieldset class="mark-sheet"><legend>Question scores</legend>'+objective.map((q,i)=>numeric(q,i,"Question "+q.question+" · ")).join("")+'</fieldset>':"";
+ if(rubric.length){
+  const offset=objective.length,holistic=rubric[0]?.kind==="holistic"&&Array.isArray(rubric[0].levels);
+  html+='<fieldset class="mark-sheet"><legend>'+(holistic?"Holistic rubric":"Analytic rubric")+(a.kind==="Activity"?" · Essay":"")+'</legend>';
+  if(holistic){html+='<label>Overall performance<select data-mark required><option value="">Select performance level</option>'+rubric[0].levels.map(l=>'<option value="'+Number(l.points)+'" '+(marks?.[offset]===l.points?"selected":"")+'>'+esc(l.text)+' ('+l.points+' points)'+(l.description?" — "+esc(l.description):"")+'</option>').join("")+'</select></label>'}
+  else html+=rubric.map((item,i)=>numeric(item,offset+i,(i+1)+". ")).join("");
+  html+='</fieldset>';
  }
- return '<fieldset class="mark-sheet"><legend>'+(a.rubric?.length?"Analytic rubric":"Check answers")+'</legend>'+items.map(({text,points,description},i)=>
- '<div><label>'+(i+1)+'. '+esc(text)+(description?'<small>'+esc(description)+'</small>':'')+'<input type="number" min="0" max="'+points+'" data-mark value="'+(Number.isFinite(marks?.[i])?marks[i]:"")+'"> / '+points+'</label><button type="button" data-set="yes">Correct</button> <button type="button" data-set="no">Incorrect</button></div>').join("")+'<output aria-live="polite"></output></fieldset>';
+ return html+'<output class="grade-total" aria-live="polite"></output>';
 }
 export function bindMarks(form){
  const fields=[...form.querySelectorAll("[data-mark]")];if(!fields.length)return;
- const score=form.elements.score,live=form.querySelector("output");
+ const score=form.elements.score,live=form.querySelector(".grade-total"),holistic=fields.some(i=>i.tagName==="SELECT");
  function update(){
-  const holistic=fields[0].tagName==="SELECT",active=fields.some(i=>i.value!=="");
+  const active=fields.some(i=>i.value!=="");
   fields.forEach(i=>i.required=active||holistic);
   score.readOnly=active||holistic;
   if(active)score.value=fields.reduce((n,i)=>n+Number(i.value),0);
-  live.textContent=active?"Score · "+score.value+" / "+score.max:"Enter a total or mark each item.";
+  live.textContent=active?"Score · "+score.value+" / "+score.max:holistic?"Select a performance level and enter any question scores.":"Enter a total or score each item.";
  }
  fields.forEach(i=>{i.oninput=update;i.onchange=update});
- form.querySelectorAll("[data-set]").forEach(b=>b.onclick=()=>{const i=b.parentElement.querySelector("input");i.value=b.dataset.set==="yes"?i.max:0;update()});
  update();
 }
 export function paginate(f,key){

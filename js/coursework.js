@@ -1,8 +1,8 @@
 import {previewMaterial} from "./material-viewer.js?v=54";
-import {bindRubric,rubricPreview} from "./rubric-editor.js?v=54";
+import {bindRubric,rubricPreview} from "./rubric-editor.js?v=55";
 import {bindRich,richMarkup,richHTML,loadInlineImages,MATERIAL_LIMIT} from "./rich-passage.js";
 import {filesIn} from "./r2-storage.js";
-import {shuffleArray} from "./assessment.js?v=21";
+import {shuffleArray} from "./assessment.js?v=55";
 import {authorChoices,fixedChoicePayload} from "./composer-rules.js?v=23";
 import { planner } from "./teams.js?v=49";
 import { sectionPicker } from "./sections.js?v=18";
@@ -133,6 +133,9 @@ export function coursework({
         (later ? "Schedule post" : "Publish to sections");
     }
     const rubricEditor=f.rubricEditor=bindRubric(f,{tool,toast,onChange:()=>queueMicrotask(total)});
+    f.essayPoints=()=>[...f.querySelectorAll(".q-card")].filter(q=>q.querySelector(".q-type").value==="Essay").reduce((sum,q)=>sum+Number(q.querySelector(".q-points").value||0),0);
+    f.rubricEligible=()=>el.kind.value==="Performance task"||[...f.querySelectorAll(".q-type")].some(q=>q.value==="Essay");
+    f.collectRubric=()=>f.rubricEligible()?rubricEditor.collect().map(r=>el.kind.value==="Activity"?{...r,scope:"essay"}:r):[];
     const addCriterion=rubricEditor.add;
     function option(set,letter){
       const line = document.createElement("label");
@@ -147,8 +150,9 @@ export function coursework({
      box.querySelectorAll("input").forEach(input=>input.disabled=box.hidden);
     }
     function total(){
-     const rubricPoints=rubricEditor.total();
-     get(".rubric-total").textContent=rubricPoints+" points";
+     const eligible=f.rubricEligible(),rubricPoints=eligible?rubricEditor.total():0;
+     const editor=get(".rubric-editor");editor.hidden=!eligible;editor.disabled=!eligible||!!f.locked;
+     get(".rubric-total").textContent=el.kind.value==="Activity"?rubricPoints+" / "+f.essayPoints()+" essay points":rubricPoints+" points";
      if(f.locked)return;
      const boxes=[...f.querySelectorAll(".q-points")];
      const questionTotal=boxes.length&&el.kind.value==="Activity";
@@ -167,7 +171,7 @@ export function coursework({
       const t = e.target;
       if (t === el.kind) {updateKind();if(el.kind.value==="Activity")f.querySelectorAll(".q-card").forEach(configureQuestion);total()}
       if (t === el.timing) timing();
-      if(t.matches(".q-type"))configureQuestion(t.closest(".q-card"));
+      if(t.matches(".q-type")){configureQuestion(t.closest(".q-card"));total()}
       if (t === files) {
         const list = Array.from(files.files);
         files.setCustomValidity(
@@ -334,8 +338,8 @@ export function coursework({
     }
     if(!f.locked){
      try{
-      const rubric=f.rubricEditor.collect();
-      if(rubric.length&&rubric.reduce((n,c)=>n+c.points,0)!==+el.points.value)throw Error("Rubric points must equal the total question points.");
+      const rubric=f.collectRubric();
+      if(rubric.length&&rubric.reduce((n,c)=>n+c.points,0)!==(el.kind.value==="Activity"?f.essayPoints():+el.points.value))throw Error("Rubric points must equal "+(el.kind.value==="Activity"?"the total essay points.":"the assessment points."));
      }catch(error){f.closest("dialog").querySelector("[role=alert]").textContent=error.message;return false}
     }
     if (!f.locked&&el.kind.value === "Activity")
@@ -366,8 +370,8 @@ export function coursework({
     for(const q of questions)if(q.choices.length&&q.accepted.some(v=>!q.choices.some(c=>c.toLowerCase()===v.toLowerCase())))throw Error("Each accepted answer must match a choice.");
     if (JSON.stringify(questions).length > 99000)
       throw Error("Please shorten the questions or choices before publishing.");
-    const rubric=f.locked?[]:f.rubricEditor.collect(),link_id=crypto.randomUUID();
-    if(+x.points>1000||rubric.length&&rubric.reduce((n,c)=>n+c.points,0)!==+x.points)throw Error("Check the point total and rubric.");
+    const rubric=f.locked?[]:f.collectRubric(),link_id=crypto.randomUUID();
+    if(+x.points>1000||rubric.length&&rubric.reduce((n,c)=>n+c.points,0)!==(task?+x.points:f.essayPoints()))throw Error("Check the point total and rubric.");
     if(f.editing?.length){
      const changes={title:x.title,prompt:x.prompt,category:x.category,competency:x.competency,allow_retry:x.retry==="yes",reminder_hours:+x.reminder_hours,due_at:new Date(x.due_at).toISOString(),publish_at:x.timing==="later"?new Date(x.release).toISOString():null,versions:Object.fromEntries(f.editing.map(a=>[a.id,a.revision]))};
      if(!f.locked)Object.assign(changes,{questions,points:+x.points,shuffle:!!f.originalShuffle,passage:x.passage,rubric,require_output:x.output==="required"});
@@ -446,8 +450,8 @@ export function coursework({
     }
   }
   async function download(a,i){const file=a?.attachments?.[i];if(file)await previewMaterial(file,loadMaterial);}
-  function materials(a) {
-    return rubricPreview(a,esc)+(a.attachments || [])
+  function materials(a,{rubric=true,attachments=true}={}) {
+    return (rubric?rubricPreview(a,esc):"")+(attachments?(a.attachments || []):[])
       .map((file, i) =>
         btn(
           file.name,

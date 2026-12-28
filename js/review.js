@@ -54,15 +54,20 @@ export function clearingReason(code,note){
  return code==="other"?extra:reason+(extra?" · "+extra:"");
 }
 export function reviewTools({data,btn,esc,person,show,submit,checked,api,load,render,modal,me,start,finish,ask,toast}){
- function controls(a,s,r){
+ function clearButton(a,s){
+  const siblings=data.submissions.filter(b=>b.assignment_id===a.id&&b.version===s.version&&(s.sender?b.sender===s.sender:b.id===s.id));
+  return btn(siblings.length>1?"Clear team submission":"Clear submission","clearAttempt",s.id,"btn danger");
+ }
+ function controls(a,s,r,includeClear=true){
   const primary=!s.sender||s.sender===s.student_id;
   const siblings=data.submissions.filter(b=>b.assignment_id===a.id&&b.version===s.version&&(s.sender?b.sender===s.sender:b.id===s.id));
-  return '<section class="output-box">'+(primary?"":btn("Open shared submission","reviewWork",siblings.find(b=>b.student_id===s.sender)?.id||s.id))+
+  const body=(primary?"":btn("Open shared submission","reviewWork",siblings.find(b=>b.student_id===s.sender)?.id||s.id))+
   (s.requested?btn("Decline request","decline",s.id):"")+
   (r?'<h3>Individual marks</h3>'+siblings.map(b=>{
     const m=data.reviews.find(x=>x.submission_id===b.id);
     return '<div class="member-line"><strong>'+person(b.student_id)+'</strong><span>'+esc(m?.score??"Not rated")+(m?.adjustment!=null?" · Override":"")+'</span>'+btn("Adjust","override",b.id)+'</div>';
-  }).join(""):"")+btn(siblings.length>1?"Clear team submission":"Clear submission","clearAttempt",s.id,"btn danger")+'</section>';
+  }).join(""):"")+(includeClear?clearButton(a,s):"");
+  return body?'<section class="output-box">'+body+'</section>':"";
  }
  async function action(op,id){
   if(op==="archiveWork"){
@@ -103,11 +108,11 @@ export function reviewTools({data,btn,esc,person,show,submit,checked,api,load,re
    }catch{if(saved)toast("Record saved. Refresh to see the latest submissions.");else form.nextElementSibling.textContent="Unable to update the record. Check the latest attempt and try again."}finally{busy=false;updateReason();finish()}
   };
  }
- return {controls,action};
+ return {clearButton,controls,action};
 }
 export function annotate(s,a,r,esc){
  const parts=a.questions?.length?a.questions.map((q,i)=>[q.text,s.answers?.[i]]):[["Written response",s.body]];
- return '<details><summary>Comments on individual answers</summary>'+parts.map(([title,text],i)=>'<label>'+esc(title)+'<small>'+esc(String(text||"").slice(0,180))+'</small><textarea data-comment="'+i+'" maxlength="500" placeholder="Feedback on this answer">'+esc(r?.annotations?.[i]||"")+'</textarea></label>').join("")+'</details>';
+ return '<details class="individual-comments"><summary>Comments on individual answers</summary>'+parts.map(([title,text],i)=>'<label>'+esc(title)+'<small>'+esc(String(text||"").slice(0,180))+'</small><textarea rows="2" data-comment="'+i+'" maxlength="500" placeholder="Feedback on this answer">'+esc(r?.annotations?.[i]||"")+'</textarea></label>').join("")+'</details>';
 }
 
 // Draw in normalized image coordinates so feedback follows the page on mobile.

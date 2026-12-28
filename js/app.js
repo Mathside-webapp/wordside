@@ -4,16 +4,16 @@ import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-st
 import {portraitEditor} from "./portrait-editor.js?v=52";
 import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.js?v=25";
 import {signInTarget} from "./login-id.js?v=22";
-import {status as workStatus,markSheet,bindMarks,paginate} from "./assessment.js?v=54";
+import {status as workStatus,markSheet,bindMarks,paginate} from "./assessment.js?v=55";
 import {filePicker,bindFiles,sendOutput,getOutput,peerPicker} from "./outputs.js?v=49";
-import {reviewTools,annotate,reviewImages,feedbackPicker,bindFeedback} from "./review.js?v=r242";
+import {reviewTools,annotate,reviewImages,feedbackPicker,bindFeedback} from "./review.js?v=55";
 import {inbox,groupWork} from "./inbox.js?v=24";
 import {ask} from "./dialogs.js?v=22";
 import { collaborative, modes, manageTeam } from "./teams.js?v=49";
 import { sectionPicker } from "./sections.js?v=18";
 import { tracker, progressRows } from "./tracker.js?v=20";
 import {rosterEditor} from "./sf1.js?v=53";
-import { coursework, scheduled } from "./coursework.js?v=54";
+import { coursework, scheduled } from "./coursework.js?v=55";
 import { records } from "./records.js?v=moon28";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
@@ -193,6 +193,7 @@ function chooserMotion(reverse=false){
 }
 function show(title, html) {
   createMotion?.cancel();createMotion=null;
+  modal.classList.toggle("passage-dialog",html.includes('class="passage-review"'));
   modal.classList.toggle("compact-notices",html.includes('id="notice-list"'));
   modal.classList.toggle("compact-studio",html.includes('class="studio-task-list"'));
   modal.classList.toggle("roster-import",html.includes('id="enrolSheet"'));
@@ -877,7 +878,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=54;
+const WORDSIDE_RELEASE=55;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1284,7 +1285,7 @@ async function studio(a,s){
   const cleared=!t&&!s&&clearedAttempt(a.id);
   const instructions = panel(
     a.title,
-    `${cleared?'<div class="cleared-notice"><strong>Submission cleared</strong><p>Reason: '+esc(cleared.cleared)+'</p><small>Open a new attempt when you are ready. For shared work, one authorized member sends it for the team.</small></div>':""}${teamNote || (a.team_size>1&&!demo?btn("View team members","teams",a.id)+"<p>One person submits for the team. Feedback and scores are shared.</p>":"")}<small>${a.kind === "Activity" ? esc(a.category) : "Performance task"} · ${a.points} points · Attachments ${a.require_output?"required":"optional"} · Due ${fmt(a.due_at)}</small>${a.competency ? "<p><strong>Competency</strong> · " + esc(a.competency) + "</p>" : ""}<p class="prose">${esc(a.prompt)}</p>${a.passage ? quickIcon("Decrease reading size","size","minus","-1") + quickIcon("Increase reading size","size","plus","1") + '<article class="prose">' + course.prose(a.passage) + "</article>" : ""}${course.materials(a)}${multi && t && !s ? course.answers(a) : ""}`,
+    `${cleared?'<div class="cleared-notice"><strong>Submission cleared</strong><p>Reason: '+esc(cleared.cleared)+'</p><small>Open a new attempt when you are ready. For shared work, one authorized member sends it for the team.</small></div>':""}${teamNote || (a.team_size>1&&!demo?btn("View team members","teams",a.id)+"<p>One person submits for the team. Feedback and scores are shared.</p>":"")}<small>${a.kind === "Activity" ? esc(a.category) : "Performance task"} · ${a.points} points · Attachments ${a.require_output?"required":"optional"} · Due ${fmt(a.due_at)}</small>${a.competency ? "<p><strong>Competency</strong> · " + esc(a.competency) + "</p>" : ""}<p class="prose">${esc(a.prompt)}</p>${a.passage && !(t&&s) ? quickIcon("Decrease reading size","size","minus","-1") + quickIcon("Increase reading size","size","plus","1") + '<article class="prose">' + course.prose(a.passage) + "</article>" : ""}${t&&s?"":course.materials(a)}${multi && t && !s ? course.answers(a) : ""}`,
   );
   const submitted = s
     ? panel(
@@ -1292,6 +1293,7 @@ async function studio(a,s){
         `${s.auto_count?"<p>Automatically checked · "+s.auto_correct+" of "+s.auto_count+" correct</p>":""}${s.requested?"<p>Resubmission requested · Awaiting teacher decision</p>":a.allow_retry!==false&&canSend&&!demo&&!t&&!closed&&!editable&&latest(a.id)?.id===s.id?btn("Request resubmission","requestRevision",s.id,"btn","undo-2"):""}<b>${person(s.student_id)}</b><small>${fmt(s.created_at)}</small>${(s.outputs||[]).map((file,i)=>btn("Download · "+file.name,"output",s.id+":"+i,"btn","arrow-down")).join("")}${multi ? course.answers(a, s.answers) : `<article class="prose">${esc(s.body)}</article>`}`,
       )
     : "";
+  const responsePanel=t&&s?submitted.replace('<section>','<section class="response-panel">').replace("</h3>",(a.passage||a.attachments?.length?btn("Show passage","showPassage",a.id,"btn show-passage","book-open"):"")+"</h3>"):submitted;
   const feedback = r
     ? panel(
         "Feedback · " + (r.score==null?"Not rated":r.score + "/" + a.points),
@@ -1308,7 +1310,7 @@ async function studio(a,s){
     t && s && (!r||!demo) && !closed && (!s.sender||s.sender===s.student_id)
       ? panel(
           r?"Update score and feedback":"Evaluate",
-          `<form id="grade" data-id="${s.id}">${field("Score out of " + a.points, "score", "number", `min="0" max="${a.points}" value="${r?.team_base??r?.score??""}"`) + markSheet(a,r,esc)+ feedbackPicker(esc)+area("Feedback", "feedback", r?.feedback||"", 'required maxlength="8000"')}${annotate(s,a,r,esc)}<label ${a.allow_retry===false?"hidden":""}><input type="checkbox" name="revise" ${r?.revise?"checked":""}> ${s.requested?"Approve resubmission (leave unchecked to decline)":"Allow revision"}</label>${submit("Publish feedback")}</form>`,
+          `<form id="grade" data-id="${s.id}">${field("Score out of " + a.points, "score", "number", `min="0" max="${a.points}" value="${r?.team_base??r?.score??""}"`) + markSheet(a,r,esc)+ feedbackPicker(esc)+area("Feedback", "feedback", r?.feedback||"", 'required maxlength="8000"')}${annotate(s,a,r,esc)}<div class="review-actions">${!demo?toolsForReview().clearButton(a,s):""}<label class="allow-resubmission" ${a.allow_retry===false?"hidden":""}><input type="checkbox" name="revise" ${r?.revise?"checked":""}><span>${s.requested?"Approve resubmission":"Allow resubmission"}</span></label></div>${s.requested?"<small>Leave unchecked to decline the request.</small>":""}${submit("Publish feedback")}</form>`,
         )
       : "";
   const list =
@@ -1322,7 +1324,7 @@ async function studio(a,s){
         )
       : "";
   $(".content").innerHTML =
-    `<div class="workhead">${t?btn("Back", "nav", section, "plain", "arrow-left"):quickIcon("Back to "+section,"nav","arrow-left",section)}<h1>${t ? (s ? "Check submission" : esc(a.kind)) : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t&&!s&&!demo&&!cls(a.class_id).archived?btn(a.archived?"Reopen missing only":"Archive","archiveWork",a.id):""}${t && !s && !closed ? tool("Delete classwork", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${submitted}<div id="image-reviews"></div></div><div>${feedback}${grading}${t&&s&&!closed&&!demo?toolsForReview().controls(a,s,r):""}${editor}${list}${(t?data.cleared||[]:[]).filter(x=>x.assignment_id===a.id).map(x=>"<p>Cleared · "+person(x.student_id)+" · v"+x.version+" · "+esc(x.cleared)+" · "+fmt(x.cleared_at)+"</p>").join("")}</div></div>`;
+    `<div class="workhead">${t?btn("Back", "nav", section, "plain", "arrow-left"):quickIcon("Back to "+section,"nav","arrow-left",section)}<h1>${t ? (s ? "Check submission" : esc(a.kind)) : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t&&!s&&!demo&&!cls(a.class_id).archived?btn(a.archived?"Reopen missing only":"Archive","archiveWork",a.id):""}${t && !s && !closed ? tool("Delete classwork", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${responsePanel}<div id="image-reviews"></div></div><div>${feedback}${grading}${t&&s&&!closed&&!demo?toolsForReview().controls(a,s,r,!grading):""}${editor}${list}${(t?data.cleared||[]:[]).filter(x=>x.assignment_id===a.id).map(x=>"<p>Cleared · "+person(x.student_id)+" · v"+x.version+" · "+esc(x.cleared)+" · "+fmt(x.cleared_at)+"</p>").join("")}</div></div>`;
   course.hydrate($(".content"),a);
   if($("#grade")){bindMarks($("#grade"));bindFeedback($("#grade"))}
   if(s?.outputs?.length&&api)reviewImages($("#image-reviews"),s,r,api,!!$("#grade"));
@@ -1689,6 +1691,11 @@ document.onclick = async (e) => {
       toast("Up to date");
     }
     if (section && isTeacher() && ledger.act(action, v)) return;
+    if(action==="showPassage"&&isTeacher()){
+      const a=assignment(v);if(!a)return;
+      show("Passage or reference",'<div class="passage-review">'+(a.passage?'<div class="passage-zoom">'+quickIcon("Decrease reading size","size","minus","-1")+quickIcon("Increase reading size","size","plus","1")+'</div><article class="prose">'+course.prose(a.passage)+'</article>':"")+course.materials(a,{rubric:false})+'</div>');
+      course.hydrate(modal,a);return;
+    }
     if (action === "material") {
       const [aid, i] = v.split(":");
       await course.download(assignment(aid), +i);
@@ -1878,7 +1885,7 @@ document.onclick = async (e) => {
       toast("Saved on this device");
     }
     if (action === "size") {
-      const a = $("article");
+      const a = modal.open?modal.querySelector("article"):$(".content article");if(!a)return;
       a.style.fontSize =
         Math.min(
           32,
