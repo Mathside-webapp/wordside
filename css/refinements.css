@@ -184,3 +184,39 @@ dialog.passage-dialog{width:min(92vw,900px);max-height:86dvh;overflow:auto}
 #assign .rubric-import-tools .rubric-upload{flex:1 1 190px;min-width:0;margin:0}
 #assign .rubric-import-tools button{min-height:44px;flex:0 1 auto;white-space:normal}
 @media(max-width:520px){#assign .rubric-import-tools button{width:100%;justify-content:center}}
+
+/* Competency-first teacher dashboard */
+#progress-panel .ct-dashboard{display:block;min-height:0;padding:18px}
+#progress-panel .skill-actions{justify-content:flex-start;margin:0 0 14px;gap:8px}
+.ct-tabs{display:flex;flex-wrap:wrap;gap:7px;margin:14px 0}
+.ct-tabs button{background:#f1eaf9;color:#51376a;border:1px solid #ddd0ee;border-radius:10px;padding:10px 14px;font-weight:700;min-height:44px}
+.ct-tabs button[aria-pressed=true]{background:#68439c;color:white;border-color:#68439c}
+.ct-student-picker{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0}
+.ct-student-picker[hidden]{display:none!important}
+.ct-student-picker label{flex:1 1 180px;min-width:0}
+.ct-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0}
+.ct-stat{display:grid;gap:6px;border:1px solid #ddd1ed;border-radius:12px;background:#f6f0fc;padding:12px;color:#51376a;min-width:0}
+.ct-stat strong{font-size:clamp(20px,2.5vw,30px);line-height:1.1}
+.ct-stat span{font-size:12px;line-height:1.4;overflow-wrap:anywhere}
+.ct-stat.mastered,.ct-pill.mastered{background:#e3f4e9;color:#176346;border-color:#c7e4d3}
+.ct-stat.developing,.ct-pill.developing{background:#fff3d7;color:#81530b;border-color:#efdfb6}
+.ct-stat.support,.ct-pill.support{background:#fce8ed;color:#9d2346;border-color:#f0cdd7}
+.ct-pill.pending{background:#eeeaf3;color:#5d536f}
+.ct-pill{display:inline-block;border-radius:8px;padding:5px 8px;font-size:12px;white-space:nowrap;font-weight:650}
+.ct-mastery{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:74px}
+.ct-mastery progress{width:72px;height:7px;accent-color:#7650aa}
+.ct-row-actions{display:flex;gap:5px}
+.ct-row-actions .btn{padding:6px 9px;min-height:36px;font-size:12px}
+.ct-pagination{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:10px 0}
+.ct-pagination .btn{height:36px;min-width:36px;padding:4px}
+.ct-pagination .btn:disabled{opacity:.45}
+.ct-summary-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(75px,auto) auto;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #e7deee}
+.ct-summary-row small{display:block;margin-top:4px;font-size:12px}
+.ct-student-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:12px 0}
+.ct-student-head h3{margin:0}
+.ct-empty{padding:20px;text-align:center;color:#6c5b7a}
+.ct-dashboard .record-scroll{margin:12px 0;overflow:auto}
+.ct-dashboard table th,.ct-dashboard table td{vertical-align:middle;padding:10px 9px}
+.ct-dashboard table th:first-child{min-width:140px;white-space:normal}
+.ct-dashboard>small{display:block;margin-top:12px}
+@media(max-width:660px){#progress-panel .ct-dashboard{padding:12px}.ct-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ct-tabs button{flex:1 1 110px;padding:8px}.ct-summary-row{grid-template-columns:1fr auto}.ct-summary-row .ct-pill{grid-column:2}.ct-stat{padding:10px}}

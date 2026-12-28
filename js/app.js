@@ -11,7 +11,7 @@ import {inbox,groupWork} from "./inbox.js?v=24";
 import {ask} from "./dialogs.js?v=22";
 import { collaborative, modes, manageTeam } from "./teams.js?v=49";
 import { sectionPicker } from "./sections.js?v=18";
-import { tracker, progressRows } from "./tracker.js?v=20";
+import { tracker, progressRows } from "./tracker.js?v=58";
 import {rosterEditor} from "./sf1.js?v=53";
 import { coursework, scheduled } from "./coursework.js?v=57";
 import { records } from "./records.js?v=moon28";
@@ -878,7 +878,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=57;
+const WORDSIDE_RELEASE=58;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1011,7 +1011,7 @@ function teacherContent() {
       section,
       `${notes.length} ${notes.length === 1 ? "entry" : "entries"}`,
     ) +
-    (section==="Competencies"?'<div id="progress-panel"></div><h2>Competency library</h2><div class="chapter-toolbar">'+btn("Add competency","note","","btn primary","plus")+'</div>':`<div class="chapter-toolbar">${add}</div>`) +
+    (section==="Competencies"?'<div id="progress-panel"></div><h2>Competency library</h2>':`<div class="chapter-toolbar">${add}</div>`) +
     (notes.length
       ? `<div class="chapter-grid note-grid">${notes.map((n) => `<button class="chapter-card note-card" data-action="note" data-value="${esc(n.id)}"><span class="chapter-symbol small">${icon(section === "Competencies" ? "target" : "book-open", 20)}</span><h2>${esc(n.title)}</h2><p>${esc(n.body.slice(0, 160))}</p><span class="note-open">Open entry ${icon("arrow-right", 16)}</span></button>`).join("")}</div>`
       : teacherEmpty(
