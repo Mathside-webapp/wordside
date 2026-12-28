@@ -1,4 +1,5 @@
-import {filesIn} from "./r2-storage.js";
+import {filesIn} from "./r2-storage.js?v=57";
+import {previewMaterial,mountMaterial} from "./material-viewer.js?v=59";
 const bucket="wordside-outputs";
 const allowed=/\.(pdf|txt|docx|pptx|webp|png|jpe?g|mp3|m4a|webm)$/i;
 export function filePicker(a){
@@ -75,11 +76,16 @@ export async function sendOutput({form,a,api,user,save,payload,key,progress}){
   throw e;
  }finally{clearTimeout(stop)}
 }
-export async function getOutput(api,file){
+export async function loadOutput(api,file){
  const {data,error}=await filesIn(api,bucket).download(file.path);
  if(error)throw error;
- const link=document.createElement("a");link.download=file.name;link.href=URL.createObjectURL(data);link.click();
- setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+ return data;
+}
+export async function getOutput(api,file){
+ if(file)await previewMaterial(file,f=>loadOutput(api,f));
+}
+export function mountOutput(host,api,file){
+ return mountMaterial(host,file,f=>loadOutput(api,f));
 }
 export function peerPicker(a,rows,user,esc){
  const list=rows.filter(x=>x.member!==user&&!x.num);

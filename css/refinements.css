@@ -220,3 +220,39 @@ dialog.passage-dialog{width:min(92vw,900px);max-height:86dvh;overflow:auto}
 .ct-dashboard table th:first-child{min-width:140px;white-space:normal}
 .ct-dashboard>small{display:block;margin-top:12px}
 @media(max-width:660px){#progress-panel .ct-dashboard{padding:12px}.ct-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.ct-tabs button{flex:1 1 110px;padding:8px}.ct-summary-row{grid-template-columns:1fr auto}.ct-summary-row .ct-pill{grid-column:2}.ct-stat{padding:10px}}
+
+/* Direct attachment previews and single-column resource library */
+dialog.material-viewer[open]{grid-template-rows:auto minmax(0,1fr)}
+.material-embed{display:grid;grid-template-rows:auto minmax(0,1fr);min-width:0;border:1px solid #ddd1ea;border-radius:10px;overflow:hidden}
+.material-standalone{height:100%;min-height:0;border:0;border-radius:0}
+.material-embed .material-controls{gap:5px;padding:6px 9px;flex-wrap:wrap}
+.material-embed .material-controls[hidden]{display:none!important}
+.material-embed .material-controls button{min-height:36px;min-width:36px;border:1px solid #d6c7e7;border-radius:8px;background:#fff;color:#503477;padding:4px 9px}
+.reference-attachment{margin:16px 0;min-width:0}
+.reference-attachment h4{overflow-wrap:anywhere;margin:0 0 8px;font-size:14px}
+.reference-attachment .material-embed{height:min(58dvh,520px)}
+.submission-attachments{margin:12px 0}
+.submission-attachments h4{margin:0 0 8px;font-size:14px}
+.submission-file{border:1px solid #e1d6ed;border-radius:10px;margin:8px 0;padding:9px;min-width:0}
+.submission-file-heading{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.submission-file-heading strong{font-size:13px;overflow-wrap:anywhere;min-width:0}
+.submission-file-heading .btn{flex:none;min-height:36px}
+.submission-image-preview{height:min(45dvh,340px);margin-top:8px}
+.review-team-members{border:1px solid #e4d9ed;border-radius:10px;background:#f8f4fc;padding:10px 12px;margin:8px 0}
+.review-team-members ul{padding-left:18px;margin:6px 0 0}
+.review-team-members li{margin:4px 0;overflow-wrap:anywhere}
+.review-team-members .team-leader{background:#e0f3e9;color:#176346;border-radius:6px;padding:2px 6px;font-size:11px}
+.resource-list{display:flex;flex-direction:column;gap:9px}
+.resource-list .resource-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;min-height:0}
+.resource-row .chapter-symbol{width:42px;height:42px;margin:0;display:grid;place-items:center}
+.resource-row .resource-meta{min-width:0}
+.resource-row h2{font-weight:700;line-height:1.35;font-size:15px;margin:0 0 3px;overflow-wrap:anywhere}
+.resource-row p{margin:0;font-size:12px;color:#71617e}
+.resource-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.resource-actions .btn{font-size:12px;min-height:36px;padding:6px 10px;margin:0}
+.btn.action-view{background:#eee6f8!important;color:#553683!important;border-color:#cdb9e5!important}
+.btn.action-success{background:#e2f3e9!important;color:#176346!important;border-color:#bddfc9!important}
+.btn.action-warning{background:#fff1d4!important;color:#865307!important;border-color:#e8cf94!important}
+.btn.action-danger{background:#fbe5eb!important;color:#9e2347!important;border-color:#e8b9c9!important}
+.btn:is(.action-view,.action-success,.action-warning,.action-danger):hover{filter:brightness(.97)}
+@media(max-width:600px){.resource-list .resource-row{grid-template-columns:36px minmax(0,1fr);gap:8px;padding:10px}.resource-actions{grid-column:1/-1;justify-content:flex-end}.resource-row .chapter-symbol{width:36px;height:36px}.resource-actions .btn{flex:1;justify-content:center}.submission-image-preview{height:260px}.reference-attachment .material-embed{height:52dvh}}

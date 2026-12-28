@@ -1,4 +1,4 @@
-import {previewMaterial} from "./material-viewer.js?v=54";
+import {previewMaterial,mountMaterial} from "./material-viewer.js?v=59";
 import {bindRubric,rubricPreview} from "./rubric-editor.js?v=57";
 import {bindRich,richMarkup,richHTML,loadInlineImages,MATERIAL_LIMIT} from "./rich-passage.js";
 import {filesIn} from "./r2-storage.js?v=57";
@@ -459,6 +459,16 @@ export function coursework({
     }
   }
   async function download(a,i){const file=a?.attachments?.[i];if(file)await previewMaterial(file,loadMaterial);}
+  function referenceMarkup(a){
+    const refs=(a.attachments||[]).map((file,index)=>({file,index})).filter(({file})=>!file.inline_id||!a.passage);
+    return refs.map(({file,index})=>'<section class="reference-attachment"><h4>'+esc(file.name)+'</h4><div data-reference-index="'+index+'"></div></section>').join("");
+  }
+  function mountReferences(root,a){
+    for(const host of root.querySelectorAll("[data-reference-index]")){
+      const file=a.attachments?.[Number(host.dataset.referenceIndex)];
+      if(file)mountMaterial(host,file,loadMaterial);
+    }
+  }
   function materials(a,{rubric=true,attachments=true}={}) {
     return (rubric?rubricPreview(a,esc):"")+(attachments?(a.attachments || []):[])
       .map((file, i) =>
@@ -505,6 +515,8 @@ export function coursework({
     cleanup,
     download,
     materials,
+    referenceMarkup,
+    mountReferences,
     libraryFiles,
     prose,
     hydrate,

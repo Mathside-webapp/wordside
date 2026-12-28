@@ -5,7 +5,7 @@ import {portraitEditor} from "./portrait-editor.js?v=52";
 import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.js?v=25";
 import {signInTarget} from "./login-id.js?v=22";
 import {status as workStatus,markSheet,bindMarks,paginate} from "./assessment.js?v=55";
-import {filePicker,bindFiles,sendOutput,getOutput,peerPicker} from "./outputs.js?v=49";
+import {filePicker,bindFiles,sendOutput,getOutput,mountOutput,peerPicker} from "./outputs.js?v=59";
 import {reviewTools,annotate,reviewImages,feedbackPicker,bindFeedback} from "./review.js?v=55";
 import {inbox,groupWork} from "./inbox.js?v=24";
 import {ask} from "./dialogs.js?v=22";
@@ -13,7 +13,7 @@ import { collaborative, modes, manageTeam } from "./teams.js?v=49";
 import { sectionPicker } from "./sections.js?v=18";
 import { tracker, progressRows } from "./tracker.js?v=58";
 import {rosterEditor} from "./sf1.js?v=53";
-import { coursework, scheduled } from "./coursework.js?v=57";
+import { coursework, scheduled } from "./coursework.js?v=59";
 import { records } from "./records.js?v=moon28";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
@@ -107,8 +107,9 @@ const glyph = {
   note: "pencil",
   demo: "arrow-right",
 };
+const semanticAction = action=>/^(delete|discard|confirmDelete|clearAttempt|remove)/i.test(action)?"action-danger":/^(archive|libraryArchive|defer)/i.test(action)?"action-warning":/^(restore|reopen|approve|saveSkill|save|enroll|refresh|upgrade)/i.test(action)?"action-success":/^(showPassage|output|material|previewWork|reviewWork|openPublished|workStudents)$/i.test(action)?"action-view":"";
 const btn = (label, action, value = "", cls = "btn", i = glyph[action] || "") =>
-  `<button type="button" data-action="${action}" data-value="${esc(value)}" class="${cls}">${i ? icon(i) : ""}${esc(label)}</button>`;
+  `<button type="button" data-action="${action}" data-value="${esc(value)}" class="${cls+(cls.includes("btn")&&!cls.includes("action-")&&semanticAction(action)?" "+semanticAction(action):"")}">${i ? icon(i) : ""}${esc(label)}</button>`;
 let countSnapshot=null,liveSubmissionCount=0,refreshingBadge=false;
 function currentSubmissionCount(){
  return countSnapshot===data?liveSubmissionCount:pendingReviewRows(data).length;
@@ -878,7 +879,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=58;
+const WORDSIDE_RELEASE=59;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -946,7 +947,7 @@ function teacherContent() {
       );
     return (
       teacherHeading(section) +
-      `<div class="chapter-toolbar">${btn("Archived files", "libraryArchive", "", "btn", "archive")}</div><div class="chapter-grid materials-grid">${files.map(({ assignment, file, index }) => `<section class="chapter-card material-card"><span class="chapter-symbol">${icon(file.type.startsWith("image/") ? "image" : "file-text", 23)}</span><h2>${esc(file.name)}</h2><p>${esc(assignment.title)} · ${cname(cls(assignment.class_id))}</p><div class="row">${btn("Open", "material", assignment.id + ":" + index, "btn", "eye")}${btn("Archive", "archiveMaterial", file.path, "btn", "archive")}${btn("Delete", "deleteMaterial", assignment.id + ":" + index, "btn", "trash-2")}</div></section>`).join("") || teacherEmpty("library", "No materials yet", "Files attached to your activities and performance tasks appear here.")}</div>`
+      `<div class="chapter-toolbar">${btn("Archived files", "libraryArchive", "", "btn action-warning", "archive")}</div><div class="resource-list">${files.map(({ assignment, file, index }) => `<section class="chapter-card resource-row"><span class="chapter-symbol">${icon(file.type.startsWith("image/") ? "image" : "file-text", 23)}</span><div class="resource-meta"><h2>${esc(file.name)}</h2><p>${esc(assignment.title)} · ${cname(cls(assignment.class_id))}</p></div><div class="resource-actions">${btn("Open", "material", assignment.id + ":" + index, "btn action-view", "eye")}${btn("Archive", "archiveMaterial", file.path, "btn action-warning", "archive")}${btn("Delete", "deleteMaterial", assignment.id + ":" + index, "btn action-danger", "trash-2")}</div></section>`).join("") || teacherEmpty("library", "No materials yet", "Files attached to your activities and performance tasks appear here.")}</div>`
     );
   }
   if (section === "Account") return teacherProfile();
@@ -1266,7 +1267,7 @@ async function studio(a,s){
    note=mine?.num?(flexible&&!lead?"Choose a group leader before submitting.":canSend?"You submit for everyone.":lead?esc(lead.display_name)+" submits for everyone.":"Ask your teacher to select a new leader."):a.student_formed?"Choose available classmates before submitting.":"Ask your teacher about your team placement.";
 
   }
-  teamNote='<p><b>'+modes[a.team_mode]+'</b> · '+note+'</p>'+(peers?'':btn(label,"teams",a.id));
+  teamNote='<p><b>'+modes[a.team_mode]+'</b> · '+note+'</p>'+(isTeacher()&&s?'<div class="review-team-members" data-review-team role="status">Loading team members…</div>':peers?'':btn(label,"teams",a.id));
  }
 
   const t = isTeacher(),
@@ -1285,12 +1286,12 @@ async function studio(a,s){
   const cleared=!t&&!s&&clearedAttempt(a.id);
   const instructions = panel(
     a.title,
-    `${cleared?'<div class="cleared-notice"><strong>Submission cleared</strong><p>Reason: '+esc(cleared.cleared)+'</p><small>Open a new attempt when you are ready. For shared work, one authorized member sends it for the team.</small></div>':""}${teamNote || (a.team_size>1&&!demo?btn("View team members","teams",a.id)+"<p>One person submits for the team. Feedback and scores are shared.</p>":"")}<small>${a.kind === "Activity" ? esc(a.category) : "Performance task"} · ${a.points} points · Attachments ${a.require_output?"required":"optional"} · Due ${fmt(a.due_at)}</small>${a.competency ? "<p><strong>Competency</strong> · " + esc(a.competency) + "</p>" : ""}<p class="prose">${esc(a.prompt)}</p>${a.passage && !(t&&s) ? quickIcon("Decrease reading size","size","minus","-1") + quickIcon("Increase reading size","size","plus","1") + '<article class="prose">' + course.prose(a.passage) + "</article>" : ""}${t&&s?"":course.materials(a)}${multi && t && !s ? course.answers(a) : ""}`,
+    `${cleared?'<div class="cleared-notice"><strong>Submission cleared</strong><p>Reason: '+esc(cleared.cleared)+'</p><small>Open a new attempt when you are ready. For shared work, one authorized member sends it for the team.</small></div>':""}${teamNote || (a.team_size>1&&!demo?((t&&s)?"":btn("View team members","teams",a.id))+"<p>One person submits for the team. Feedback and scores are shared.</p>":"")}<small>${a.kind === "Activity" ? esc(a.category) : "Performance task"} · ${a.points} points · Attachments ${a.require_output?"required":"optional"} · Due ${fmt(a.due_at)}</small>${a.competency ? "<p><strong>Competency</strong> · " + esc(a.competency) + "</p>" : ""}<p class="prose">${esc(a.prompt)}</p>${a.passage && !(t&&s) ? quickIcon("Decrease reading size","size","minus","-1") + quickIcon("Increase reading size","size","plus","1") + '<article class="prose">' + course.prose(a.passage) + "</article>" : ""}${t&&s?"":course.materials(a)}${multi && t && !s ? course.answers(a) : ""}`,
   );
   const submitted = s
     ? panel(
         "Response · " + s.version,
-        `${s.auto_count?"<p>Automatically checked · "+s.auto_correct+" of "+s.auto_count+" correct</p>":""}${s.requested?"<p>Resubmission requested · Awaiting teacher decision</p>":a.allow_retry!==false&&canSend&&!demo&&!t&&!closed&&!editable&&latest(a.id)?.id===s.id?btn("Request resubmission","requestRevision",s.id,"btn","undo-2"):""}<b>${person(s.student_id)}</b><small>${fmt(s.created_at)}</small>${(s.outputs||[]).map((file,i)=>btn("Download · "+file.name,"output",s.id+":"+i,"btn","arrow-down")).join("")}${multi ? course.answers(a, s.answers) : `<article class="prose">${esc(s.body)}</article>`}`,
+        `${s.auto_count?"<p>Automatically checked · "+s.auto_correct+" of "+s.auto_count+" correct</p>":""}${s.requested?"<p>Resubmission requested · Awaiting teacher decision</p>":a.allow_retry!==false&&canSend&&!demo&&!t&&!closed&&!editable&&latest(a.id)?.id===s.id?btn("Request resubmission","requestRevision",s.id,"btn","undo-2"):""}<b>${person(s.student_id)}</b><small>${fmt(s.created_at)}</small>${(s.outputs||[]).length?'<div class="submission-attachments"><h4>Submitted attachments</h4>'+s.outputs.map((file,i)=>'<div class="submission-file"><div class="submission-file-heading"><strong>'+esc(file.name)+'</strong>'+btn("View","output",s.id+":"+i,"btn action-view","eye")+'</div>'+((t&&api&&/\.(jpe?g|png|webp)$/i.test(file.name))?'<div class="submission-image-preview" data-output-preview="'+i+'"></div>':"")+'</div>').join("")+'</div>':""}${multi ? course.answers(a, s.answers) : `<article class="prose">${esc(s.body)}</article>`}`,
       )
     : "";
   const responsePanel=t&&s?submitted.replace('<section>','<section class="response-panel">').replace("</h3>",(a.passage||a.attachments?.length?btn("Show passage","showPassage",a.id,"btn show-passage","book-open"):"")+"</h3>"):submitted;
@@ -1326,6 +1327,26 @@ async function studio(a,s){
   $(".content").innerHTML =
     `<div class="workhead">${t?btn("Back", "nav", section, "plain", "arrow-left"):quickIcon("Back to "+section,"nav","arrow-left",section)}<h1>${t ? (s ? "Check submission" : esc(a.kind)) : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t&&!s&&!demo&&!cls(a.class_id).archived?btn(a.archived?"Reopen missing only":"Archive","archiveWork",a.id):""}${t && !s && !closed ? tool("Delete classwork", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${responsePanel}<div id="image-reviews"></div></div><div>${feedback}${grading}${t&&s&&!closed&&!demo?toolsForReview().controls(a,s,r,!grading):""}${editor}${list}${(t?data.cleared||[]:[]).filter(x=>x.assignment_id===a.id).map(x=>"<p>Cleared · "+person(x.student_id)+" · v"+x.version+" · "+esc(x.cleared)+" · "+fmt(x.cleared_at)+"</p>").join("")}</div></div>`;
   course.hydrate($(".content"),a);
+  const teamHost=$("[data-review-team]");
+  if(teamHost&&s&&api){
+    const sender=s.sender||s.student_id;
+    const submittedMembers=data.submissions.filter(b=>b.assignment_id===a.id&&b.version===s.version&&(b.sender||b.student_id)===sender);
+    const drawTeam=members=>{
+      if(!teamHost.isConnected)return;
+      if(!members.length){teamHost.textContent="No recorded team members for this submission.";return}
+      teamHost.removeAttribute("role");
+      teamHost.innerHTML='<strong>Team members</strong><ul>'+members.slice().sort((x,y)=>Number(y.member===sender)-Number(x.member===sender)||String(x.display_name).localeCompare(String(y.display_name))).map(m=>'<li>'+esc(m.display_name)+(m.member===sender?' <span class="team-leader">Submitting leader</span>':"")+'</li>').join("")+'</ul>';
+    };
+    if(submittedMembers.length>1)drawTeam([...new Set(submittedMembers.map(b=>b.student_id))].map(member=>({member,display_name:data.profiles.find(p=>p.id===member)?.name||"Learner"})));
+    else api.rpc("team_roster",{work_id:a.id}).then(({data:rows,error})=>{
+      if(!teamHost.isConnected)return;
+      if(error){teamHost.textContent="Team members could not be loaded.";return}
+      const leader=rows?.find(m=>m.member===sender&&m.num);
+      drawTeam(leader?rows.filter(m=>m.num===leader.num):[]);
+    }).catch(()=>{if(teamHost.isConnected)teamHost.textContent="Team members could not be loaded."});
+  }
+  if(t&&s&&api)document.querySelectorAll("[data-output-preview]").forEach(host=>mountOutput(host,api,s.outputs[Number(host.dataset.outputPreview)]));
+
   if($("#grade")){bindMarks($("#grade"));bindFeedback($("#grade"))}
   if(s?.outputs?.length&&api)reviewImages($("#image-reviews"),s,r,api,!!$("#grade"));
   if (editable){
@@ -1587,7 +1608,7 @@ document.onclick = async (e) => {
       await checked(api.rpc("ask_revision",{sid:v}));await load(me.role);render("Tasks");return toast("Resubmission request sent");
     }
     if(action==="onlineRetry")return location.reload();
-    if(action==="output"){const [sid,i]=v.split(":");return await getOutput(api,data.submissions.find(x=>x.id===sid).outputs[i])}
+    if(action==="output"){const [sid,i]=v.split(":");return await getOutput(api,data.submissions.find(x=>x.id===sid)?.outputs?.[i])}
     if(["archiveWork","override","clearAttempt","decline"].includes(action))return await toolsForReview().action(action,v);
     if(action==="inbox")return await notices.open();
     if(action==="notificationPreferences")return await openNotificationPreferences();
@@ -1693,8 +1714,8 @@ document.onclick = async (e) => {
     if (section && isTeacher() && ledger.act(action, v)) return;
     if(action==="showPassage"&&isTeacher()){
       const a=assignment(v);if(!a)return;
-      show("Passage or reference",'<div class="passage-review">'+(a.passage?'<div class="passage-zoom">'+quickIcon("Decrease reading size","size","minus","-1")+quickIcon("Increase reading size","size","plus","1")+'</div><article class="prose">'+course.prose(a.passage)+'</article>':"")+course.materials(a,{rubric:false})+'</div>');
-      course.hydrate(modal,a);return;
+      show("Passage or reference",'<div class="passage-review">'+(a.passage?'<div class="passage-zoom">'+quickIcon("Decrease reading size","size","minus","-1")+quickIcon("Increase reading size","size","plus","1")+'</div><article class="prose">'+course.prose(a.passage)+'</article>':"")+course.referenceMarkup(a)+'</div>');
+      course.hydrate(modal,a);course.mountReferences(modal,a);return;
     }
     if (action === "material") {
       const [aid, i] = v.split(":");
@@ -1709,7 +1730,7 @@ document.onclick = async (e) => {
           .filter(({ file }) => archived.includes(file.path))
           .map(
             ({ assignment, file, index }) =>
-              `<div class="archived-file"><strong>${esc(file.name)}</strong><small>${esc(assignment.title)}</small>${btn("Open", "material", assignment.id + ":" + index)}${btn("Restore", "restoreMaterial", file.path)}</div>`,
+              `<div class="archived-file"><strong>${esc(file.name)}</strong><small>${esc(assignment.title)}</small>${btn("Open", "material", assignment.id + ":" + index,"btn action-view","eye")}${btn("Restore", "restoreMaterial", file.path,"btn action-success","undo-2")}</div>`,
           )
           .join("") || "<p>No archived materials.</p>",
       );
@@ -1734,7 +1755,7 @@ document.onclick = async (e) => {
       if (file)
         show(
           "Delete material?",
-          `<p>${esc(file.name)} will be removed from this assignment.</p><div class="dialog-actions">${btn("Cancel", "close")}${btn("Delete material", "confirmDeleteMaterial", v, "btn primary", "trash-2")}</div>`,
+          `<p>${esc(file.name)} will be removed from this assignment.</p><div class="dialog-actions">${btn("Cancel", "close")}${btn("Delete material", "confirmDeleteMaterial", v, "btn action-danger", "trash-2")}</div>`,
         );
     }
     if (action === "confirmDeleteMaterial") {
