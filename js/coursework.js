@@ -1,7 +1,7 @@
 import {filesIn} from "./r2-storage.js";
 import {shuffleArray} from "./assessment.js?v=21";
 import {authorChoices,fixedChoicePayload,collectRubric} from "./composer-rules.js?v=23";
-import { planner } from "./teams.js?v=21";
+import { planner } from "./teams.js?v=49";
 import { sectionPicker } from "./sections.js?v=18";
 import { api, data, demo, me, save } from "./data.js?v=moon20";
 import { icon } from "./home.js?v=moon15";
@@ -21,7 +21,6 @@ const categories = [
   "Grammar",
   "Vocabulary",
   "Literature",
-  "Speaking",
   "Standard",
 ];
 const demoFiles = new Map();
@@ -315,7 +314,7 @@ export function coursework({
      f.editing=editing;f.locked=locked;
      const local=v=>new Date(Date.parse(v)-new Date(v).getTimezoneOffset()*60000).toISOString().slice(0,16);
      for(const field of ["title","category","prompt","passage","points","competency","reminder_hours"]){
-      const input=el.namedItem(field),v=field==="category"&&!edit&&source[field]==="Listening"?"Standard":source[field]??"";
+      const input=el.namedItem(field),v=field==="category"&&!edit&&["Listening","Speaking"].includes(source[field])?"Standard":source[field]??"";
       if(input.tagName==="SELECT"&&v&&![...input.options].some(o=>o.value===String(v)))input.add(new Option(v,v));
       input.value=v;
      }

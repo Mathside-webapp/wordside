@@ -5,15 +5,15 @@ import {portraitEditor} from "./portrait-editor.js";
 import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.js?v=25";
 import {signInTarget} from "./login-id.js?v=22";
 import {status as workStatus,markSheet,bindMarks,paginate} from "./assessment.js?v=21";
-import {filePicker,bindFiles,sendOutput,getOutput,peerPicker} from "./outputs.js?v=r242";
+import {filePicker,bindFiles,sendOutput,getOutput,peerPicker} from "./outputs.js?v=49";
 import {reviewTools,annotate,reviewImages,feedbackPicker,bindFeedback} from "./review.js?v=r242";
 import {inbox,groupWork} from "./inbox.js?v=24";
 import {ask} from "./dialogs.js?v=22";
-import { collaborative, modes, manageTeam } from "./teams.js?v=21";
+import { collaborative, modes, manageTeam } from "./teams.js?v=49";
 import { sectionPicker } from "./sections.js?v=18";
 import { tracker, progressRows } from "./tracker.js?v=20";
 import {rosterEditor} from "./sf1.js?v=47";
-import { coursework, scheduled } from "./coursework.js?v=47";
+import { coursework, scheduled } from "./coursework.js?v=49";
 import { records } from "./records.js?v=moon28";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
@@ -551,14 +551,13 @@ function overview(pending, active) {
 }
 const studioGroups=[
  ["Reading Studio","book-open",["Reading","Literature"]],
- ["Writing Studio","feather",["Writing","Grammar","Vocabulary","Standard"]],
- ["Speaking Studio","headphones",["Speaking","Listening","Audio"]]
+ ["Writing Studio","feather",["Writing","Grammar","Vocabulary","Standard","Mixed"]]
 ];
 function studyHome(){
  const all=tasks().filter(a=>!scheduled(a)),due=all.filter(a=>{const s=latest(a.id);return !s||review(s.id)?.revise}),feedback=work().filter(s=>review(s.id));
  const next=due.find(a=>Date.parse(a.due_at)>=Date.now())||due[0];
  const shelves=studioGroups.map(([title,symbol],i)=>{
- const list=all.filter(a=>Math.max(0,studioGroups.findIndex(g=>g[2].includes(a.category)))===i);
+ const list=all.filter(a=>studioGroups.findIndex(g=>g[2].includes(a.category))===i);
  return '<button type="button" class="studio-link" data-action="openStudio" data-value="'+i+'"><span class="studio-cover"></span><span>'+icon(symbol)+' '+title+'</span><small>'+list.filter(a=>due.includes(a)).length+' pending · '+list.length+' assigned</small></button>'
  }).join("");
  return '<div class="study-start"><div class="academy"><small>'+esc(new Date().toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric",timeZone:"Asia/Manila"}))+'</small><h1>Welcome, '+esc(me.name)+'</h1><p>'+ (next?due.length+' pending · '+esc(next.title):'You’re all caught up.')+'</p>'+(next?btn("Open task","task",next.id,"btn primary","arrow-right"):btn("My tasks","nav","Tasks","btn primary","clipboard-list"))+'</div><div class="study-queue">'+panel("Up next",[next,...due.filter(a=>a!==next)].filter(Boolean).slice(0,2).map(task).join("")||empty("No pending work."))+btn("All tasks","nav","Tasks","btn","arrow-right")+'</div></div><h2>Learning studios</h2><div class="studio-shelf">'+shelves+'</div><div class="cols"><div>'+panel("Recently submitted",work().slice(0,3).map(response).join("")||empty("Your submissions will appear here."))+btn("View grades","nav","Grades","btn","file-text")+'</div><div>'+panel("Teacher feedback",feedback.slice(0,3).map(response).join("")||empty("Your teacher’s comments will appear here."))+btn("View feedback","nav","Feedback","btn","message-square")+'</div></div>'
@@ -862,7 +861,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=48;
+const WORDSIDE_RELEASE=49;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1233,7 +1232,7 @@ async function studio(a,s){
  let teamNote="",peers="",canSend=true;
  if(!demo&&collaborative(a)){
   let label="Manage teams";
-  let note="Only the designated "+(a.team_mode==="class"?"class representative":"leader")+" submits. The teacher can adjust individual marks.";
+  let note=a.team_mode==="group"&&a.student_formed?"Students form their own groups and choose their leader. Only the leader submits and rates participation.":"Only the designated "+(a.team_mode==="class"?"class representative":"leader")+" submits. The teacher can adjust individual marks.";
   if(!isTeacher()){
    const target=$(".content");
    const marker=document.createElement("p");
@@ -1243,11 +1242,12 @@ async function studio(a,s){
    try{team=await checked(api.rpc("team_roster",{work_id:a.id}))}
    catch(error){if(marker.isConnected){render();fail(error)}return}
    if(!marker.isConnected)return;
-   const mine=team.find(m=>m.member===me.id),lead=team.find(m=>m.leads);
-   canSend=!!mine?.leads||(!mine?.num&&a.student_formed);
+   const mine=team.find(m=>m.member===me.id),lead=team.find(m=>m.leads),flexible=a.team_mode==="group"&&a.student_formed;
+   canSend=!!mine?.leads||(!mine?.num&&a.student_formed&&!flexible);
    if(!mine?.num&&canSend)peers=peerPicker(a,team,me.id,esc);
-   label=mine?.num?(canSend&&!cls(a.class_id).archived&&team.length>1&&a.team_mode!=="pair"?"Team and participation":"View team"):a.student_formed?"Choose teammates":"Team details";
-   note=mine?.num?(canSend?"You submit for everyone.":lead?esc(lead.display_name)+" submits for everyone.":"Ask your teacher to select a new leader."):a.student_formed?"Choose available classmates before submitting.":"Ask your teacher about your team placement.";
+   label=mine?.num?(mine.leads&&team.length>1&&a.team_mode!=="pair"?"Team & ratings":flexible&&!lead?"Choose leader / view team":"View team"):a.student_formed?(flexible?"Create group":"Choose teammates"):"Team details";
+   note=mine?.num?(flexible&&!lead?"Choose a group leader before submitting.":canSend?"You submit for everyone.":lead?esc(lead.display_name)+" submits for everyone.":"Ask your teacher to select a new leader."):a.student_formed?"Choose available classmates before submitting.":"Ask your teacher about your team placement.";
+
   }
   teamNote='<p><b>'+modes[a.team_mode]+'</b> · '+note+'</p>'+(peers?'':btn(label,"teams",a.id));
  }
@@ -1268,7 +1268,7 @@ async function studio(a,s){
   const cleared=!t&&!s&&clearedAttempt(a.id);
   const instructions = panel(
     a.title,
-    `${cleared?'<div class="cleared-notice"><strong>Submission cleared</strong><p>Reason: '+esc(cleared.cleared)+'</p><small>Open a new attempt when you are ready. For shared work, your designated submitter sends it for the team.</small></div>':""}${teamNote || (a.team_size>1&&!demo?btn("View team members","teams",a.id)+"<p>One person submits for the team. Feedback and scores are shared.</p>":"")}<small>${a.kind === "Activity" ? esc(a.category) : "Performance task"} · ${a.points} points · Attachments ${a.require_output?"required":"optional"} · Due ${fmt(a.due_at)}</small>${a.competency ? "<p><strong>Competency</strong> · " + esc(a.competency) + "</p>" : ""}<p class="prose">${esc(a.prompt)}</p>${a.passage ? quickIcon("Decrease reading size","size","minus","-1") + quickIcon("Increase reading size","size","plus","1") + '<article class="prose">' + course.prose(a.passage) + "</article>" : ""}${course.materials(a)}${multi && t && !s ? course.answers(a) : ""}`,
+    `${cleared?'<div class="cleared-notice"><strong>Submission cleared</strong><p>Reason: '+esc(cleared.cleared)+'</p><small>Open a new attempt when you are ready. For shared work, one authorized member sends it for the team.</small></div>':""}${teamNote || (a.team_size>1&&!demo?btn("View team members","teams",a.id)+"<p>One person submits for the team. Feedback and scores are shared.</p>":"")}<small>${a.kind === "Activity" ? esc(a.category) : "Performance task"} · ${a.points} points · Attachments ${a.require_output?"required":"optional"} · Due ${fmt(a.due_at)}</small>${a.competency ? "<p><strong>Competency</strong> · " + esc(a.competency) + "</p>" : ""}<p class="prose">${esc(a.prompt)}</p>${a.passage ? quickIcon("Decrease reading size","size","minus","-1") + quickIcon("Increase reading size","size","plus","1") + '<article class="prose">' + course.prose(a.passage) + "</article>" : ""}${course.materials(a)}${multi && t && !s ? course.answers(a) : ""}`,
   );
   const submitted = s
     ? panel(
@@ -1539,7 +1539,7 @@ document.onclick = async (e) => {
     if(action==="nav"&&v==="Tasks"&&me.role==="student"){studentKind="All";taskView="All"}
     if(action==="openStudio"&&me.role==="student"){
       const i=Number(v);
-      const rows=tasks().filter(a=>!scheduled(a)&&Math.max(0,studioGroups.findIndex(g=>g[2].includes(a.category)))===i);
+      const rows=tasks().filter(a=>!scheduled(a)&&studioGroups.findIndex(g=>g[2].includes(a.category))===i);
       return show(studioGroups[i][0],rows.map(task).join("")||empty("No assigned work in this studio yet."));
     }
     if(action==="attemptLog"&&me.role==="student"){
@@ -2051,12 +2051,13 @@ document.onsubmit = async (e) => {
           : x.body,
       }});
       const posted=assignment(id);
+      const groupRating=posted.team_mode==="group"||posted.team_mode==="class";
       taskView="All";
       modal.close();
       try{sessionStorage.removeItem("wordside-open:"+me.id)}catch{}
       let synced=true;
       try{await load(me.role);render("Tasks")}catch{synced=false;f.inert=true}
-      return show("Submission received","<p>"+esc(posted.title)+" was submitted successfully.</p>"+(synced?"":"<p>The task list could not refresh. Reload before trying again.</p>")+btn(synced?"Done":"Reload",synced?"close":"reloadAcademy"));
+      return show("Submission received","<p>"+esc(posted.title)+" was submitted successfully.</p>"+(synced?"":"<p>The task list could not refresh. Reload before trying again.</p>")+(synced&&groupRating?btn("Rate teammates","teams",posted.id,"btn","users"):"")+btn(synced?"Done":"Reload",synced?"close":"reloadAcademy"));
     } else if (type === "grade") {
       const annotations=Array.from(f.querySelectorAll("[data-comment]"),el=>el.value).concat(f.ink||[]);
       const marks=[...f.querySelectorAll("[data-mark]")];if(marks.some(m=>m.value!==""))annotations.push({marks:marks.map(m=>+m.value)});

@@ -1,0 +1,20 @@
+const {chromium}=require("playwright"),assert=require("node:assert/strict"),fs=require("fs");
+(async()=>{const browser=await chromium.launch({executablePath:"/tmp/chromium",args:["--no-sandbox"]});
+try{for(const width of [320,390,1280]){
+ const page=await browser.newPage({viewport:{width,height:800}});
+ await page.setContent('<meta name="viewport" content="width=device-width,initial-scale=1"><dialog id="modal"></dialog>');
+ for(const sheet of ["design","styles","experience","library","moon","course","reader","studios","mobile","refinements"])await page.addStyleTag({path:"css/"+sheet+".css"});
+ await page.addScriptTag({content:fs.readFileSync("js/teams.js","utf8").replaceAll("export ","")});
+ await page.evaluate(()=>{const modal=document.querySelector("dialog"),a={id:"work",title:"Synthetic group",team_mode:"group",student_formed:true,member_limit:3,adjust_members:true};window.calls=[];window.currentRows=[{member:"me",display_name:"Student A",num:null},{member:"b",display_name:"Student B",num:null},{member:"c",display_name:"Student C",num:null}];window.openTeam=async()=>manageTeam(a,{me:{id:"me",name:"Student A"},teacher:false,closed:false,esc:x=>String(x),show:(title,html)=>{modal.innerHTML="<h2>"+title+"</h2>"+html+'<div role="alert"></div>';if(!modal.open)modal.showModal()},api:{rpc:async(name,args)=>{calls.push({name,args});return {data:name==="team_roster"?currentRows:[]}}},checked:async p=>(await p).data,refresh:async()=>{modal.close()},submit:x=>'<button class="btn primary" type="submit">'+x+"</button>"});return openTeam()});
+ await page.getByLabel("Student B").check();await page.getByLabel("Student C").check();
+ assert.equal(await page.locator("[name=chosen] option").count(),4);
+ await page.getByLabel("Group leader").selectOption("b");
+ await page.getByRole("button",{name:"Confirm team"}).click();
+ await page.waitForFunction(()=>calls.some(c=>c.name==="create_student_team"));
+ assert.deepEqual(await page.evaluate(()=>calls.find(c=>c.name==="create_student_team").args),{work_id:"work",classmates:["b","c"],chosen:"b"});
+ await page.evaluate(()=>{currentRows=[{member:"me",display_name:"Student A",num:1,leads:true},{member:"b",display_name:"Student B",num:1,leads:false},{member:"c",display_name:"Student C",num:1,leads:false}];return openTeam()});
+ await page.getByLabel("Student B").selectOption("3");await page.getByLabel("Student C").selectOption("5");
+ await page.getByRole("button",{name:"Save ratings"}).click();await page.waitForFunction(()=>calls.some(c=>c.name==="rate_participation"));
+ assert.deepEqual(await page.evaluate(()=>calls.find(c=>c.name==="rate_participation").args.ratings),[{member:"b",mark:3},{member:"c",mark:5}]);
+ console.log("Student team creation, leader selection and rating UI passed",width);await page.close();
+ }}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

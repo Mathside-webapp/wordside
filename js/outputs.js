@@ -2,7 +2,7 @@ import {filesIn} from "./r2-storage.js";
 const bucket="wordside-outputs";
 const allowed=/\.(pdf|txt|docx|pptx|webp|png|jpe?g|mp3|m4a|webm)$/i;
 export function filePicker(a){
- return '<fieldset class="output-box"><legend>Attach output · '+(a.require_output?"Required":"Optional")+'</legend><small>PDF, DOCX, PPTX, TXT, JPG, PNG, WebP, MP3, M4A or WebM · 10 files, 15 MB each</small><label class="btn">Attach files<input type="file" multiple accept=".pdf,.docx,.pptx,.txt,.jpg,.jpeg,.png,.webp,.mp3,.m4a,.webm"></label><div data-files></div><small role="status"></small></fieldset>';
+ return '<fieldset class="output-box output-attachments"><legend>Attach output · '+(a.require_output?"Required":"Optional")+'</legend><small>PDF, DOCX, PPTX, TXT, JPG, PNG, WebP, MP3, M4A or WebM · 10 files, 15 MB each</small><label class="btn">Attach files<input type="file" multiple accept=".pdf,.docx,.pptx,.txt,.jpg,.jpeg,.png,.webp,.mp3,.m4a,.webm"></label><div data-files></div><small role="status"></small></fieldset>';
 }
 function storage(key,value,mode){
  return new Promise((resolve,reject)=>{
@@ -18,7 +18,7 @@ function storage(key,value,mode){
  });
 }
 export async function bindFiles(form,key){
- const box=form.querySelector(".output-box"),input=box.querySelector("input"),target=box.querySelector("[data-files]"),status=box.querySelector("[role=status]");
+ const box=form.querySelector(".output-attachments"),input=box.querySelector("input"),target=box.querySelector("[data-files]"),status=box.querySelector("[role=status]");
  input.disabled=true;form.filesReady=false;
  let files=[];
  function draw(){
@@ -85,4 +85,5 @@ export function peerPicker(a,rows,user,esc){
  const list=rows.filter(x=>x.member!==user&&!x.num);
  return '<fieldset class="output-box"><legend>'+(a.team_mode==="pair"?"Choose your partner":"Choose up to "+(a.member_limit-1)+" classmates")+'</legend><p>Your team is saved when you submit. You will be the leader.</p><div class="room-scroll">'+(list.map(x=>'<label><input type="'+(a.team_mode==="pair"?"radio":"checkbox")+'" name="partner" value="'+x.member+'">'+esc(x.display_name)+'</label>').join("")||"Last learner remaining. You can submit alone.")+'</div></fieldset>';
 }
+
 

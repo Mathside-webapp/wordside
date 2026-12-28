@@ -10,7 +10,8 @@ try{for(const [width,teacher] of [[320,false],[390,true],[1280,true]]){
  const save=page.getByRole('button',{name:'Save picture'});assert(await save.isDisabled());
  const img=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=640;c.height=320;const x=c.getContext('2d');x.fillStyle='red';x.fillRect(0,0,320,320);x.fillStyle='blue';x.fillRect(320,0,320,320);return c.toDataURL('image/png').split(',')[1]});
  await page.locator('input[type=file]').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:Buffer.from(img,'base64')});
- await page.waitForFunction(()=>!document.querySelector('[type=submit]').disabled);
+ await page.getByRole("button",{name:"Crop picture"}).waitFor();
+ await page.waitForFunction(()=>!document.querySelector("#portrait-apply").disabled);
  const canvas=page.locator('canvas');const before=await canvas.evaluate(c=>c.toDataURL());
  await page.getByRole('button',{name:'Zoom in'}).click();
  assert.notEqual(await canvas.evaluate(c=>c.toDataURL()),before);
@@ -18,7 +19,7 @@ try{for(const [width,teacher] of [[320,false],[390,true],[1280,true]]){
  await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2+40,b.y+b.height/2,{steps:5});await page.mouse.up();
  assert.notEqual(await canvas.evaluate(c=>c.toDataURL()),zoomed);
  assert(await page.locator('dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
- await save.click();await page.waitForFunction(()=>window.done===true);
+ assert(await save.isDisabled());await page.getByRole("button",{name:"Crop picture"}).click();assert(await save.isEnabled());await page.getByRole("button",{name:"Edit crop"}).click();assert(await save.isDisabled());await page.getByRole("button",{name:"Crop picture"}).click();await save.click();await page.waitForFunction(()=>window.done===true);
  const output=await page.evaluate(async()=>{const img=new Image();img.src=window.saved;await img.decode();return [img.width,img.height]});
  assert.deepEqual(output,teacher?[512,512]:[240,240]);
  console.log('Crop, drag, zoom, save dimensions passed',width,teacher);await page.close();
