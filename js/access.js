@@ -69,7 +69,7 @@ export function accessForm(mode) {
   <label>School<input name="school" required disabled maxlength="160" autocomplete="organization" placeholder="School name"></label>
   <label>Grade levels taught<input name="grade_levels" required disabled maxlength="100" placeholder="e.g. Grade 9, Grade 10"></label>
   </section><section class="reg-section" data-registration-step="2" hidden>
-  <p class="registration-policy">Use Wordside for authorized classroom work. Keep credentials private and submit only work you have permission to share. This pilot is for fictional data pending school approval.</p>
+  <p class="registration-policy">Use Wordside for authorized classroom work. Keep credentials private and submit only work you have permission to share. Teachers must have their school’s authorization before enrolling students.</p>
   <p class="registration-policy">Wordside uses essential session storage and saves drafts on this device. Connected classrooms store profiles, class work and grades in your school’s classroom database. Your teacher can read submitted work. Clear site data on shared devices after saving your work. No advertising or analytics cookies are used.</p>
   <label class="consent"><input type="checkbox" name="terms" required disabled> <span>I accept the <a href="#trust/terms">Terms and Conditions</a> and acknowledge the <a href="#trust/privacy">Privacy Policy</a>.</span></label>
   </section><button type="submit" class="btn primary" data-registration-submit>Continue ${icon("arrow-right")}</button><button type="button" class="textlink registration-back" data-action="reg-back" hidden>Back</button></form>`;

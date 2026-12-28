@@ -72,3 +72,15 @@
  .dash.student.enchanted .mast .user{gap:8px}
  .library .content .record-tabs button{flex:1 1 95px}
 }
+
+/* Compact teacher browsing controls and visible welcome artwork. */
+.library .welcome .welcome-art{z-index:0;pointer-events:none}
+.library .welcome :is(.today,h1){position:relative;z-index:1;overflow-wrap:anywhere}
+@media(max-width:900px){
+ .library .content .work-controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+ .library .content .work-controls>*{min-width:0;width:100%;flex:none;box-sizing:border-box;grid-column:1/-1}
+ .library .content .work-controls>select{grid-column:auto}
+ .library .content .work-controls :is(#work-search,#work-state,#work-sort){height:48px;min-height:48px;max-height:48px;margin:0;padding:0 12px;font-size:16px}
+ .library .content .work-controls #browse-rooms{max-width:none;margin:0}
+}
+@media(max-width:360px){.library .content .work-controls>select{grid-column:1/-1}}

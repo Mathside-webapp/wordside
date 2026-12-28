@@ -274,7 +274,7 @@ function googleOnboarding(user) {
     <label>Full name<input name="name" required maxlength="100" autocomplete="name" value="${esc(user.user_metadata?.full_name || user.user_metadata?.name || '')}"></label>
     <label>School<input name="school" required maxlength="160" autocomplete="organization" placeholder="School name"></label>
     <label>Grade levels taught<input name="grade_levels" required maxlength="100" placeholder="e.g. Grade 9, Grade 10"></label>
-    <p class="registration-policy">Use Wordside for authorized classroom work. Keep credentials private. This pilot is for fictional data pending school approval.</p>
+    <p class="registration-policy">Use Wordside for authorized classroom work. Keep credentials private. Teachers must have their school’s authorization before enrolling students.</p>
     <p class="registration-policy">Wordside stores your profile, classroom work and grades and uses essential session storage. No advertising or analytics cookies are used.</p>
     <label class="consent"><input type="checkbox" name="terms" required> <span>I accept the <a href="#trust/terms">Terms and Conditions</a> and acknowledge the <a href="#trust/privacy">Privacy Policy</a>.</span></label>
     <button type="submit" class="btn primary">Create teacher account</button>
@@ -873,7 +873,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=42;
+const WORDSIDE_RELEASE=43;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1908,16 +1908,7 @@ document.onclick = async (e) => {
         `<form id="journal" data-id="${v}">${field(section === "Calendar" ? "Date and reminder" : "Title", "title", "text", `maxlength="180" value="${esc(n?.title)}"`) + area("Notes", "body", n?.body,section==="Competencies"?'maxlength="50000"':undefined) + `<div class="dialog-actions">${n && isTeacher() ? tool("Delete entry", "remove", n.id, "trash-2") : ""}${submit("Save entry")}</div>`}</form>`,
       );
     }
-    if (action === "terms")
-      show(
-        "Terms and Conditions",
-        "<p>Use Wordside for authorized classroom work. Keep credentials private and submit only work you have permission to share. This pilot is for fictional data pending school approval.</p>",
-      );
-    if (action === "privacy")
-      show(
-        "Privacy Policy",
-        "<p>The pilot uses essential session storage and saves drafts on this device. The local demo stores fictional data in this browser. Connected classrooms store profiles, class work and grades in your school’s classroom database. Your teacher can read submitted work. Clear site data on shared devices after saving your work. No advertising or analytics cookies are used.</p>",
-      );
+    if (action === "terms" || action === "privacy") {location.hash="trust/"+action;return;}
     if (action === "contact")
       show(
         "Contact",

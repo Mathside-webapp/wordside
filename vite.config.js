@@ -14,6 +14,7 @@ export default {
           "auth-signup.webp",
           "auth-star.webp",
           "auth-curtain.webp",
+          "moon-library.webp",
         ]) {
           const fileName = "assets/" + name;
           this.emitFile({
