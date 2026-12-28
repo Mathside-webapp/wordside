@@ -55,3 +55,9 @@ body:has(#trust-box[open]){overflow:hidden}
  #trust-note{width:calc(100vw - 24px);padding:14px;display:grid!important;gap:8px}
  #trust-note button{width:100%}
 }
+
+.storage-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#trust-note .storage-actions{flex-shrink:0}
+#trust-note .storage-actions button,#trust-box .storage-actions button{flex:1;min-width:108px;white-space:nowrap}
+#trust-note .storage-reject,#trust-box .storage-reject{background:#eee6fa;color:#51346f;border:1px solid #785797}
+@media(max-width:600px){#trust-note .storage-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}#trust-note .storage-actions button{min-width:0}}

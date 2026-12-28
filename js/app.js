@@ -843,16 +843,16 @@ const pushCall=body=>checked(api.functions.invoke("wordside-push",{body}));
 async function pushSettings(enable){
  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))throw Error("Use a browser with notifications. On iPhone or iPad, add Wordside to your Home Screen first.");
  if(enable&&await Notification.requestPermission()!=="granted")throw Error("Allow notifications in your browser settings first.");
- await navigator.serviceWorker.register("./sw.js");
+ await navigator.serviceWorker.register("/sw.js",{scope:"/"});
  const worker=await navigator.serviceWorker.ready;
  let sub=await worker.pushManager.getSubscription();
  if(!enable){
-  if(sub){await sub.unsubscribe();await pushCall({action:"remove",sub:sub.toJSON()})}
+  if(sub){const saved=sub.toJSON();await pushCall({action:"remove",sub:saved});await sub.unsubscribe()}
   localStorage.removeItem("wordside:alerts");
   return;
  }
  const {publicKey}=await pushCall({action:"key"});
- if(!sub)sub=await worker.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(publicKey.replace(/-/g,"+").replace(/_/g,"/")+"="),c=>c.charCodeAt(0))});
+ if(!sub){const k=publicKey.replace(/-/g,"+").replace(/_/g,"/");sub=await worker.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:Uint8Array.from(atob(k.padEnd(Math.ceil(k.length/4)*4,"=")),c=>c.charCodeAt(0))});}
  await pushCall({action:"register",sub:sub.toJSON()});
  localStorage.setItem("wordside:alerts",me.id);
 }
@@ -873,7 +873,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=43;
+const WORDSIDE_RELEASE=44;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1607,7 +1607,7 @@ document.onclick = async (e) => {
     if(action==="inbox")return await notices.open();
     if(action==="alerts"){
       b.disabled=true;
-      try{await pushSettings(v==="on");if(modal.open&&$("#notice-list"))await notices.open();else render();toast(v==="on"?"Notifications enabled":"Notifications disabled")}finally{b.disabled=false}
+      try{await pushSettings(v==="on");if(modal.open&&$("#notice-list"))await notices.open();else render();toast(v==="on"?"Notifications enabled":"Notifications disabled")}catch{const message=!("PushManager" in window)||!("Notification" in window)?"This browser does not support device alerts. On iPhone or iPad, use Wordside from the Home Screen.":v==="on"&&Notification.permission!=="granted"?"Allow notifications in your browser settings, then try again.":"Could not update device notifications. Check your connection and retry.";if(modal.open)modal.querySelector("[role=alert]").textContent=message;else toast(message)}finally{b.disabled=false}
       return;
     }
     if(action==="checkVersion")return checkVersion(true);
@@ -2265,7 +2265,7 @@ if (api) {
 } else finish();
 
 
-if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
+if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{});
 function connectivity(){
  const note=document.getElementById("connection-state")||document.createElement("div");
  note.id="connection-state";note.setAttribute("role","status");

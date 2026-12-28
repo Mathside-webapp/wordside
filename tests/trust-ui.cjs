@@ -25,13 +25,13 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  assert(await page.locator('#trust-box').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
  await page.getByRole('button',{name:'Close',exact:true}).click();
  await note.waitFor({state:'visible'});
- await note.getByRole('button',{name:'Got it'}).click();
+ await note.getByRole('button',{name:'Reject all'}).click();
  assert.equal(await note.count(),0);
  await boot();
  assert.equal(await note.count(),0);
  await page.evaluate(()=>location.hash='trust/preferences');
- await page.getByText('Acknowledgment saved in this browser.').waitFor();
- await page.getByRole('button',{name:'Got it'}).click();
+ await page.getByText('Reject all saved in this browser.').waitFor();
+ await page.getByRole('button',{name:'Reject all'}).click();
  await context.close();
  console.log('Passed width '+width+' — first visit, policy navigation, acknowledgment and reload');
  }

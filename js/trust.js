@@ -1,4 +1,4 @@
-const key='wordside:storage-notice', version='2';
+const key='wordside:storage-notice', version='3';
 const pages={
  center:{title:'Trust Center',sections:[
  ['Your safety and privacy','Wordside supports authorized English classroom instruction and assessment. Contact the teacher or school responsible for your account if you need help with classroom records, access or a privacy request.'],
@@ -31,11 +31,11 @@ box.id='trust-box';
 box.setAttribute('aria-labelledby','trust-title');
 box.addEventListener('click',e=>e.stopPropagation());
 document.body.append(box);
-let note=null,ack=false;
-try{ack=localStorage.getItem(key)===version}catch{}
-function accept(){
- ack=true;
- try{localStorage.setItem(key,version)}catch{}
+let note=null,ack=false,choice=null;
+try{choice=JSON.parse(localStorage.getItem(key));ack=choice?.version===version}catch{}
+function accept(selection){
+ ack=true;choice={version,selection};
+ try{localStorage.setItem(key,JSON.stringify(choice))}catch{}
  note?.remove();note=null;
 }
 function notice(){
@@ -44,8 +44,8 @@ function notice(){
  note.id='trust-note';
  note.setAttribute('role','region');
  note.setAttribute('aria-labelledby','storage-title');
- note.innerHTML='<div class="storage-copy"><strong id="storage-title">Cookies and browser storage</strong><p>Wordside uses essential storage to keep you signed in and save unfinished work. No optional advertising or analytics cookies are used.</p><a href="#trust/cookies">Cookie policy</a> · <a href="#trust/preferences">Preferences</a></div><button type="button">Got it</button>';
- note.querySelector('button').onclick=accept;
+ note.innerHTML='<div class="storage-copy"><strong id="storage-title">Cookies and browser storage</strong><p>Wordside uses essential storage to keep you signed in and save unfinished work. No optional advertising or analytics cookies are used. Either choice keeps essential storage available.</p><a href="#trust/cookies">Cookie policy</a> · <a href="#trust/preferences">Preferences</a></div><div class="storage-actions"><button type="button" class="storage-reject" data-choice="reject">Reject all</button><button type="button" data-choice="accept">Accept all</button></div>';
+ note.querySelectorAll('[data-choice]').forEach(b=>b.onclick=()=>accept(b.dataset.choice));
  document.body.append(note);
 }
 notice();
@@ -81,8 +81,8 @@ function render(){
  const contact=document.createElement('div');contact.className='trust-contact';contact.innerHTML='<span>Email the developer</span>'+mail;el.append(contact);
  }
  if(id==='preferences'){
- const status=document.createElement('p');status.className='trust-ack';status.textContent=ack?'Acknowledgment saved in this browser.':'This browser has not acknowledged the notice yet.';
- const b=document.createElement('button');b.type='button';b.textContent='Got it';b.onclick=()=>{accept();box.close()};el.append(status,b);
+ const status=document.createElement('p');status.className='trust-ack';status.textContent=ack?(choice.selection==='accept'?'Accept all saved in this browser.':'Reject all saved in this browser.'):'Choose your cookie preferences. Essential storage remains available either way.';
+ const actions=document.createElement('div');actions.className='storage-actions';for(const [value,label] of [['reject','Reject all'],['accept','Accept all']]){const b=document.createElement('button');b.type='button';b.className=value==='reject'?'storage-reject':'';b.textContent=label;b.onclick=()=>{accept(value);box.close()};actions.append(b)}el.append(status,actions);
  }
  if(!box.open)box.showModal();
  box.scrollTop=0;box.querySelector('h2').focus({preventScroll:true});
