@@ -1,3 +1,4 @@
+import {passwordControls} from "./password-controls.js";
 import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-storage.js";
 import {decodePortrait,encodePortrait,makeTeacherPortrait,LEARNER_PORTRAIT_CHARS} from "./portrait.js?v=26";
 import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.js?v=25";
@@ -873,7 +874,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=44;
+const WORDSIDE_RELEASE=45;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1414,16 +1415,8 @@ document.addEventListener("change", async (event) => {
 
 });
 
-const password = () =>
-  show(
-    "Set a password",
-    `<form id="password">${field("New password (12 or more characters)", "password", "password", 'autocomplete="new-password" minlength="12"') + submit("Save password")}</form>`,
-  );
-const reset = () =>
-  show(
-    "Password recovery",
-    `<p>Students with a generated username should contact their school administrator.</p><form id="reset">${field("Staff email", "email", "email") + submit("Send reset link")}</form>`,
-  );
+const password=(mode="verify")=>passwordControls({api,modal,show,icon,role:me?.role},mode);
+const reset=()=>password("forgot");
 async function signOut() {
  clearPortraitCache();
   if(api&&localStorage["wordside:alerts"]===me.id)await pushSettings(false).catch(()=>localStorage.removeItem("wordside:alerts"));
@@ -2054,21 +2047,6 @@ document.onsubmit = async (e) => {
       modal.close();
       return render("");
     }
-    if (type === "reset" || type === "password") {
-      const { error } =
-        type === "reset"
-          ? await api.auth.resetPasswordForEmail(x.email, {
-              redirectTo: new URL(".", location.href).href,
-            })
-          : await api.auth.updateUser({ password: x.password });
-      if (error) throw error;
-      modal.close();
-      return toast(
-        type === "reset"
-          ? "Check your email for a recovery link."
-          : "Password updated",
-      );
-    }
     if (type === "student" || type === "teacher") {
       const result = await provision(type, x);
       show(
@@ -2216,7 +2194,7 @@ start("entry");
 document.querySelector("#entry-preload")?.remove();
 landing();
 if (api) {
-  const invited = /type=(invite|recovery)/.test(location.hash);
+  let recoveryEvent=false;
   let googleReturn = false;
   try {
     googleReturn = Boolean(sessionStorage.getItem("wordside:google-return"));
@@ -2225,6 +2203,7 @@ if (api) {
   const oauthError = new URLSearchParams(location.hash.slice(1)).has("error") ||
     new URLSearchParams(location.search).has("error");
   api.auth.onAuthStateChange((event) => {
+    if(event==="PASSWORD_RECOVERY")recoveryEvent=true;
     if (event === "SIGNED_OUT") {
       modal.close();
       landing();
@@ -2249,7 +2228,7 @@ if (api) {
         }
         classroomLoading(me.role);
         render("");
-        if (invited) password();
+        if (recoveryEvent&&me.role==="teacher") password("recover");
         else if(me.role==="student"){
           const last=sessionStorage.getItem("wordside-open:"+me.id),a=assignment(last);
           if(a&&!a.archived&&!cls(a.class_id)?.archived&&await ask("Resume your work?",a.title+" · Check your saved draft and submission status.","Open work"))await studio(a,latest(last));
