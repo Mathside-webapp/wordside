@@ -109,7 +109,16 @@ body .enchanted .record-tabs button:hover{filter:brightness(.96)}
 @media(max-width:500px){#portrait-editor .portrait-preview{width:min(100%,220px)}#portrait-editor{gap:10px}}
 
 /* Compact student dialogs and private attachment viewer */
-body.student-lavender,body.student-lavender #app,body.student-lavender .C{background-color:#eee5fa}
+/* Purple student canvas only; preserve light surfaces and full-colour artwork. */
+body.student-lavender{--student-background:#ad91d5;background-color:var(--student-background)}
+body.student-lavender #page.C,
+body.student-lavender #page .dash.student.enchanted,
+body.student-lavender #page .dash.student.enchanted>.body{background-color:var(--student-background)}
+body.student-lavender .enchanted .academy{border:2px solid #f8f0ff;box-shadow:0 4px 16px #35204b38;background-clip:padding-box}
+body.student-lavender .enchanted :is(.study-queue,.cols>div,.studio-link,.content section){border-color:#e8ddf6}
+body.student-lavender .enchanted .studio-link{box-shadow:0 3px 10px #35204b20}
+body.student-lavender .enchanted .studio-cover{filter:none;opacity:1}
+body.student-lavender .enchanted .content>h2{color:#251d39}
 dialog.compact-notices,dialog.compact-studio{width:min(94vw,450px);max-height:min(76dvh,620px);padding:20px 16px!important;border-radius:18px;overflow:auto}
 dialog.compact-notices h2,dialog.compact-studio h2{font-size:clamp(22px,5vw,29px);margin:0 36px 14px 0;line-height:1.2}
 dialog.compact-notices .notice-toolbar{padding:0 0 9px;margin:0 0 10px;gap:8px}

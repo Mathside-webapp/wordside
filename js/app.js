@@ -418,8 +418,8 @@ function response(s) {
   const a = assignment(s.assignment_id),
     r = review(s.id);
   return row(
-    a.title,
-    (isTeacher() ? person(s.student_id) + " · " : "") +
+    isTeacher() ? (data.profiles.find(p=>p.id===s.student_id)?.name || "Student") : a.title,
+    (isTeacher() ? esc(a.title) + " · " : "") +
       "v" +
       s.version +
       " · " +
@@ -878,7 +878,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=55;
+const WORDSIDE_RELEASE=56;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
