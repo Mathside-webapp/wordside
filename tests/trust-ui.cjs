@@ -15,6 +15,7 @@ const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:ass
  await boot();
  const note=page.locator('#trust-note');
  await note.waitFor({state:'visible'});
+ assert(await note.evaluate(n=>{const copy=n.querySelector('.storage-copy').getBoundingClientRect(),actions=n.querySelector('.storage-actions').getBoundingClientRect();return actions.top>=copy.bottom&&getComputedStyle(n).textAlign==='center'}));
  assert(await note.evaluate(n=>{const r=n.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&r.left>=0&&r.right<=innerWidth}));
  await note.getByText('Cookie policy',{exact:true}).click();
  await page.locator('#trust-title').getByText('Cookie Policy',{exact:true}).waitFor();

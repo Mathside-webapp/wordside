@@ -21,7 +21,7 @@ const categories = [
   "Grammar",
   "Vocabulary",
   "Literature",
-  "Listening",
+  "Speaking",
   "Standard",
 ];
 const demoFiles = new Map();
@@ -315,7 +315,7 @@ export function coursework({
      f.editing=editing;f.locked=locked;
      const local=v=>new Date(Date.parse(v)-new Date(v).getTimezoneOffset()*60000).toISOString().slice(0,16);
      for(const field of ["title","category","prompt","passage","points","competency","reminder_hours"]){
-      const input=el.namedItem(field),v=source[field]??"";
+      const input=el.namedItem(field),v=field==="category"&&!edit&&source[field]==="Listening"?"Standard":source[field]??"";
       if(input.tagName==="SELECT"&&v&&![...input.options].some(o=>o.value===String(v)))input.add(new Option(v,v));
       input.value=v;
      }
@@ -545,5 +545,6 @@ export function coursework({
     answers,
   };
 }
+
 
 

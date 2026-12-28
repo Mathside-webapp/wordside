@@ -80,3 +80,11 @@ body:has(#trust-box[open]){overflow:hidden}
 .notice-preferences small{color:#5b4d69}
 .notice-preferences output{font:14px system-ui;color:#553a71}
 #modal:has(.notice-preferences){position:fixed!important;inset:0!important;margin:auto!important;max-height:88dvh!important;width:min(34rem,94vw)!important;overflow:auto;box-sizing:border-box;transform:none!important}
+
+/* Consent content and actions share a centered vertical layout. */
+#trust-note{display:flex!important;flex-direction:column;align-items:stretch;text-align:center;gap:12px;width:min(94vw,540px);padding:18px 20px}
+#trust-note .storage-copy{width:100%;flex:auto}
+#trust-note .storage-copy p{max-width:46ch;margin:6px auto}
+#trust-note .storage-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;width:100%;margin:0}
+#trust-note .storage-actions button{min-width:0;width:100%}
+@media(max-width:600px){#trust-note{width:calc(100vw - 24px);padding:14px}}

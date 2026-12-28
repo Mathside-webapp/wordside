@@ -1,7 +1,7 @@
 import {notificationOptions} from "./notification-options.js";
 import {passwordControls} from "./password-controls.js";
 import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-storage.js";
-import {decodePortrait,encodePortrait,makeTeacherPortrait,LEARNER_PORTRAIT_CHARS} from "./portrait.js?v=26";
+import {portraitEditor} from "./portrait-editor.js";
 import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.js?v=25";
 import {signInTarget} from "./login-id.js?v=22";
 import {status as workStatus,markSheet,bindMarks,paginate} from "./assessment.js?v=21";
@@ -12,8 +12,8 @@ import {ask} from "./dialogs.js?v=22";
 import { collaborative, modes, manageTeam } from "./teams.js?v=21";
 import { sectionPicker } from "./sections.js?v=18";
 import { tracker, progressRows } from "./tracker.js?v=20";
-import {rosterEditor} from "./sf1.js?v=22";
-import { coursework, scheduled } from "./coursework.js?v=r242";
+import {rosterEditor} from "./sf1.js?v=47";
+import { coursework, scheduled } from "./coursework.js?v=47";
 import { records } from "./records.js?v=moon28";
 import { illustration } from "./features.js?v=enchanted-4";
 import { playCurtain } from "./curtain.js?v=curtain-6";
@@ -552,7 +552,7 @@ function overview(pending, active) {
 const studioGroups=[
  ["Reading Studio","book-open",["Reading","Literature"]],
  ["Writing Studio","feather",["Writing","Grammar","Vocabulary","Standard"]],
- ["Speaking & Listening","headphones",["Speaking","Listening","Audio"]]
+ ["Speaking Studio","headphones",["Speaking","Listening","Audio"]]
 ];
 function studyHome(){
  const all=tasks().filter(a=>!scheduled(a)),due=all.filter(a=>{const s=latest(a.id);return !s||review(s.id)?.revise}),feedback=work().filter(s=>review(s.id));
@@ -583,7 +583,7 @@ function studentFrame(){
 }
 function studentProfile(){
  const pic=photoFor(me.id);
- return '<div class="student-profile"><section><div class="portrait-disc">'+(pic?'<img src="'+esc(pic)+'" alt="">':esc(me.name.slice(0,1)))+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Choose profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?btn("Notification settings","notificationPreferences","","btn","settings-2")+btn("Change password","password"):"")+btn("Check for updates","checkVersion","","btn","refresh-cw")+btn("Sign out","logout")+'</section></div>';
+ return '<div class="student-profile"><section><div class="portrait-disc">'+(pic?'<img src="'+esc(pic)+'" alt="">':esc(me.name.slice(0,1)))+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Edit profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?btn("Notification settings","notificationPreferences","","btn","settings-2")+btn("Change password","password"):"")+btn("Check for updates","checkVersion","","btn","refresh-cw")+btn("Sign out","logout")+'</section></div>';
 }
 function studentShell(nav){
  const logo=brand.replace('class="brand" data-screen="0"','type="button" class="brand academy-logo" data-action="nav" data-value="Home" aria-label="Wordside home"');
@@ -819,27 +819,13 @@ function settingsForm(title,fields,saveChanges){
  return f;
 }
 function photoDialog(){
- let image,selection=0;
- const f=settingsForm("Profile picture",'<input type="file" accept="image/jpeg,image/png,image/webp" required><canvas class="crop" width="240" height="240"></canvas>'+["Zoom","Horizontal","Vertical"].map((label,i)=>'<label>'+label+'<input type="range" min="'+(i?0:100)+'" max="'+(i?100:350)+'" value="'+(i?50:100)+'"></label>').join(""),async()=>{
-  if(!image)throw Error("Choose a valid image first.");
-  await checked(api.from("learner_photos").upsert({id:me.id,photo:await uploadPortrait(api,me.id,encodePortrait(canvas,LEARNER_PORTRAIT_CHARS))}));
- });
- const canvas=f.querySelector("canvas"),ctx=canvas.getContext("2d");
- function draw(){
-  if(!image)return;
-  const [z,x,y]=Array.from(f.querySelectorAll("[type=range]"),r=>r.value/100);
-  const size=Math.min(image.width,image.height)/z;
-  ctx.fillStyle="#fff";ctx.fillRect(0,0,240,240);
-  ctx.drawImage(image,(image.width-size)*x,(image.height-size)*y,size,size,0,0,240,240);
- }
- f.oninput=draw;
- f.querySelector("input").onchange=async e=>{
-  image?.close?.();image=null;
-  const file=e.target.files[0],token=++selection;
-  if(!file)return;
-  start("save");
-  try{const decoded=await decodePortrait(file);if(token!==selection||!f.isConnected){decoded.close?.();return}image=decoded;draw()}catch(error){if(token===selection)fail(error)}finally{finish()}
- };
+ if(demo)return;
+ const teacher=isTeacher();
+ return portraitEditor({show,modal,icon,teacher,existing:teacher?me.prefs?.portrait:photoFor(me.id),save:async picture=>{
+  const ref=await uploadPortrait(api,me.id,picture);
+  if(teacher){await preference({portrait:ref});me.prefs.portrait=await resolvePortrait(api,ref)}
+  else await checked(api.from("learner_photos").upsert({id:me.id,photo:ref}));
+ },done:async()=>{await load(me.role);render("Account");toast("Profile picture saved")}});
 }
 const pushCall=body=>checked(api.functions.invoke("wordside-push",{body}));
 async function pushSettings(enable){
@@ -924,7 +910,7 @@ function teacherProfile() {
   const on=!demo&&localStorage["wordside:alerts"]===me.id;
   const action=(title,description,symbol,name,value="",extra="")=>`<button type="button" class="account-action ${extra}" data-action="${name}" data-value="${value}"><span class="account-action-icon">${icon(symbol,21)}</span><span><strong>${title}</strong><small>${description}</small></span>${icon("chevron-right",17)}</button>`;
   return teacherHeading("Account")+`<div class="account-layout">
-    <section class="chapter-card account-summary"><div class="account-avatar"><span class="account-initial" aria-hidden="true">${photo?`<img src="${esc(photo)}" alt="">`:esc(initials)}</span><label class="portrait-upload" title="Change profile picture">${icon("image",19)}<input type="file" id="portrait-file" aria-label="Change profile picture" accept="image/png,image/jpeg,image/webp"></label></div><div class="account-summary-copy"><div class="account-role">Teacher</div><h2>${esc(me.name)}</h2><p>${esc(me.email||"Teacher")}</p></div></section>
+    <section class="chapter-card account-summary"><div class="account-avatar"><span class="account-initial" aria-hidden="true">${photo?`<img src="${esc(photo)}" alt="">`:esc(initials)}</span>${demo?"":`<button type="button" class="portrait-upload" data-action="photo" title="Edit profile picture" aria-label="Edit profile picture">${icon("image",19)}</button>`}</div><div class="account-summary-copy"><div class="account-role">Teacher</div><h2>${esc(me.name)}</h2><p>${esc(me.email||"Teacher")}</p></div></section>
     <section class="chapter-card account-details"><h2>Profile details</h2><dl>${details.map(([symbol,label,value])=>`<div><span class="account-detail-icon">${icon(symbol,21)}</span><div><dt>${label}</dt><dd>${esc(value||"Not provided")}</dd></div></div>`).join("")}</dl></section>
     <section class="chapter-card account-settings"><h2>Preferences &amp; security</h2><div class="account-actions">
     ${demo?"":action("Notification settings","Manage in-app and push notifications","settings-2","notificationPreferences")}
@@ -1399,24 +1385,6 @@ document.oninput = (e) => {
             .includes(e.target.value.toLowerCase())),
       );
 };
-document.addEventListener("change", async (event) => {
-  if (event.target.id !== "portrait-file") return;
-  const input=event.target,file=input.files[0];
-  if(!file)return;
-  input.disabled=true;
-  start("save");
-  try{
-    const portrait=await makeTeacherPortrait(file);
-    const ref=await uploadPortrait(api,me.id,portrait);
-    await preference({portrait:ref});
-    me.prefs.portrait=await resolvePortrait(api,ref);
-    render("Account");
-    toast("Profile picture saved");
-  }catch(error){toast(error?.message||"Could not save the picture. Check your connection.")}
-  finally{finish();input.disabled=false;input.value=""}
-
-});
-
 const password=(mode="verify")=>passwordControls({api,modal,show,icon,role:me?.role},mode);
 const reset=()=>password("forgot");
 async function signOut() {

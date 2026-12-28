@@ -1,0 +1,25 @@
+const {chromium}=require('playwright'),fs=require('fs'),assert=require('node:assert/strict');
+(async()=>{const browser=await chromium.launch({executablePath:'/tmp/chromium',args:['--no-sandbox']});
+try{for(const [width,teacher] of [[320,false],[390,true],[1280,true]]){
+ const page=await browser.newPage({viewport:{width,height:800}});
+ await page.setContent('<meta name="viewport" content="width=device-width, initial-scale=1"><dialog id="modal"></dialog>');
+ for(const sheet of ['design','styles','experience','library','moon','course','reader','studios','mobile','refinements'])await page.addStyleTag({path:'css/'+sheet+'.css'});
+ await page.addScriptTag({content:fs.readFileSync('js/portrait.js','utf8').replaceAll('export ','')});
+ await page.addScriptTag({content:fs.readFileSync('js/portrait-editor.js','utf8').replace(/^import.*\n/,'').replace('export ','')});
+ await page.evaluate(teacher=>{const modal=document.querySelector('dialog');const setup=()=>portraitEditor({modal,teacher,icon:()=>'✦',show:(title,html)=>{modal.innerHTML='<button class="close">×</button><h2>'+title+'</h2>'+html;modal.showModal()},save:async picture=>window.saved=picture,done:async()=>window.done=true});setup()},teacher);
+ const save=page.getByRole('button',{name:'Save picture'});assert(await save.isDisabled());
+ const img=await page.evaluate(()=>{const c=document.createElement('canvas');c.width=640;c.height=320;const x=c.getContext('2d');x.fillStyle='red';x.fillRect(0,0,320,320);x.fillStyle='blue';x.fillRect(320,0,320,320);return c.toDataURL('image/png').split(',')[1]});
+ await page.locator('input[type=file]').setInputFiles({name:'sample.png',mimeType:'image/png',buffer:Buffer.from(img,'base64')});
+ await page.waitForFunction(()=>!document.querySelector('[type=submit]').disabled);
+ const canvas=page.locator('canvas');const before=await canvas.evaluate(c=>c.toDataURL());
+ await page.getByRole('button',{name:'Zoom in'}).click();
+ assert.notEqual(await canvas.evaluate(c=>c.toDataURL()),before);
+ const b=await canvas.boundingBox();const zoomed=await canvas.evaluate(c=>c.toDataURL());
+ await page.mouse.move(b.x+b.width/2,b.y+b.height/2);await page.mouse.down();await page.mouse.move(b.x+b.width/2+40,b.y+b.height/2,{steps:5});await page.mouse.up();
+ assert.notEqual(await canvas.evaluate(c=>c.toDataURL()),zoomed);
+ assert(await page.locator('dialog').evaluate(d=>d.scrollWidth<=d.clientWidth+1));
+ await save.click();await page.waitForFunction(()=>window.done===true);
+ const output=await page.evaluate(async()=>{const img=new Image();img.src=window.saved;await img.decode();return [img.width,img.height]});
+ assert.deepEqual(output,teacher?[512,512]:[240,240]);
+ console.log('Crop, drag, zoom, save dimensions passed',width,teacher);await page.close();
+ }}finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

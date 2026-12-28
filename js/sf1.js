@@ -122,13 +122,14 @@ export function sheetJS(){
  });
 }
 export function rosterEditor(room,{esc,show,api,demo,data,refresh,excel}){
- show("Add students",`<form id="enrolSheet"><label>Import DepEd SF1<input type="file" accept=".xls,.xlsx"></label>
+ show("Add students",`<form id="enrolSheet"><div class="sf1-import"><button type="button" class="btn sf1-attach" aria-label="Attach DepEd SF1 spreadsheet" title="Import DepEd SF1 (.xls or .xlsx)"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.4 11.6-8.8 8.8a6 6 0 0 1-8.5-8.5l9.5-9.5a4 4 0 0 1 5.7 5.7l-9.5 9.5a2 2 0 0 1-2.8-2.8l8.8-8.8"/></svg></button><input type="file" hidden aria-label="DepEd SF1 spreadsheet" accept=".xls,.xlsx"><span>DepEd SF1 · XLS or XLSX</span></div>
  <p>Enter or import each learner’s official 12-digit LRN to enable LRN sign-in. Without an LRN, students can use their generated username. Existing matching accounts keep their passwords.</p>
  <div class="members-list"></div>
  <button class="btn" type="button" id="addRow">+ Add learner</button>
  <details><summary>Paste multiple names</summary><textarea placeholder="One name per line"></textarea><button type="button" class="btn" id="pasteNames">Add names</button></details>
  <p role="status"></p><button class="btn primary" type="submit">Create accounts</button></form>`);
  const form=document.querySelector("#enrolSheet"),list=form.querySelector(".members-list"),status=form.querySelector("[role=status]"),upload=form.querySelector("[type=file]"),submit=form.querySelector("[type=submit]");
+ form.querySelector(".sf1-attach").onclick=()=>upload.click();
  const names=new Set(data.enrollments.filter(e=>e.class_id===room).map(e=>normalizeStudentNameKey(data.profiles.find(p=>p.id===e.student_id)?.name)));
  function add({name="",gender="Not specified",lrn=""}={}){
   const line=document.createElement('div');line.className='learner-row';
@@ -200,3 +201,4 @@ export function rosterEditor(room,{esc,show,api,demo,data,refresh,excel}){
   }
  }
 }
+
