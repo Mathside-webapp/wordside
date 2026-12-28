@@ -1,4 +1,5 @@
 export function passwordControls({api,show,modal,icon,role},mode='verify'){
+ if(mode!=='forgot'&&role!=='teacher')return;
  const isRecovery=mode==='recover';
  const waitText=seconds=>{
  const mins=Math.max(1,Math.ceil(Number(seconds||0)/60)),h=Math.floor(mins/60),m=mins%60;

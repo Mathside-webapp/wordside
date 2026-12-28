@@ -1,5 +1,5 @@
 import {notificationOptions} from "./notification-options.js";
-import {passwordControls} from "./password-controls.js";
+import {passwordControls} from "./password-controls.js?v=51";
 import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-storage.js";
 import {portraitEditor} from "./portrait-editor.js";
 import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.js?v=25";
@@ -582,7 +582,7 @@ function studentFrame(){
 }
 function studentProfile(){
  const pic=photoFor(me.id);
- return '<div class="student-profile"><section><div class="portrait-disc">'+(pic?'<img src="'+esc(pic)+'" alt="">':esc(me.name.slice(0,1)))+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Edit profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?btn("Notification settings","notificationPreferences","","btn","settings-2")+btn("Change password","password"):"")+btn("Check for updates","checkVersion","","btn","refresh-cw")+btn("Sign out","logout")+'</section></div>';
+ return '<div class="student-profile"><section><div class="portrait-disc">'+(pic?'<img src="'+esc(pic)+'" alt="">':esc(me.name.slice(0,1)))+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Edit profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?btn("Notification settings","notificationPreferences","","btn","settings-2"):"")+btn("Check for updates","checkVersion","","btn","refresh-cw")+btn("Sign out","logout")+'</section></div>';
 }
 function studentShell(nav){
  const logo=brand.replace('class="brand" data-screen="0"','type="button" class="brand academy-logo" data-action="nav" data-value="Home" aria-label="Wordside home"');
@@ -861,7 +861,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=50;
+const WORDSIDE_RELEASE=51;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1015,7 +1015,7 @@ function content() {
   if (section === "Account")
     return panel(
       me.name,
-      `<p>${esc(me.role)} account</p>${!demo&&me.role==="student"?(photoFor(me.id)?'<img class="crop" src="'+esc(photoFor(me.id))+'" alt="Profile picture">'+btn("Remove picture","removePhoto"):"")+btn("Choose profile picture","photo")+btn("Notification settings","notificationPreferences","","btn","settings-2"):""}<div class="row">${demo ? "" : btn("Change password", "password")}${btn("Sign out", "logout", "", "btn primary")}</div>`,
+      `<p>${esc(me.role)} account</p>${!demo&&me.role==="student"?(photoFor(me.id)?'<img class="crop" src="'+esc(photoFor(me.id))+'" alt="Profile picture">'+btn("Remove picture","removePhoto"):"")+btn("Choose profile picture","photo")+btn("Notification settings","notificationPreferences","","btn","settings-2"):""}<div class="row">${!demo && me.role==="teacher" ? btn("Change password", "password") : ""}${btn("Sign out", "logout", "", "btn primary")}</div>`,
     );
   if (section === "Administration")
     return panel(
@@ -1386,7 +1386,7 @@ document.oninput = (e) => {
             .includes(e.target.value.toLowerCase())),
       );
 };
-const password=(mode="verify")=>passwordControls({api,modal,show,icon,role:me?.role},mode);
+const password=(mode="verify")=>{if(mode!=="forgot"&&(demo||me?.role!=="teacher"))return;return passwordControls({api,modal,show,icon,role:me?.role},mode);};
 const reset=()=>password("forgot");
 async function signOut() {
  clearPortraitCache();
