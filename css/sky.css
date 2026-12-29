@@ -47,6 +47,7 @@ html:has(.sky){scroll-behavior:auto}
 #home .sky-row ul{list-style:none;padding:0;margin:0 0 20px}
 #home .sky-row li{display:flex;align-items:center;gap:10px;font-size:clamp(14px,1.08vw,21px);font-weight:650;margin:9px 0}
 #home .sky-row svg{color:#155997;flex:none}
+#home .sky-row .btn.primary svg{color:inherit;stroke:currentColor}
 @media(max-width:1050px){
  #home .sky-header .wrap{width:94%}
  #home .sky-header nav{display:none}
@@ -226,7 +227,7 @@ body:has(#trust-note) #home + .wordside-footer{padding-bottom:180px}
  #home + .wordside-footer nav{justify-content:center}
 }
 @media(max-width:380px){#home .sky-header .wrap{width:97%}#home .sky-logo{font-size:17px}#home .sky-logo img{width:32px}#home .sky-header .access{gap:4px}}
-#home.paused .landscape *,#home.paused .landscape *:after,body:has(dialog[open]) #home .landscape *,body:has(dialog[open]) #home .landscape *:after{animation-play-state:paused}
+#home.paused .landscape *,#home.paused .landscape *:after,body:has(dialog[open]):not(:has(dialog[open] .sky-auth)) #home .landscape *,body:has(dialog[open]):not(:has(dialog[open] .sky-auth)) #home .landscape *:after{animation-play-state:paused!important}
 @media(prefers-reduced-motion:reduce){
  #home .landscape *,#home .landscape *:after{animation:none}
  .wordside-footer .sky-pause{display:none}
