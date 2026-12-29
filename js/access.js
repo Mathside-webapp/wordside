@@ -57,22 +57,22 @@ export function finish() {
   if (!pending){busy.close();busy.querySelector(".loader-scene").replaceChildren()}
 }
 const passwordField = (signup) => '<label>Password<span class="password-wrap"><input name="password" type="password" required autocomplete="'+(signup ? "new-password" : "current-password")+'" '+(signup?'minlength="12" placeholder="At least 12 characters"':'placeholder="Enter your password"')+'><button type="button" data-action="reveal" aria-label="Show password">'+icon("eye")+'</button></span></label>';
-const googleButton = (signup) => `<div class="oauth-divider"><span>or</span></div><button class="google-login" type="button" data-action="${signup?"google-signup":"google-login"}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.5l-6.6-5.1c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.9a12 12 0 0 1 0-7.8v-5.3H5.8a20 20 0 0 0 0 18.4z"/><path fill="#EA4335" d="M24 11.7c3 0 5.7 1 7.8 3.1l5.9-5.9A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.8 14.8l6.8 5.3c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg><span>${signup?"Sign up with Google":"Sign in with Google"}</span></button>`;
+const googleButton = (signup) => `<div class="oauth-divider"><span>or</span></div><button class="google-login" type="button" data-action="${signup?"google-signup":"google-login"}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.5l-6.6-5.1c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.9a12 12 0 0 1 0-7.8v-5.3H5.8a20 20 0 0 0 0 18.4z"/><path fill="#EA4335" d="M24 11.7c3 0 5.7 1 7.8 3.1l5.9-5.9A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.8 14.8l6.8 5.3c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg><span>Continue with Google</span></button>`;
 export function accessForm(mode) {
-  if (mode !== "signup") return `<form id="login"><label>Email, username or LRN<input required name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Email, username or 12-digit LRN"></label>${passwordField(false)}<button class="textlink" type="button" data-action="forgot">Forgot password? (Teachers only)</button><button type="submit" class="btn primary">${icon("log-in")}Sign in</button></form>${googleButton(false)}`;
+  if (mode !== "signup") return `<form id="login"><label>Email, username or LRN<input required name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="Email or LRN"></label>${passwordField(false)}<button class="textlink" type="button" data-action="forgot">Forgot password? (Teachers only)</button><button type="submit" class="btn primary">${icon("log-in")}Sign in</button></form>${googleButton(false)}`;
   return `<form id="signup" data-step="0"><section class="reg-section" data-registration-step="0">
+  <label>Full name<input name="name" required maxlength="100" autocomplete="name" placeholder="Your full name"></label>
   <label>Email address<input required name="username" type="email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@school.edu"></label>
   ${passwordField(true)}
-  <div class="confirm-reveal" aria-hidden="true"><div><label>Confirm password<span class="password-wrap"><input type="password" name="confirm" autocomplete="new-password" disabled minlength="12" placeholder="Repeat your password"><button disabled type="button" data-action="reveal" aria-label="Show password">${icon("eye")}</button></span></label></div></div>${googleButton(true)}
+  <div class="confirm-reveal" aria-hidden="true"><div><label>Confirm password<span class="password-wrap"><input type="password" name="confirm" autocomplete="new-password" disabled minlength="12" placeholder="Repeat your password"><button disabled type="button" data-action="reveal" aria-label="Show password">${icon("eye")}</button></span></label></div></div>
   </section><section class="reg-section" data-registration-step="1" hidden>
-  <label>Full name<input name="name" required disabled maxlength="100" autocomplete="name" placeholder="Your full name"></label>
   <label>School<input name="school" required disabled maxlength="160" autocomplete="organization" placeholder="School name"></label>
   <label>Grade levels taught<input name="grade_levels" required disabled maxlength="100" placeholder="e.g. Grade 9, Grade 10"></label>
   </section><section class="reg-section" data-registration-step="2" hidden>
   <p class="registration-policy">Use Wordside for authorized classroom work. Keep credentials private and submit only work you have permission to share. Teachers must have their school’s authorization before enrolling students.</p>
   <p class="registration-policy">Wordside uses essential session storage and saves drafts on this device. Connected classrooms store profiles, class work and grades in your school’s classroom database. Your teacher can read submitted work. Clear site data on shared devices after saving your work. No advertising or analytics cookies are used.</p>
   <label class="consent"><input type="checkbox" name="terms" required disabled> <span>I accept the <a href="#trust/terms">Terms and Conditions</a> and acknowledge the <a href="#trust/privacy">Privacy Policy</a>.</span></label>
-  </section><button type="submit" class="btn primary" data-registration-submit>Continue ${icon("arrow-right")}</button><button type="button" class="textlink registration-back" data-action="reg-back" hidden>Back</button></form>`;
+  </section><button type="submit" class="btn primary" data-registration-submit>Continue ${icon("arrow-right")}</button><button type="button" class="textlink registration-back" data-action="reg-back" hidden>Back</button></form>${googleButton(true)}`;
 }
 export function updateConfirmation(form) {
   if (!form || form.id !== "signup") return;
@@ -84,6 +84,7 @@ export function updateConfirmation(form) {
 }
 export function registrationStep(form, next) {
   form.dataset.step=String(next);
+  form.closest("dialog")?.scrollTo(0,0);
   form.querySelectorAll("[data-registration-step]").forEach(section=>{
     const n=Number(section.dataset.registrationStep); section.hidden=n!==next;
     section.querySelectorAll("input,button").forEach(el=>el.disabled=n>next);
