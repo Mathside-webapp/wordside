@@ -1,4 +1,4 @@
-import { decorateTeacher } from "./clay.js?v=66";
+import { decorateTeacher } from "./clay.js?v=67";
 import {notificationOptions} from "./notification-options.js";
 import {passwordControls} from "./password-controls.js?v=51";
 import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-storage.js?v=57";
@@ -192,6 +192,14 @@ function chooserMotion(reverse=false){
  createMotion=modal.animate(reverse?frames.reverse():frames,{duration:reverse?230:410,easing:reverse?"cubic-bezier(.5,0,.8,.4)":"cubic-bezier(.16,.85,.25,1)"});
  if(reverse)createMotion.onfinish=()=>{if(modal.classList.contains("chooser"))modal.close()};
 }
+function anchorProfile(){
+  const trigger=document.querySelector(".mast .profile");
+  if(!trigger||!modal.classList.contains("anchored"))return;
+  const r=trigger.getBoundingClientRect();
+  modal.style.setProperty("--top",Math.max(8,Math.min(r.bottom+8,innerHeight-240))+"px");
+  modal.style.setProperty("--right",Math.max(10,Math.min(innerWidth-r.right,innerWidth-330))+"px");
+}
+window.addEventListener("resize",anchorProfile);
 function show(title, html) {
   createMotion?.cancel();createMotion=null;
   modal.classList.toggle("passage-dialog",html.includes('class="passage-review"'));
@@ -200,11 +208,7 @@ function show(title, html) {
   modal.classList.toggle("roster-import",html.includes('id="enrolSheet"'));
   modal.classList.toggle("anchored",title==="Teacher account");
   modal.classList.toggle("chooser",title==="Create");
-  if(title==="Teacher account"){
-    const r=document.querySelector(".mast .profile").getBoundingClientRect();
-    modal.style.setProperty("--top",r.bottom+8+"px");
-    modal.style.setProperty("--right",Math.max(10,innerWidth-r.right)+"px");
-  }
+  anchorProfile();
   modal.classList.remove("enchanted-access");
   modal.classList.toggle(
     "access-box",
@@ -686,8 +690,8 @@ const teacherPages = {
     "library",
   ],
   Archive: [
-    "Archived classes",
-    "Find past classrooms and restore them when needed.",
+    "Archive",
+    "Find archived classes, activities and performance tasks.",
     "archive",
   ],
   Account: [
@@ -836,7 +840,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=66;
+const WORDSIDE_RELEASE=67;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -908,32 +912,33 @@ function teacherContent() {
     );
   }
   if (section === "Account") return teacherProfile();
-  if (section === "Classes" || section === "Archive") {
-    const classes = data.classes.filter(
-      (c) => !!c.archived === (section === "Archive"),
-    );
-    return (
-      teacherHeading(
-        section,
-        `${classes.length} ${classes.length === 1 ? "class" : "classes"}`,
-      ) +
-      (section === "Classes"
-        ? `<div class="chapter-toolbar">${btn("Create class", "class", "", "btn primary", "plus")}</div>`
-        : "") +
-      (section==="Archive"?data.assignments.filter(a=>a.archived).map(a=>row(a.title,cname(cls(a.class_id)),"Archived","task",a.id,"archive")).join(""):"")+
-      (classes.length
-        ? `<div class="chapter-grid class-grid">${classes.map(ledger.card).join("")}</div>`
-        : teacherEmpty(
-            "school",
-            section === "Archive"
-              ? "No archived classes"
-              : "Your first class starts here",
-            section === "Archive"
-              ? "Classes you archive will appear here."
-              : "Create a class to organize learners and publish classwork.",
-            "",
-          ))
-    );
+  if (section === "Archive") {
+    const classes = data.classes.filter(c=>c.archived);
+    const work = data.assignments.filter(a=>a.archived);
+    const groups = [
+      ["Classes", classes], ["Activities", work.filter(a=>a.kind==="Activity")],
+      ["Performance Tasks", work.filter(a=>a.kind==="Performance task")]
+    ];
+    const total = classes.length + work.length;
+    const filters = ["All", ...groups.map(([label])=>label)].map((label,i)=>
+      `<button type="button" data-archive-filter="${i}" aria-pressed="${i===archiveFilter}">${label} <span>${i?groups[i-1][1].length:total}</span></button>`).join("");
+    const cards = groups.map(([label,items],i)=>{
+      if (!items.length || (archiveFilter && archiveFilter!==i+1)) return "";
+      const list = i===0 ? `<div class="chapter-grid class-grid">${items.map(ledger.card).join("")}</div>` :
+        `<div class="archived-work">${items.map(a=>row(a.title,cname(cls(a.class_id)),"Archived","task",a.id,"archive")).join("")}</div>`;
+      return `<div class="archive-group"><h2>${label}</h2>${list}</div>`;
+    }).join("");
+    const category = archiveFilter ? groups[archiveFilter-1][0].toLowerCase() : "items";
+    return teacherHeading(section, total+" "+(total===1?"item":"items")) +
+      `<div class="archive-filters" role="group" aria-label="Filter archive">${filters}</div>` +
+      (cards || teacherEmpty("archive","No archived "+category,"Archived "+category+" will appear here."));
+  }
+  if (section === "Classes") {
+    const classes=data.classes.filter(c=>!c.archived);
+    return teacherHeading(section,classes.length+(classes.length===1?" class":" classes")) +
+      `<div class="chapter-toolbar">${btn("Create class","class","","btn primary","plus")}</div>` +
+      (classes.length ? `<div class="chapter-grid class-grid">${classes.map(ledger.card).join("")}</div>` :
+        teacherEmpty("school","Your first class starts here","Create a class to organize learners and publish classwork."));
   }
   if (["Activities", "Performance Tasks"].includes(section)) {
     const items = groupWork(tasks().filter(a=>a.kind===(section==="Activities"?"Activity":"Performance task")));
@@ -1078,7 +1083,19 @@ function panelSkeleton(name) {
   return `<div class="panel-ghost" aria-hidden="true">${name === "Overview" ? overview : list}</div>`;
 }
 
+let archiveFilter=0;
 function mountTools(){
+ if(section==="Archive"){
+   const filters=$(".archive-filters");
+   if(filters)filters.onclick=e=>{
+     const button=e.target.closest("[data-archive-filter]");
+     if(!button)return;
+     archiveFilter=Number(button.dataset.archiveFilter);
+     $(".library .content").innerHTML=content();
+     mountTools();
+     $(".archive-filters [aria-pressed=true]").focus({preventScroll:true});
+   };
+ }
  decorateTeacher($(".dash.teacher.library"),teacher.indexOf(section));
  tracker($("#progress-panel"),{data,esc,btn,submit,api,demo,show,fail,refresh:async()=>{modal.close();await load(me.role);render();toast("Links saved")}});
  const root=$("#browse-rooms");
@@ -1123,6 +1140,7 @@ async function revealPanel(container) {
 }
 
 function render(next = section, navigating = false) {
+  if(next!=="Archive")archiveFilter=0;
   if($("#answer")&&me)try{sessionStorage.removeItem("wordside-open:"+me.id)}catch{}
   const shimmer =
     navigating &&
@@ -1174,7 +1192,7 @@ function render(next = section, navigating = false) {
     <span class="teacher-create">${mobileCreate()}</span>${notices.bell()}<button class="profile" data-action="profile" aria-haspopup="dialog" aria-label="Open account"><span class="avatar">${me.prefs?.portrait ? `<img src="${esc(me.prefs?.portrait)}" alt="">` : esc(me.name.slice(0, 1))}</span><span>${esc(me.name)}<small>Teacher</small></span></button>
     </div></header><div class="content" ${shimmer ? 'aria-busy="true"' : ""}>${shimmer ? panelSkeleton(section) : content()}</div></div></div>`;
     bindTeacherMenu($(".library"));
-    if (shimmer) revealPanel($(".library .content"));else mountTools();
+    if (shimmer) { decorateTeacher($(".library"),teacher.indexOf(section)); revealPanel($(".library .content")); } else mountTools();
     scrollTo(0, 0);
     return;
   }

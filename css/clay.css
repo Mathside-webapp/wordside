@@ -275,3 +275,62 @@ body #status:not(:empty){background-color:#d3eeff;box-shadow:inset 0 3px 4px whi
 #modal .themes .design.Sky,#page .library .room-banner.Sky{--scene:url(../assets/clay/cover8.webp)}
 #modal .themes .design.Royal,#page .library .room-banner.Royal{--scene:url(../assets/clay/cover9.webp)}
 #modal .themes .design.Sunrise,#page .library .room-banner.Sunrise{--scene:url(../assets/clay/cover10.webp)}
+
+/* Compact teacher tools. Keep the artwork on authentication and progress messages. */
+body:has(.library) #modal[open]:is(.anchored,:has(#roster,#assign,#classes,.published-meta,.preview-sheet,#members,#enrolSheet)){
+ --topper:0px;--reader:none;
+ background:linear-gradient(145deg,#fffaf1,#fff2e2)!important;
+ border-radius:26px!important;padding:20px clamp(16px,2.4vw,30px) 24px!important;
+ box-shadow:inset 0 4px 5px white,inset 0 -6px 10px #c3854c28,0 10px 26px #174d8529!important;
+ max-height:calc(100dvh - 28px)!important;max-width:calc(100vw - 20px)!important;
+ scrollbar-color:#78add6 transparent;scrollbar-width:thin;overscroll-behavior:contain
+}
+body:has(.library) #modal[open]:is(.anchored,:has(#roster,#assign,#classes,.published-meta,.preview-sheet,#members,#enrolSheet))::before{display:none}
+body:has(.library) #modal[open]:is(.anchored,:has(#roster,#assign,#classes,.published-meta,.preview-sheet,#members,#enrolSheet)) #modal-title{
+ width:calc(100% - 52px);margin:0 0 18px;font-size:clamp(19px,2vw,26px);padding:10px 14px
+}
+body:has(.library) #modal.anchored[open]:not(:has(.sky-auth)){
+ position:fixed!important;inset:var(--top) var(--right) auto auto!important;transform:none!important;margin:0!important;
+ width:min(320px,94vw);max-height:calc(100dvh - var(--top) - 10px)!important;padding:15px!important
+}
+body:has(.library) #modal.anchored[open]::backdrop{backdrop-filter:none;background:#17426b0c}
+body:has(.library) #modal.anchored[open] #modal-title{font-size:19px}
+body:has(.library) #modal.anchored[open] .member-action{border:0;min-height:44px;border-radius:12px;color:#16395d}
+body:has(.library) #modal.anchored[open] .member-action:hover{background:#dcefff}
+#modal :is(#roster,#assign,.section-choices,.published-meta,#members,.member-list,.credential-results){scrollbar-color:#78add6 transparent;scrollbar-width:thin}
+#modal::-webkit-scrollbar,#modal *::-webkit-scrollbar{width:8px;height:8px}
+#modal::-webkit-scrollbar-thumb,#modal *::-webkit-scrollbar-thumb{border-radius:8px;background:#78add6}
+#modal::-webkit-scrollbar-track{margin-block:26px;background:transparent}
+#page .dash.library>.body{background-attachment:fixed;background-size:clamp(150px,18vw,570px) auto,24vw auto,13vw auto,100% 100%;background-position:48% 96%,52% 64%,70% 45%,top center}
+@media(max-width:1050px){#page .dash.library>.body{background-size:38vw auto,44vw auto,25vw auto,cover}}
+#page .library .content .clay-banner.theatre{background-position:100% 47.4%!important;clip-path:inset(2.7% 0 1% 0)}
+#page .library .content .chapter-head:has(.theatre){min-height:240px}
+@media(max-width:1380px){#page .library .content .chapter-head:has(.theatre){min-height:182px}}
+#modal.compact-notices #notice-list{display:grid;grid-auto-rows:max-content;align-content:start;gap:9px;padding:5px 4px 9px}
+#modal.compact-notices #notice-list .notice-entry{margin:0}
+#page .library .archive-filters{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
+#page .library .archive-filters button,#page .library .archived-work .task{
+ background:linear-gradient(white,#dcefff);color:#173b66;border:none;border-radius:18px;min-height:46px;
+ padding:10px 16px;box-shadow:inset 0 3px 4px white,inset 0 -4px 6px #4987ba25,0 3px 0 #75a9d6,0 6px 10px #153a7026;font-weight:700
+}
+#page .library .archive-filters button[aria-pressed=true]{background:linear-gradient(#2074bc,#104e90)!important;color:#fff;box-shadow:inset 0 3px 4px #ffffff54,0 3px 0 #073972}
+#page .library .archive-filters span{padding:2px 6px;border-radius:12px;background:#e9f6ff;color:#123c69;margin-left:5px}
+#page .library .archive-group{margin:24px 0}
+#page .library .archive-group h2{margin:0 0 12px;font-size:24px}
+#page .library .archived-work{display:grid;gap:12px}
+#page .library .archived-work .task{width:100%;text-align:left}
+#page .dash.library .content .class-grid section.room-card{
+ border:0!important;border-radius:24px!important;padding:0!important;
+ box-shadow:0 5px 0 #619ece,0 10px 15px #15416b32!important;background:#dfedfa!important
+}
+#page .dash.library .content .class-grid .room-card button.room-banner{
+ border:0!important;border-radius:inherit!important;outline-offset:-5px;
+ box-shadow:inset 0 4px 5px #fffffffa,inset 3px 0 6px #ffffff9c,inset -3px -6px 9px #3476a62b!important
+}
+#page .library .class-grid .room-card .room-more{box-shadow:inset 0 2px 4px #ffffff80,0 3px 0 #17477b,0 5px 8px #15325740}
+#page .library .workspace section{border:none;border-radius:22px;background:#fffdf9;box-shadow:inset 0 4px 5px white,inset 0 -5px 8px #9cbadc44,0 4px 0 #6599c444,0 8px 12px #14447922}
+@media(max-width:600px){
+ #page .library .archive-filters{display:grid;grid-template-columns:2fr 3fr;gap:9px}
+ #page .library .archive-filters button{padding:7px;font-size:13px}
+ #page .library .archive-filters span{margin-left:1px}
+}

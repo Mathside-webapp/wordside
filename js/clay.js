@@ -21,6 +21,7 @@ export function decorateTeacher(root, index) {
   if (banner && !banner.querySelector('.clay-banner')) {
     const art = document.createElement('span');
     art.className = 'clay-banner';
+    if(index===3) art.classList.add('theatre');
     art.setAttribute('aria-hidden','true');
     art.style.backgroundImage = 'url(./assets/clay/' + (index < 6 ? 'stories' : 'studio') + '.webp)';
     art.style.backgroundPosition = (index % 2 * 100) + '% ' + (Math.floor(index % 6 / 2) * 50) + '%';
