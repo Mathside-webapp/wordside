@@ -9,9 +9,9 @@ const brand = `<button class="brand" data-screen="0"><svg width="37" height="45"
 function landscape(actor) {
   const hero = actor === "reader";
   return `<figure class="landscape ${actor}" aria-hidden="true">
-    <i class="puff high"></i><i class="puff low"></i>
-    ${hero ? '<i class="glider"></i><i class="islet distant"><b></b></i>' : ''}
-    <i class="islet"><b></b></i>
+    <i class="puff middle"></i><i class="haven"></i><i class="puff high"></i><i class="puff low"></i>
+    ${hero ? '<i class="glider"></i><i class="islet distant"></i>' : ''}
+    <i class="islet"></i>
     <div class="puppet"><span class="body-art"></span><span class="portrait-art"><i></i><i></i></span></div>
     <i class="puff bank"></i><i class="puff bank second"></i><i class="puff bank third"></i>
     <i class="tuft"></i>
@@ -22,7 +22,7 @@ function home() {
   const signup = `<button class="btn primary create-account" data-action="signup">${icon("user-plus", 18)}Create account</button>`;
   const entries = `<div class="entries">${signup}${button("Sign in", "log-in", 1)}</div>`;
   const links = `<nav><a href="#home">Home</a><a href="#features">Features</a><a href="#teachers">For teachers</a><a href="#students">For students</a></nav>`;
-  return `<div class="sky" id="home"><div class="sky-screen"><header class="sky-header"><div class="wrap"><button class="sky-logo" data-screen="0"><img src="./assets/sky/owl.webp" alt="">Wordside</button>${links}<div class="row access"><button class="sky-pause" type="button" data-action="sky-motion" aria-label="Pause scenery" title="Pause scenery"><span aria-hidden="true"></span></button><button data-screen="1" class="signin">Sign in</button>${signup}<button class="mobile-menu" data-action="links" aria-label="Open navigation">${icon("menu", 24)}</button></div></div></header>
+  return `<div class="sky" id="home"><div class="sky-screen"><header class="sky-header"><div class="wrap"><button class="sky-logo" data-screen="0"><img src="./assets/sky/owl.webp" alt="">Wordside</button>${links}<div class="row access"><button class="mobile-menu" data-action="links" aria-label="Open navigation">${icon("menu", 24)}</button></div></div></header>
  <div class="sky-top"><section class="sky-hero">${landscape("reader")}<div class="sky-copy"><h1>Where English<br><em>comes to <u>life.</u></em></h1><p>Wordside brings reading, writing, assessment, and feedback together in one English learning space for teachers and students.</p>${entries}</div>
  </section></div></div>
  <section id="features"><div class="wrap"><h2><span>✦</span>Inside Wordside<span>✦</span></h2>
@@ -37,7 +37,7 @@ function home() {
  <div><h2>For students</h2><p>Track your assignments, grades, and feedback in one place.</p>
  <ul><li>${icon("calendar-days")}See what’s due next</li><li>${icon("notebook-pen")}Save drafts on your device</li><li>${icon("book-open")}Read feedback and revise your writing</li></ul>
  ${button("Sign in", "log-in", 1, "primary")}</div></section>
- </div></div><div class="wordside-footer"><footer class="wrap"><small><img src="./assets/sky/owl.webp" alt="" width="40" height="40">© ${new Intl.DateTimeFormat("en-PH",{year:"numeric",timeZone:"Asia/Manila"}).format(new Date())} Wordside</small><nav aria-label="Policies and help" id="trust-links"><a href="#trust/terms">Terms</a><a href="#trust/privacy">Privacy</a><a href="#trust/cookies">Cookies</a><a href="#trust/preferences">Cookie preferences</a><a href="#trust/center">Trust Center</a></nav><a class="developer-mail" href="https://mail.google.com/mail/?view=cm&fs=1&to=learningmathside%40gmail.com&su=Wordside" target="_blank" rel="noopener noreferrer" aria-label="Email the developer in Gmail (opens in a new tab)" title="Email the developer in Gmail"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m4 6 7 5.5q1 .8 2 0L20 6"/></svg></a></footer></div>`;
+ </div></div><div class="wordside-footer"><footer class="wrap"><small><img src="./assets/sky/owl.webp" alt="" width="40" height="40">© ${new Intl.DateTimeFormat("en-PH",{year:"numeric",timeZone:"Asia/Manila"}).format(new Date())} Wordside</small><nav aria-label="Policies and help" id="trust-links"><a href="#trust/terms">Terms</a><a href="#trust/privacy">Privacy</a><a href="#trust/cookies">Cookies</a><a href="#trust/preferences">Cookie preferences</a><a href="#trust/center">Trust Center</a></nav><button class="sky-pause" type="button" data-action="sky-motion" aria-label="Pause scenery" title="Pause scenery"><span aria-hidden="true"></span></button><a class="developer-mail" href="https://mail.google.com/mail/?view=cm&fs=1&to=learningmathside%40gmail.com&su=Wordside" target="_blank" rel="noopener noreferrer" aria-label="Email the developer in Gmail (opens in a new tab)" title="Email the developer in Gmail"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m4 6 7 5.5q1 .8 2 0L20 6"/></svg></a></footer></div>`;
 }
 
 export { icon, art, brand, home };
