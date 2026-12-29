@@ -1,0 +1,123 @@
+/* Wordside public pages. Keep the artwork independent of live controls. */
+#home.sky,#modal .sky-auth{--ink:#1d1744;color:var(--ink);font-family:plus-jakarta-sans,sans-serif;color-scheme:light}
+#home.sky{background:#c4e3ff;overflow:clip}
+html:has(.sky){scroll-behavior:auto}
+#home.sky *,#modal .sky-auth *,#modal:has(.sky-auth),#modal:has(.sky-auth)::backdrop{animation:none!important;transition:none!important}
+#home.sky :is(h1,h2,h3,p,ul){color:inherit;margin:0;text-shadow:none}
+#home.sky :is(h1,h2,h3,.sky-logo),#modal .sky-auth :is(h2,.sky-mark){font-family:playfair-display,Georgia,serif;letter-spacing:-.045em;font-weight:800;line-height:1.1}
+#home .sky-header{background:#fff9ef;position:relative;z-index:1;box-shadow:0 2px 10px #33215416}
+#home .sky-header .wrap,#home .sky-header nav,#home .access,#home .sky-logo,#home .entries{display:flex;align-items:center;gap:clamp(10px,2vw,36px)}
+#home .sky-header .wrap{justify-content:space-between;width:min(88%,1480px);margin:auto;padding:9px 0}
+#home .sky-logo,#home .signin,#home .mobile-menu{background:none;color:var(--ink);border:0;box-shadow:none;padding:0;gap:5px}
+#home .sky-logo{font-size:clamp(22px,2vw,34px)}
+#home .sky-logo img{width:clamp(40px,3.6vw,60px)}
+#home .sky-header nav a,#home .signin{font-size:14px;font-weight:700;color:var(--ink);text-decoration:none}
+#home .sky-header nav a:hover,#home .signin:hover{color:#653797;text-decoration:underline;text-underline-offset:5px}
+#home .mobile-menu{display:none}
+#home .entries,#home .access{gap:14px;flex-wrap:wrap;justify-content:flex-start;margin:0}
+#home .btn,#modal .sky-auth :is(.btn,.google-login),#home .sky-cards button,#home .mobile-menu{
+ --base:#ddbcff;--lip:#a984ce;--shadow:inset 0 2px 4px #ffffffce,inset 0 -4px 7px #43225224,0 3px 0 var(--lip),0 6px 10px #41235126;
+ background:var(--base);box-shadow:var(--shadow);border:0;border-radius:13px;color:#211539;min-height:44px;padding:11px 20px;font-size:15px;font-weight:750;cursor:pointer;transform:none}
+#home .sky-header .btn,#modal .sky-auth .btn.primary{--base:linear-gradient(#9853c4,#76359f);--lip:#512573;color:white}
+#home .entries .btn:not(.primary),#modal .sky-auth .google-login,#home .mobile-menu{--base:#fffaf6;--lip:#c6b3cc}
+#home button:hover,#modal .sky-auth button:hover{filter:brightness(1.045)}
+#home button:active,#modal .sky-auth button:active{transform:translateY(2px);box-shadow:inset 0 3px 6px #31163e45;filter:brightness(.97)}
+#home :focus-visible,#modal .sky-auth :focus-visible{outline:3px solid #49208d;outline-offset:3px}
+#home .sky-hero,#home .sky-row,#home #features{display:flex;align-items:center;background-size:100% 100%;background-repeat:no-repeat;padding:2.5vw 0}
+#home .sky-hero{min-height:43.65vw;background-image:url(../assets/sky/hero.webp)}
+#home .sky-copy{margin-left:13%;width:32%;padding-bottom:2vw}
+#home .sky-copy h1{font-size:5vw;line-height:1.09}
+#home .sky-copy em{color:#213998}
+#home .sky-copy u{text-decoration:underline #f5ae24 3px;text-underline-offset:9px}
+#home .sky-copy p,#home .sky-row p{font-size:clamp(15px,1.17vw,23px);font-weight:600;line-height:1.55;margin:1.5vw 0}
+#home #features{background-image:url(../assets/sky/meadow.webp);min-height:24vw;padding:0 0 3.3vw}
+#home #features .wrap{width:min(74%,1480px);padding:0;margin:auto}
+#home #features h2{text-align:center;font-size:clamp(27px,2.6vw,54px);margin:0 0 1.7vw}
+#home #features h2 span{color:#af6400;font-size:.5em;margin:0 12px}
+#home .sky-cards{display:grid;grid-template-columns:repeat(4,1fr);gap:1vw}
+#home .sky-cards button{--base:#fff8ef;--lip:#dbc9bb;overflow:hidden;border-radius:20px;padding:0 0 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:0}
+#home .sky-cards img{width:100%;display:block}
+#home .sky-cards h3{font-size:clamp(18px,1.55vw,32px);margin:10px 4px 6px}
+#home .sky-cards small{display:block;padding:0 10px;font-size:clamp(13px,1vw,18px);font-weight:500;line-height:1.45}
+#home .sky-row{min-height:26.2vw;background-image:url(../assets/sky/desk.webp)}
+#home .sky-row>div{margin-left:60%;width:31%}
+#home #students{background-image:url(../assets/sky/study.webp);min-height:31vw}
+#home #students>div{margin-left:13%;width:29%}
+#home .sky-row h2{font-size:clamp(32px,3vw,65px)}
+#home .sky-row ul{list-style:none;padding:0;margin:0 0 20px}
+#home .sky-row li{display:flex;align-items:center;gap:10px;font-size:clamp(14px,1.08vw,21px);font-weight:650;margin:9px 0}
+#home .sky-row svg{color:#522673;flex:none}
+@media(max-width:1050px){
+ #home .sky-header .wrap{width:94%}
+ #home .sky-header nav{display:none}
+ #home .mobile-menu{display:grid;place-items:center;width:44px;padding:0}
+ #home .sky-copy{width:39%;margin-left:9%;background:radial-gradient(#daefffe0,transparent);border-radius:20px}
+ #home #features .wrap{width:92%}
+ #home .sky-row>div{background:#ecf6ffe8;padding:18px;border-radius:24px;width:42%;margin-left:55%}
+ #home #students>div{margin-left:4%;width:42%}
+ #home .sky-row{background-size:cover;background-position:30% center}
+ #home #students{background-position:70% center}
+}
+@media(max-width:760px){
+ #home .sky-header .create-account{display:none}
+ #home .sky-header .wrap{gap:6px}
+ #home .sky-hero,#home .sky-row,#home #students{display:block;background:#c6e3ff;padding:0 0 24px}
+ #home .sky-hero:before,#home .sky-row:before{content:"";display:block;height:68vw;background:linear-gradient(transparent 85%,#c6e3ff),url(../assets/sky/hero.webp) right center/auto 100% no-repeat}
+ #home .sky-copy,#home .sky-row>div,#home #students>div{width:90%;margin:auto;text-align:center;padding:0;background:none}
+ #home .sky-copy h1{font-size:clamp(37px,9vw,58px)}
+ #home .sky-copy p,#home .sky-row p{margin:20px auto;max-width:450px}
+ #home .entries{justify-content:center;gap:10px}
+ #home .entries .btn{font-size:14px;padding:11px 13px}
+ #home #features{background-size:cover;background-position:center;padding:24px 0 38px}
+ #home #features h2{margin-bottom:22px}
+ #home .sky-cards{grid-template-columns:repeat(2,1fr);gap:16px 10px}
+ #home .sky-row:before{height:51vw;background:linear-gradient(transparent 85%,#c6e3ff),url(../assets/sky/desk.webp) left center/auto 100% no-repeat}
+ #home #students:before{background:linear-gradient(transparent 85%,#c6e3ff),url(../assets/sky/study.webp) right center/auto 100% no-repeat}
+ #home .sky-row ul{text-align:left;width:fit-content;margin:0 auto 20px}
+}
+#modal.enchanted-access:has(.sky-auth){width:min(440px,96vw);max-width:none;max-height:96dvh;margin:auto;padding:0;border:none;border-radius:0;background:none;box-shadow:none;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#modal:has(.sky-auth)::backdrop{background:url(../assets/sky/flowers.webp) left 5% bottom 4%/min(14vw,140px) auto no-repeat,url(../assets/sky/flowers.webp) right 5% bottom 4%/min(14vw,140px) auto no-repeat,linear-gradient(145deg,#d9bdfcef,#a6d5fff7);backdrop-filter:blur(9px)}
+#modal .sky-auth{padding:0 8px 12px}
+#modal .sky-reader{display:block;position:relative;z-index:3;pointer-events:none;height:clamp(93px,18dvh,175px);width:auto;margin:auto auto -27px}
+#modal .sky-auth .access-main{position:relative;display:block;padding:30px clamp(15px,5vw,37px) 18px;background:#fff2e6;border-radius:44px;box-shadow:inset 0 5px 7px white,inset 0 -7px 11px #bf936349,0 5px 7px #58335640}
+#modal .sky-auth .close{position:absolute;top:14px;right:13px;left:auto;width:44px;height:44px;color:#531e6e;background:#fff5ec;border-radius:50%;box-shadow:0 3px 4px #51223d28}
+#modal .sky-mark{display:grid;justify-items:center;font-size:19px}
+#modal .sky-mark img{width:51px}
+#modal .sky-auth h2{font-size:clamp(23px,6vw,31px);margin:10px 0 14px;text-align:center;background:linear-gradient(#f1d8ff,#dcb4ee);color:#341247;padding:9px;border-radius:40px;box-shadow:inset 0 2px 4px white,0 3px 5px #784b7755}
+#modal .sky-auth :is(form,.reg-section:not([hidden])){display:flex;flex-direction:column;gap:10px;margin:0}
+#modal .sky-auth input:not([type=checkbox]){background:#fff7ef;border-radius:25px;box-shadow:inset 0 2px 4px white,0 3px 5px #a0683e50;border:1px solid #eedacc;height:44px;padding-left:16px;font-size:16px}
+#modal .sky-auth input::placeholder{color:#716079}
+#modal .sky-auth .oauth-divider,#modal .sky-auth #signup:not([data-step="0"])~.google-login,#modal .sky-auth .btn:after,#modal .sky-auth [hidden],#modal .sky-auth .confirm-reveal:not(.revealed){display:none}
+#modal .sky-auth :is(.btn,.google-login){width:100%;border-radius:30px;margin:3px auto;display:flex;justify-content:center;align-items:center;gap:8px}
+#modal .sky-auth .google-login{margin-top:11px;--base:#fffdfb;--lip:#dac8cf}
+#modal .sky-auth .access-tabs{display:block;text-align:center;margin:9px 0 0;padding:0;font-size:14px;background:none;border:none}
+#modal .sky-auth :is(.access-tabs button,.textlink){text-decoration:underline;font-weight:700;color:#622184;padding:4px;background:none;box-shadow:none;align-self:center}
+#modal .sky-auth [role=alert]:empty{display:none}
+#modal .sky-auth .registration-policy{color:#4c3956}
+@media(max-height:780px){
+ #modal .sky-reader{height:104px}
+ #modal .sky-mark{display:flex;justify-content:center;align-items:center;gap:4px}
+ #modal .sky-mark img{width:33px}
+ #modal .sky-auth .access-main{padding-top:23px}
+ #modal .sky-auth h2{margin:6px 0 10px;font-size:24px}
+}
+#home .sky-header .access .signin{display:inline-flex!important;min-height:44px;align-items:center;padding:0 11px;border-radius:12px;box-shadow:inset 0 2px 4px white,0 2px 0 #d2b9df,0 4px 7px #57397021;background:#f5e8ff;color:#552575}
+#home .sky-header .access .signin:active{box-shadow:inset 0 3px 5px #561c7133}
+#modal .sky-auth .sky-field{position:relative;display:block}
+#modal .sky-auth .sky-field>svg{position:absolute;top:6px;left:8px;pointer-events:none;z-index:1;color:#471861;background:#e7c9fb;box-shadow:0 2px 3px #6f428b47;border-radius:50%;padding:6px;width:32px;height:32px}
+#modal .sky-auth .sky-field input{padding-left:49px}
+#modal .sky-auth .password-wrap input{padding-right:42px}
+#modal .sky-auth .password-wrap button{height:44px;width:44px}
+#modal .sky-auth label:not(.consent){display:grid;gap:3px}
+#modal .sky-auth .confirm-reveal.revealed>div{overflow:visible}
+#modal .sky-auth .btn:disabled{opacity:.6;cursor:wait}
+@media(max-width:370px){#home .sky-header .access{gap:7px}#home .sky-logo{font-size:19px}#home .sky-header .access .signin{padding:0 6px}}
+@media(min-width:761px) and (max-width:1050px){
+ #home .sky-copy{margin-left:12.5%;width:33%}
+ #home .entries .btn{font-size:13px;padding:8px 10px}
+ #home .entries{gap:8px}
+ #home .sky-copy p{margin:18px 0}
+}
+@media(max-width:600px){
+ #modal:has(.sky-auth)::backdrop{background:linear-gradient(145deg,#d9bdfcf5,#a6d5fff7)}
+}

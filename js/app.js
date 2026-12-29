@@ -16,7 +16,6 @@ import {rosterEditor} from "./sf1.js?v=53";
 import { coursework, scheduled } from "./coursework.js?v=59";
 import { records } from "./records.js?v=moon28";
 import { illustration } from "./features.js?v=enchanted-4";
-import { playCurtain } from "./curtain.js?v=curtain-6";
 import {
   accessForm,
   start,
@@ -25,8 +24,8 @@ import {
   loadingMessage,
   updateConfirmation,
   registrationStep,
-} from "./access.js?v=trust37";
-import { home, brand, icon, art } from "./home.js?v=login40";
+} from "./access.js?v=62";
+import { home, brand, icon, art } from "./home.js?v=62";
 import {
   api,
   demo,
@@ -235,39 +234,39 @@ function landing() {
   theme();
   page.innerHTML = home();
 
-  if ("IntersectionObserver" in window) {
-    const observer = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((entry) => {
-          if (entry.isIntersecting) {
-            entry.target.classList.add("seen");
-            observer.unobserve(entry.target);
-          }
-        }),
-      { threshold: 0.08 },
-    );
-    page
-      .querySelectorAll(".audience,.features button")
-      .forEach((el) => observer.observe(el));
-  }
   scrollTo(0, 0);
 }
-let accessMode = "",
-  accessSwitching = false;
+let accessMode = "";
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
-function drawAccess(mode, retainedCurtain = null) {
+function drawAccess(mode) {
   accessMode = mode;
   const signup = mode === "signup",
-    title = signup ? "Create account" : "Sign in";
+    title = signup ? "Create account" : "Welcome back";
   const form = demo
     ? '<p class="caption">Local demo · Fictional classroom</p>' +
       btn("Explore as teacher", "demo", "teacher", "btn primary") +
       btn("Explore as student", "demo", "student")
     : accessForm(mode);
   modal.classList.remove("anchored","roster-import","chooser");modal.classList.add("access-box", "enchanted-access");
-  modal.innerHTML = `<div class="access-shell" data-mode="${mode}"><button type="button" class="close" data-action="close" aria-label="Close">${icon("x")}</button><section class="access-main"><div class="wordmark"><img width="32" height="32" src="./assets/wordside.svg?v=bookmark-5" alt="">Wordside</div><h2 id="modal-title">${title}</h2><div class="access-tabs" role="group" aria-label="Account access"><button type="button" data-action="entry" aria-pressed="${!signup}">Sign in</button><button type="button" data-action="signup" aria-pressed="${signup}">Create account</button></div>${form}<div role="alert"></div></section><aside class="access-illustration" aria-hidden="true"><img src="./assets/${signup ? "auth-signup.webp" : "auth-signin.webp"}" alt=""><i>✦</i><i>✧</i><i>✦</i><div class="access-art-caption"><h3>${signup ? "Begin a new chapter." : "Return to your story."}</h3></div></aside><canvas class="enchanted-wipe" aria-hidden="true"></canvas></div>`;
-  if (retainedCurtain)
-    modal.querySelector(".enchanted-wipe").replaceWith(retainedCurtain);
+  modal.innerHTML = `<div class="sky-auth" data-mode="${mode}">
+    <img class="sky-reader" src="./assets/sky/${signup ? 'teacher' : 'student'}.webp" alt="">
+    <section class="access-main">
+      <button type="button" class="close" data-action="close" aria-label="Close">${icon("x")}</button>
+      <div class="sky-mark"><img src="./assets/sky/owl.webp" alt="">Wordside</div>
+      <h2 id="modal-title">${title}</h2>
+      ${form}
+      <div role="alert"></div>
+      <div class="access-tabs">${signup ? 'Already registered?' : 'New to Wordside?'}
+        <button type="button" data-action="${signup ? 'entry' : 'signup'}">${signup ? 'Sign in' : 'Create account'}</button>
+      </div>
+    </section>
+  </div>`;
+  for (const input of modal.querySelectorAll(".sky-auth input:not([type=checkbox])")) {
+    const field = input.closest(".password-wrap") || document.createElement("span");
+    if (!field.parentNode) { input.before(field); field.append(input); }
+    field.classList.add("sky-field");
+    field.insertAdjacentHTML("afterbegin",icon(input.type === "password" ? "lock-keyhole" : input.name === "username" ? "mail" : "user"));
+  }
   modal.scrollTop = 0;
   if (!modal.open) modal.showModal();
 }
@@ -275,6 +274,7 @@ function googleOnboarding(user) {
   drawAccess("signup");
   const main = modal.querySelector(".access-main");
   main.querySelector(".access-tabs").remove();
+  main.querySelectorAll(".google-login,.oauth-divider").forEach(el=>el.remove());
   main.querySelector("#modal-title").textContent = "Complete your teacher account";
   main.querySelector("#signup").outerHTML = `<form id="googleTeacher">
     <p class="caption">Google account: ${esc(user.email)}</p>
@@ -302,52 +302,12 @@ async function login(role) {
       "Please contact Wordside support for access.",
     );
   const next = role === "signup" ? "signup" : "login";
-  if (accessSwitching) return;
-  if (!modal.open || !modal.classList.contains("enchanted-access")) {
-    drawAccess(next);
-    focusAccess();
-    return;
-  }
-  if (next === accessMode) return;
-  if (reducedMotion.matches || !window.requestAnimationFrame) {
-    drawAccess(next);
-    focusAccess();
-    return;
-  }
-  accessSwitching = true;
-  const direction = next === "signup" ? 1 : -1;
-  const active = () =>
-    modal.open && modal.classList.contains("enchanted-access");
-  const lock = () => {
-    modal.querySelector(".access-main").inert = true;
-    modal.querySelector(".close").disabled = true;
-  };
-  try {
-    const canvas = modal.querySelector(".enchanted-wipe");
-    lock();
-    const switched = await playCurtain({
-      canvas,
-      direction,
-      active,
-      midpoint: () => {
-        drawAccess(next, canvas);
-        lock();
-      },
-    });
-    if (!switched && active()) drawAccess(next);
-  } catch {
-    if (active()) drawAccess(next);
-  } finally {
-    accessSwitching = false;
-    if (active()) {
-      modal.querySelector(".access-main").inert = false;
-      modal.querySelector(".close").disabled = false;
-      focusAccess();
-    }
-  }
+  if (modal.open && modal.classList.contains("enchanted-access") && next === accessMode) return;
+  drawAccess(next);
+  focusAccess();
 }
 modal.addEventListener("cancel", (e) => {
-  if (accessSwitching || modal.querySelector("#googleTeacher")) e.preventDefault();
+  if (modal.querySelector("#googleTeacher")) e.preventDefault();
   if(modal.classList.contains("chooser")){e.preventDefault();chooserMotion(true)}
 });
 const classroomLoading = (role) =>
@@ -879,7 +839,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=61;
+const WORDSIDE_RELEASE=62;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1539,7 +1499,7 @@ document.onclick = async (e) => {
         location.assign(oauth.url);
       } catch (error) {
         b.disabled = false;
-        b.querySelector("span").textContent = action==="google-signup"?"Sign up with Google":"Sign in with Google";
+        b.querySelector("span").textContent = "Continue with Google";
         alert.textContent = navigator.onLine
           ? "Google Sign-In could not start. Try again or sign in with your password."
           : "You are offline. Reconnect and try again.";

@@ -1,4 +1,3 @@
-import { illustration } from "./features.js?v=enchanted-4";
 const icon = (i, size = 19) =>
   `<svg class="ico" width="${size}" height="${size}" aria-hidden="true"><use href="#i-${i}"/></svg>`;
 const art = (i, spot = false) =>
@@ -9,23 +8,23 @@ const brand = `<button class="brand" data-screen="0"><svg width="37" height="45"
 function home() {
   const signup = `<button class="btn primary create-account" data-action="signup">${icon("user-plus", 18)}Create account</button>`;
   const entries = `<div class="entries">${signup}${button("Sign in", "log-in", 1)}</div>`;
-  const links = `<nav><strong>Home</strong><a href="#features">Features</a><a href="#teachers">For teachers</a><a href="#students">For students</a></nav>`;
-  return `<div class="opening" id="home"><header class="public"><div class="wrap">${brand}${links}<div class="row access"><button data-screen="1" class="signin">Sign in</button>${signup}<button class="mobile-menu" data-action="links" aria-label="Open navigation">${icon("menu", 24)}</button></div></div></header>
- <div class="wash midnight"><section class="hero wrap"><div class="intro"><h1>Where English<br><em>comes to <u>life.</u></em></h1><p>Wordside brings reading, writing, assessment, and feedback together in one English learning space for teachers and students.</p>${entries}</div>
- <div class="picture">${art(0)}<i>✦</i><i>✧</i><i>✦</i></div></section><a class="explore" href="#features">Explore Wordside ${icon("arrow-down", 18)}</a></div></div>
+  const links = `<nav><a href="#home">Home</a><a href="#features">Features</a><a href="#teachers">For teachers</a><a href="#students">For students</a></nav>`;
+  return `<div class="sky" id="home"><header class="sky-header"><div class="wrap"><button class="sky-logo" data-screen="0"><img src="./assets/sky/owl.webp" alt="">Wordside</button>${links}<div class="row access"><button data-screen="1" class="signin">Sign in</button>${signup}<button class="mobile-menu" data-action="links" aria-label="Open navigation">${icon("menu", 24)}</button></div></div></header>
+ <div class="sky-top"><section class="sky-hero"><div class="sky-copy"><h1>Where English<br><em>comes to <u>life.</u></em></h1><p>Wordside brings reading, writing, assessment, and feedback together in one English learning space for teachers and students.</p>${entries}</div>
+ </section></div>
  <section id="features"><div class="wrap"><h2><span>✦</span>Inside Wordside<span>✦</span></h2>
- <div class="features">${["Reading Studio", "Writing Studio", "Classwork", "Feedback"].map((t, i) => `<button data-screen="${[6, 5, 3, 4][i]}"><div class="drawing-frame">${illustration(i)}</div><div><h3>${t}</h3><small>${["Read a passage and cite evidence in your answer.", "Draft, revise, and polish your work.", "Build activities and performance tasks.", "Read teacher comments and revisit your work."][i]}</small></div>${icon("arrow-right", 16)}</button>`).join("")}</div></div></section>
- <div class="midnight lower"><section class="audience wrap" id="teachers">
- <div class="still">${art(3)}</div>
+ <div class="sky-cards">${["Reading Studio", "Writing Studio", "Classwork", "Feedback"].map((t, i) => `<button data-screen="${[6, 5, 3, 4][i]}"><img alt="" src="./assets/sky/card${i}.webp"><div><h3>${t}</h3><small>${["Read a passage and cite evidence in your answer.", "Draft, revise, and polish your work.", "Build activities and performance tasks.", "Read teacher comments and revisit your work."][i]}</small></div></button>`).join("")}</div></div></section>
+ <div class="sky-lower"><section class="sky-row" id="teachers">
+
  <div><h2>For teachers</h2><p>Set a reading passage, choose a deadline, and follow each response from first draft to revision.</p>
  <ul><li>${icon("users")}Organize classes and student accounts</li><li>${icon("clipboard-list")}Publish activities and performance tasks</li><li>${icon("message-square")}Score work and request revisions</li></ul>
  ${button("Sign in", "log-in", 1, "primary")}</div></section>
- <section class="audience wrap" id="students">
- <div class="still">${art(2)}</div>
+ <section class="sky-row" id="students">
+
  <div><h2>For students</h2><p>Track your assignments, grades, and feedback in one place.</p>
  <ul><li>${icon("calendar-days")}See what’s due next</li><li>${icon("notebook-pen")}Save drafts on your device</li><li>${icon("book-open")}Read feedback and revise your writing</li></ul>
  ${button("Sign in", "log-in", 1, "primary")}</div></section>
- </div><div class="wordside-footer"><footer class="wrap"><small>© ${new Intl.DateTimeFormat("en-PH",{year:"numeric",timeZone:"Asia/Manila"}).format(new Date())} Wordside</small><nav aria-label="Policies and help" id="trust-links"><a href="#trust/terms">Terms</a><a href="#trust/privacy">Privacy</a><a href="#trust/cookies">Cookies</a><a href="#trust/preferences">Cookie preferences</a><a href="#trust/center">Trust Center</a></nav><a class="developer-mail" href="https://mail.google.com/mail/?view=cm&fs=1&to=learningmathside%40gmail.com&su=Wordside" target="_blank" rel="noopener noreferrer" aria-label="Email the developer in Gmail (opens in a new tab)" title="Email the developer in Gmail"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m4 6 7 5.5q1 .8 2 0L20 6"/></svg></a></footer></div>`;
+ </div></div><div class="wordside-footer"><footer class="wrap"><small>© ${new Intl.DateTimeFormat("en-PH",{year:"numeric",timeZone:"Asia/Manila"}).format(new Date())} Wordside</small><nav aria-label="Policies and help" id="trust-links"><a href="#trust/terms">Terms</a><a href="#trust/privacy">Privacy</a><a href="#trust/cookies">Cookies</a><a href="#trust/preferences">Cookie preferences</a><a href="#trust/center">Trust Center</a></nav><a class="developer-mail" href="https://mail.google.com/mail/?view=cm&fs=1&to=learningmathside%40gmail.com&su=Wordside" target="_blank" rel="noopener noreferrer" aria-label="Email the developer in Gmail (opens in a new tab)" title="Email the developer in Gmail"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="4.5" width="19" height="15" rx="3"/><path d="m4 6 7 5.5q1 .8 2 0L20 6"/></svg></a></footer></div>`;
 }
 
 export { icon, art, brand, home };
