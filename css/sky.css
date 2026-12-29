@@ -73,7 +73,7 @@ html:has(.sky){scroll-behavior:auto}
  #home .sky-row ul{text-align:left;width:fit-content;margin:0 auto 20px}
 }
 #modal.enchanted-access:has(.sky-auth){width:min(440px,96vw);max-width:none;max-height:96dvh;margin:auto;padding:0;border:none;border-radius:0;background:none;box-shadow:none;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
-#modal:has(.sky-auth)::backdrop{background:url(../assets/sky/flowers.webp) left 5% bottom 4%/min(14vw,140px) auto no-repeat,url(../assets/sky/flowers.webp) right 5% bottom 4%/min(14vw,140px) auto no-repeat,linear-gradient(145deg,#b2ddffef,#7fc4fff7);backdrop-filter:blur(9px)}
+#modal:has(.sky-auth)::backdrop{background:rgb(13 36 68 / 37%);backdrop-filter:none}
 #modal .sky-auth{padding:0 8px 12px}
 #modal .sky-reader{display:block;position:relative;z-index:3;pointer-events:none;height:clamp(93px,18dvh,175px);width:auto;margin:auto auto -27px}
 #modal .sky-auth .access-main{position:relative;display:block;padding:30px clamp(15px,5vw,37px) 18px;background:#fff2e6;border-radius:44px;box-shadow:inset 0 5px 7px white,inset 0 -7px 11px #bf936349,0 5px 7px #58335640}
@@ -120,7 +120,7 @@ html:has(.sky){scroll-behavior:auto}
 }
 
 /* One opening screen, including the actual height of the navigation. */
-#home .sky-screen{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+#home .sky-screen{min-height:100vh;min-height:max(100lvh,100dvh);display:flex;flex-direction:column}
 #home .sky-top{flex:1;display:flex}
 #home .sky-hero,#home .sky-row,#home #students{
   isolation:isolate;overflow:hidden;
@@ -237,7 +237,7 @@ body:has(#trust-note) #home + .wordside-footer{padding-bottom:180px}
 .mentor .puppet{--sprite:url(../assets/sky/mentor.webp);--area:ellipse(14.2% 19% at 44% 31%);--neck:47% 48%;--x:46.93%;--y:39.3%;--x2:52.63%;--y2:36.5%;--lid:3.2%;--skin:#ffbe8c;--tilt:-15deg}
 .writer .puppet{--sprite:url(../assets/sky/writer.webp);--area:ellipse(20.6% 26% at 49% 26.6%);--neck:52% 53%;--x:43.94%;--y:43.1%;--x2:50.9%;--y2:40.28%;--lid:4.35%;--skin:#ffb581;--tilt:-24deg;width:50%}
 #home .sky-header .access .sky-pause{min-width:36px;padding:0}
-#home .sky-screen .reader .puppet{max-width:115dvh}
+#home .sky-screen .reader .puppet{max-width:100dvh}
 #home .sky-row .bank{bottom:-17vw}
 #home .sky-row .bank.second{bottom:-18vw}
 #home .sky-row .puppet{bottom:-4%}
@@ -280,3 +280,76 @@ body:has(#trust-note) #home + .wordside-footer{padding-bottom:180px}
 }
 #home .sky-row .landscape{content-visibility:auto}
 #home .sky-cards img{aspect-ratio:750/493}
+
+/* Desktop keeps the landing scene visible beneath a compact modal. */
+html:has(#modal[open] .sky-auth){overflow:hidden}
+#modal.enchanted-access:has(.sky-auth){
+  position:fixed;inset:0;margin:auto;height:fit-content;
+  max-height:calc(100dvh - 36px);overscroll-behavior:contain;
+  filter:drop-shadow(0 14px 22px #0e305052)
+}
+#modal .sky-reader{height:clamp(88px,14dvh,138px)}
+#modal .sky-auth .access-main{border-radius:34px}
+@media(max-width:600px),(max-height:500px) and (pointer:coarse) and (max-width:960px){
+ #modal.enchanted-access:has(.sky-auth){
+   box-sizing:border-box;width:100%;height:100dvh;max-height:100dvh;
+   border-radius:0;filter:none;background:linear-gradient(#96d5ff,#e4f4ff);
+   padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)
+ }
+ #modal .sky-auth{box-sizing:border-box;min-height:100%;display:flex;flex-direction:column;
+   justify-content:center;width:min(100%,480px);padding:12px;margin:auto}
+ #modal .sky-auth .access-main{padding-inline:clamp(18px,6vw,32px)}
+ #modal .sky-auth .sky-reader{align-self:center;flex:none;margin:0 auto -24px}
+}
+/* A feathered edge joins the sky to the next scene without a dividing rule. */
+#home .sky-screen{position:relative;border:0;box-shadow:none}
+#home .sky-screen::after{
+ content:"";position:absolute;inset:auto 0 -1px;height:clamp(26px,4vw,90px);
+ background:linear-gradient(transparent,#a1d3ff);pointer-events:none
+}
+#home #features{background-image:linear-gradient(#a1d3ff,transparent 14%),url(../assets/sky/garden.webp);padding-top:max(56px,4vw);border:0!important}
+#home .sky-top,#home .sky-hero,#home .sky-row{border:0!important}
+@media(min-width:1650px),(min-resolution:1.5dppx) and (min-width:850px){
+ .reader .puppet{--sprite:url(../assets/sky/reader-max.webp)}
+ .mentor .puppet{--sprite:url(../assets/sky/mentor-max.webp)}
+ .writer .puppet{--sprite:url(../assets/sky/writer-max.webp)}
+ #home #features{background-image:linear-gradient(#a1d3ff,transparent 14%),url(../assets/sky/garden-max.webp)}
+}
+@media(min-width:2412px){
+ #home .sky-screen .reader .puppet{width:min(1254px,110dvh);right:calc((50vw - min(1254px,110dvh))/2)}
+ #home .sky-copy{margin-left:calc(25% - 445px);width:890px}
+ #home .sky-copy p{font-size:27px}
+ #home .sky-row .puppet{max-width:1536px}
+ #home .sky-row .mentor .puppet{left:calc(25% - 768px)}
+ #home .sky-row .writer .puppet{right:calc(25% - 768px)}
+ #home .sky-row,#home #students{min-height:1080px}
+ #home .btn{font-size:20px;padding:16px 28px}
+ #home .sky-header .wrap,#home + .wordside-footer footer.wrap{max-width:2200px}
+ #home .sky-header nav a,#home .sky-header .signin{font-size:20px}
+ #home .sky-header .wrap{padding-block:18px}
+ #home .sky-header .sky-logo{font-size:42px}
+ #home .sky-header .sky-logo img{width:76px}
+ #home .sky-cards small{font-size:20px}
+ #home .glider{max-width:480px}
+ #home .islet{max-width:550px}
+ #home .tuft{max-width:590px}
+}
+/* A wide cloud bank can span a 4K screen without enlarging the small cloud sprite. */
+@media(min-width:1100px),(min-resolution:1.5dppx){
+ #home .landscape .puff{background-image:url(../assets/sky/cumulus.webp)}
+ #home .landscape .bank{aspect-ratio:3;bottom:-6vw}
+ #home .landscape .second{bottom:-8vw}
+ #home .sky-row .bank{bottom:-10vw}
+}
+@media(min-width:2412px){
+ #home .sky-copy{width:33%;margin-left:11%}
+ #home .sky-copy h1{font-size:min(4.8vw,176px)}
+ #home .sky-copy p{font-size:min(1.14vw,42px)}
+ #home .sky-screen .reader .third{bottom:clamp(-6vw,100dvh - 1710px,3vw);left:54%}
+ #home .reader .third:after{content:"";position:absolute;inset:54% -30% -60% 10%;background:inherit}
+ #home .reader .islet:not(.distant){left:45%}
+ #home .sky-header .wrap{width:82%;max-width:3200px}
+ #home .sky-header nav a,#home .sky-header .signin,#home .btn{font-size:clamp(20px,.84vw,32px)}
+ #home .sky-header .access{gap:25px}
+ #home .sky-header .signin{padding:14px 20px}
+}

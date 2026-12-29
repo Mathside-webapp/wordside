@@ -25,7 +25,7 @@ import {
   updateConfirmation,
   registrationStep,
 } from "./access.js?v=62";
-import { home, brand, icon, art } from "./home.js?v=63";
+import { home, brand, icon, art } from "./home.js?v=64";
 import {
   api,
   demo,
@@ -847,7 +847,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=63;
+const WORDSIDE_RELEASE=64;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
