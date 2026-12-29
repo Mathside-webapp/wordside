@@ -13,7 +13,7 @@ import {ask} from "./dialogs.js?v=66";
 import { collaborative, modes, manageTeam } from "./teams.js?v=49";
 import { tracker, progressRows } from "./tracker.js?v=58";
 import {rosterEditor} from "./sf1.js?v=53";
-import { coursework, scheduled } from "./coursework.js?v=66";
+import { coursework, scheduled } from "./coursework.js?v=73";
 import { records } from "./records.js?v=66";
 import { illustration } from "./features.js?v=enchanted-4";
 import {
@@ -349,7 +349,7 @@ function row(title, sub, label, action, id, i = "book-open") {
   const item=me.role==="student"&&action==="task"?assignment(id):null;
   const performance=item?.kind==="Performance task";
   const tag=item?'<span class="kind-chip '+(performance?'pt':'activity')+'">'+(performance?'Performance task':'Activity')+'</span>':'';
-  const art=me.role==="student"?skyArt(action==="response"?3:performance?2:1):icon(i);
+  const art=me.role==="student"?skyArt(item?.design_icon??(action==="response"?3:performance?2:1)):icon(i);
   return `<button class="task" data-tone="${tone}" data-action="${action}" data-value="${esc(id)}"><span class="badge">${art}</span><span>${tag}<b>${esc(title)}</b><small>${sub}</small></span><strong>${esc(label)}</strong>${icon("chevron-right", 16)}</button>`;
 }
 function task(a,group=[a]) {
@@ -881,7 +881,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=72;
+const WORDSIDE_RELEASE=73;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -988,7 +988,7 @@ function teacherContent() {
       `<div class="work-controls"><input type="search" id="work-search" aria-label="Search work" placeholder="Search title or instructions"><select id="work-state" aria-label="Publication status"><option value="">All posts</option><option value="posted">Published</option><option value="scheduled">Scheduled</option></select><select id="work-sort" aria-label="Sort work"><option value="newest">Newest</option><option value="name">Name A–Z</option><option value="due">Deadline</option></select>
        ${btn(section==="Activities"?"Create activity":"Create performance task","new","","btn primary panel-create","plus")}</div><p hidden id="no-matches">No matching work.</p>` +
       (items.length
-        ? `<div class="chapter-grid task-grid">${items.map(group=>{const a=group[0];return `<section class="chapter-card assessment-card" data-room="${group.map(t=>t.class_id).join(",")}" data-work-ids="${group.map(t=>t.id).join(",")}" data-assessment="${esc(a.id)}"><div class="assessment-top">${icon(a.category === "Writing" ? "feather" : "book-open", 24)}<span>${esc(a.kind)}${collaborative(a)?" · "+modes[a.team_mode]:""}</span></div><h2><button type="button" data-action="task" data-value="${esc(a.id)}" class="assessment-link">${esc(a.title)}</button></h2><p>${scheduled(a) ? "Scheduled · " + fmt(a.publish_at) + "<br>" : ""}${a.kind === "Activity" ? esc(a.category) + " · " : ""}${group.map(t=>cname(cls(t.class_id))).join(" · ")}</p><div class="assessment-foot"><span>${icon("calendar-days", 16)} ${fmt(a.due_at)}</span>${tool("Open classwork", "task", a.id, "arrow-right")}</div></section>`}).join("")}</div>`
+        ? `<div class="chapter-grid task-grid">${items.map(group=>{const a=group[0];return `<section class="chapter-card assessment-card" data-room="${group.map(t=>t.class_id).join(",")}" data-work-ids="${group.map(t=>t.id).join(",")}" data-assessment="${esc(a.id)}"><div class="assessment-top">${skyArt(a.design_icon??(a.kind==="Activity"?1:2))}<span>${esc(a.kind)}${collaborative(a)?" · "+modes[a.team_mode]:""}</span></div><h2><button type="button" data-action="task" data-value="${esc(a.id)}" class="assessment-link">${esc(a.title)}</button></h2><p>${scheduled(a) ? "Scheduled · " + fmt(a.publish_at) + "<br>" : ""}${a.kind === "Activity" ? esc(a.category) + " · " : ""}${group.map(t=>cname(cls(t.class_id))).join(" · ")}</p><div class="assessment-foot"><span>${icon("calendar-days", 16)} ${fmt(a.due_at)}</span>${tool("Open classwork", "task", a.id, "arrow-right")}</div></section>`}).join("")}</div>`
         : teacherEmpty(
             "book-open",
             "A blank page, ready for you",

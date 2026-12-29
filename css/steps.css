@@ -1,0 +1,29 @@
+body #modal[open]:has(#assign.stepper){width:min(720px,96vw)!important;scroll-padding:15px 0 88px}
+#modal #assign.stepper{display:block}
+#modal #assign.stepper [hidden]{display:none!important}
+#modal #assign.stepper .step-track{display:flex;align-items:stretch;gap:6px;padding:5px;background:#e4f2ff;box-shadow:inset 0 3px 6px #417ba42b;border-radius:20px;margin-bottom:18px;outline:none}
+.step-track span{flex:1;display:grid;justify-items:center;align-content:center;gap:3px;color:#345676;font-size:13px;font-weight:700;border-radius:16px;padding:9px 3px;text-align:center}
+.step-track b{font-size:15px}
+.step-track [aria-current=step]{background:linear-gradient(#2782ce,#10569d);color:white;box-shadow:inset 0 3px 4px #ffffff70,0 3px 0 #104786}
+#modal #assign.stepper .work-page{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
+#modal #assign.stepper .dialog-actions{display:flex;position:sticky;bottom:-24px;z-index:8;align-items:center;justify-content:space-between;padding:14px 0 18px;margin:12px 0 0;gap:8px;background:#fff4e5}
+#modal #assign.stepper .dialog-actions button{min-height:44px;margin:0;flex:0 1 auto}
+#modal #assign.stepper .dialog-actions [data-action=close]{background:none;color:#405677;box-shadow:none}
+#modal #assign.stepper .icon-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#assign .icon-picker label{position:relative;margin:0;cursor:pointer}
+#assign .icon-picker input{opacity:0;position:absolute;width:1px;height:1px}
+#assign .icon-picker span{border-radius:18px;background:#fffdf9;box-shadow:inset 0 3px white,inset 0 -4px 6px #7099b727,0 4px 6px #28466620;display:grid;justify-items:center;padding:9px;color:#133455;font-size:13px}
+#assign .icon-picker :checked+span{background:#d3eeff;outline:2px solid #2375bf}
+#assign .icon-picker :checked+span:after{content:"✓";position:absolute;right:6px;top:4px;color:#0b588f;font-weight:bold}
+#assign .icon-picker :focus-visible+span{outline:3px solid #08315f}
+#assign .icon-picker i{width:68px;aspect-ratio:1;background:url(../assets/clay/empty.webp) no-repeat;background-size:300% 300%}
+#assign .work-summary{white-space:pre-line;overflow-wrap:anywhere;background:#eff8ff;border-radius:16px;padding:16px;color:#163555;line-height:1.65}
+@media(max-width:550px){
+#modal #assign.stepper .step-track{gap:0}
+.step-track span{font-size:10px;overflow-wrap:anywhere;padding:8px 1px}
+#modal #assign.stepper .dialog-actions button{font-size:12px;padding:9px 11px;width:auto}
+#modal #assign.stepper .dialog-actions{flex-wrap:nowrap;gap:5px}
+#assign .icon-picker i{width:53px}
+#assign .icon-picker span{font-size:11px}
+#modal #assign.stepper .dialog-actions:has([data-prev]:not([hidden])) [data-action=close]{display:none}
+}

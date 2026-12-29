@@ -1,3 +1,4 @@
+import {steps} from "./steps.js?v=73";
 import {previewMaterial,mountMaterial} from "./material-viewer.js?v=59";
 import {bindRubric,rubricPreview} from "./rubric-editor.js?v=66";
 import {bindRich,richMarkup,richHTML,loadInlineImages,MATERIAL_LIMIT} from "./rich-passage.js";
@@ -326,7 +327,9 @@ export function coursework({
      if(edit)get("button:not([type])").textContent="Save changes";
      f.closest("dialog").scrollTop=0;
     }
+    if(!edit)steps(f,source,validate);
   }
+ 
   function validate(f) {
     const el = f.elements;
     if(!f.locked){
@@ -414,6 +417,7 @@ export function coursework({
         class_id,
         ...settings.get(class_id),
         title: x.title,
+        design_icon: Number(x.design_icon),
         kind: x.kind,
         category: x.category,
         passage:x.passage,rubric,shuffle:!!f.originalShuffle,link_id,
