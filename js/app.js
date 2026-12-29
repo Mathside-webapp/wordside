@@ -25,7 +25,7 @@ import {
   updateConfirmation,
   registrationStep,
 } from "./access.js?v=62";
-import { home, brand, icon, art } from "./home.js?v=65";
+import { home, brand, icon, art } from "./home.js?v=65.2";
 import {
   api,
   demo,
@@ -227,20 +227,12 @@ function theme() {
   document.body.classList.remove("night");
   document.body.classList.toggle("student-lavender",!!section&&me?.role==="student");
 }
-function setScenery(paused) {
-  const control = page.querySelector(".sky-pause");
-  if (!control) return;
-  page.querySelector("#home").classList.toggle("paused",paused);
-  control.title = paused ? "Play scenery" : "Pause scenery";
-  control.setAttribute("aria-label",control.title);
-}
 function landing() {
   countSnapshot=null;liveSubmissionCount=0;
   notices.reset();
   section = "";
   theme();
   page.innerHTML = home();
-  setScenery(sessionStorage.getItem("wordside:scenery") === "off");
 
   scrollTo(0, 0);
 }
@@ -1448,12 +1440,6 @@ document.onclick = async (e) => {
   const waiting = ["refresh", "logout", "demo"].includes(action)||(action==="nav"&&v==="Submissions"&&section&&me?.role==="teacher"&&!!api);
   if (waiting) start(action === "demo" ? "login" : action);
   try {
-    if (action === "sky-motion") {
-      const paused = !page.querySelector("#home").classList.contains("paused");
-      setScenery(paused);
-      sessionStorage.setItem("wordside:scenery", paused ? "off" : "on");
-      return;
-    }
     if (screen != null) {
       if (+screen === 0 && !section) {
         scrollTo({ top: 0 });
