@@ -3,7 +3,7 @@ function icon(index) {
   const node = document.createElement('i');
   node.className = 'clay-icon';
   node.setAttribute('aria-hidden', 'true');
-  node.style.backgroundPosition = (index % 4 * 100 / 3) + '% ' + (Math.floor(index / 4) * 100 / 3) + '%';
+  node.style.backgroundPosition = (index % 4 * 100 / 3) + '% ' + [3.4,36.7,70,100][index >> 2] + '%';
   return node;
 }
 
@@ -22,6 +22,7 @@ export function decorateTeacher(root, index) {
     const art = document.createElement('span');
     art.className = 'clay-banner';
     if(index===3) art.classList.add('theatre');
+    if(index===2) art.classList.add('writer');
     art.setAttribute('aria-hidden','true');
     art.style.backgroundImage = 'url(./assets/clay/' + (index < 6 ? 'stories' : 'studio') + '.webp)';
     art.style.backgroundPosition = (index % 2 * 100) + '% ' + (Math.floor(index % 6 / 2) * 50) + '%';

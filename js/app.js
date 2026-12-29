@@ -1,4 +1,4 @@
-import { decorateTeacher } from "./clay.js?v=67";
+import { decorateTeacher } from "./clay.js?v=68";
 import {notificationOptions} from "./notification-options.js";
 import {passwordControls} from "./password-controls.js?v=51";
 import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-storage.js?v=57";
@@ -25,7 +25,7 @@ import {
   loadingMessage,
   updateConfirmation,
   registrationStep,
-} from "./access.js?v=66";
+} from "./access.js?v=68";
 import { home, brand, icon, art } from "./home.js?v=65.2";
 import {
   api,
@@ -706,7 +706,7 @@ function teacherHeading(name, count = "") {
     "Your Wordside classroom.",
     "book-open",
   ];
-  return `<div class="chapter-head"><div class="chapter-symbol">${icon(symbol, 27)}</div><div><span class="chapter-eyebrow">Wordside · teacher workspace</span><h1>${title}</h1><p>${description}</p></div>${count ? `<span class="chapter-count">${count}</span>` : ""}</div>`;
+  return `<div class="chapter-head"><div class="chapter-symbol">${icon(symbol, 27)}</div><div><span class="chapter-eyebrow">Wordside · teacher workspace</span><h1>${title}</h1><p>${description}</p></div></div>`;
 }
 function teacherEmpty(symbol, title, description, action = "") {
   return `<div class="chapter-empty">${picture(scenes[section]??0)}<strong>${title}</strong><p>${description}</p>${action}</div>`;
@@ -840,7 +840,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=67;
+const WORDSIDE_RELEASE=68;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -962,7 +962,7 @@ function teacherContent() {
     return (
       teacherHeading(section, `${waiting.length} to review`) +
       `<div class="chapter-summary">${icon("inbox", 22)} <strong>${waiting.length}</strong> awaiting feedback <span>·</span> ${submissions.length} total</div>` +
-      '<section class="chapter-card">'+statusPanel(true)+'</section>'+ (submissions.length?'<details><summary>Submission history</summary>'+submissions.map(response).join("")+'</details>':teacherEmpty("inbox","Nothing to review yet","Responses appear here after students submit."))
+      '<section class="chapter-card">'+statusPanel(true)+'</section>'
     );
   }
   if (section === "Class Record")
@@ -2187,11 +2187,9 @@ window.addEventListener("focus",()=>checkVersion());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
 checkVersion();
 document.addEventListener("visibilitychange", checkRelease);
-start("entry");
-document.querySelector("#entry-preload")?.remove();
 landing();
 if (api) {
-  let recoveryEvent=false;
+  let restoringSession=false, recoveryEvent=false;
   let googleReturn = false;
   try {
     googleReturn = Boolean(sessionStorage.getItem("wordside:google-return"));
@@ -2211,7 +2209,7 @@ if (api) {
     .then(async ({ data, error }) => {
       if (error) throw error;
       if (data.session) {
-        loadingMessage("restore");
+        start("restore"); restoringSession=true;
         try {
           await load();
         } catch (err) {
@@ -2237,8 +2235,8 @@ if (api) {
       }
     })
     .catch(fail)
-    .finally(finish);
-} else finish();
+    .finally(()=>{if(restoringSession)finish()});
+}
 
 
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{});

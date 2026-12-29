@@ -49,6 +49,9 @@ const messages = {
 let pending = 0;
 export function loadingMessage(action) {
   const [title, caption] = messages[action] || messages.save;
+  busy.dataset.scene = /^(login|restore|teacherHome|studentHome|adminHome)$/.test(action) ? "door" :
+    /^(post|assign|performance|grade|teacher|answer|reset|schedule)$/.test(action) ? "mail" :
+    /^(delete|archive|remove|clearWork|cleanFiles)/.test(action) ? "bin" : "plane";
   busy.querySelector("h2").textContent = title;
   busy.querySelector("p").textContent = caption;
 }
