@@ -443,7 +443,7 @@ function calendarMarkup(day,room){
  <div class="month-nav">${dateBtn("prev","‹",'aria-label="Previous month"')}<strong>${title}</strong>${dateBtn("today","Today")}${dateBtn("next","›",'aria-label="Next month"')}</div>
  <div class="dates">${"SMTWTFS".split("").map(x=>"<small>"+x+"</small>").join("")}<span style="display:contents"></span>${"<i></i>".repeat(new Date(y,m,1).getDay())}${Array.from({length:month},(_,i)=>dateBtn(i+1,i+1,`aria-pressed="${d===i+1}" class="${events.some(e=>e.date.getDate()===i+1)?"marked":""}"`)).join("")}</div>
  <h3>${day.toLocaleDateString("en",{weekday:"long",month:"long",day:"numeric"})}</h3>
- ${events.filter(e=>e.date.getDate()===d).map(({a,date,label})=>`<button type="button" class="event" data-action="task" data-value="${a.id}"><strong>${esc(a.title)}</strong><small>${esc(cls(a.class_id).name)} · ${esc(a.kind)} · ${label} ${date.toLocaleTimeString("en",{hour:"numeric",minute:"2-digit"})}</small></button>`).join("")||'<div class="cal-empty">'+picture(9)+'No deadlines or scheduled posts for this day.</div>'}</div>`;
+ ${events.filter(e=>e.date.getDate()===d).map(({a,date,label})=>`<button type="button" class="event" data-action="task" data-value="${a.id}"><strong>${esc(a.title)}</strong><small>${esc(cls(a.class_id).name)} · ${esc(a.kind)} · ${label} ${date.toLocaleTimeString("en",{hour:"numeric",minute:"2-digit"})}</small></button>`).join("")||'<div class="cal-empty">'+(me.role==="student"?skyArt(4):picture(9))+'No deadlines or scheduled posts for this day.</div>'}</div>`;
 }
 function bindCalendar(box,day,room){
  const y=day.getFullYear(),m=day.getMonth();
@@ -530,7 +530,7 @@ function studyHome(){
  const next=due.find(a=>Date.parse(a.due_at)>=Date.now())||due[0];
  const shelves=studioGroups.map(([title,symbol],i)=>{
  const list=all.filter(a=>studioGroups.findIndex(g=>g[2].includes(a.category))===i);
- return '<button type="button" class="studio-link" data-action="openStudio" data-value="'+i+'"><span class="studio-cover"></span><span>'+icon(symbol)+' '+title+'</span><small>'+list.filter(a=>due.includes(a)).length+' pending · '+list.length+' assigned</small></button>'
+ return '<button type="button" class="studio-link" data-action="openStudio" data-value="'+i+'"><span class="studio-cover"></span><span>'+title+'</span><small>'+list.filter(a=>due.includes(a)).length+' pending · '+list.length+' assigned</small></button>'
  }).join("");
  return '<div class="study-start"><div class="academy"><small>'+esc(new Date().toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric",timeZone:"Asia/Manila"}))+'</small><h1>Hello, '+esc(me.name.trim().split(/\s+/)[0])+'!</h1><p>'+ (next?due.length+' pending · '+esc(next.title):'You’re all caught up.')+'</p>'+(next?btn("Open task","task",next.id,"btn primary","arrow-right"):btn("My tasks","nav","Tasks","btn primary","clipboard-list"))+'</div><div class="study-queue">'+panel("Up next",[next,...due.filter(a=>a!==next)].filter(Boolean).slice(0,2).map(task).join("")||empty("No pending work."))+btn("All tasks","nav","Tasks","btn","arrow-right")+'</div></div><h2>Learning studios</h2><div class="studio-shelf">'+shelves+'</div><div class="cols"><div>'+panel("Recently submitted",work().slice(0,3).map(response).join("")||empty("Your submissions will appear here."))+btn("View grades","nav","Grades","btn","file-text")+'</div><div>'+panel("Teacher feedback",feedback.slice(0,3).map(response).join("")||empty("Your teacher’s comments will appear here."))+btn("View feedback","nav","Feedback","btn","message-square")+'</div></div>'
 }
@@ -580,6 +580,14 @@ function studentShell(nav){
   if(section===student[i])link.setAttribute("aria-current","page")
  });
  root.querySelector(".word-bell svg")?.replaceWith(document.createRange().createContextualFragment(clay(10)));
+ const claySymbols={"book-open":12,files:4,"clipboard-list":3,"calendar-days":13,"message-square":14,"file-text":5,inbox:4,users:1,target:6,mail:11};
+ const controls={"refresh-cw":0,"settings-2":1,"log-out":2,"trash-2":3,image:4,bell:5,"arrow-left":6,"arrow-right":7,check:8};
+ root.querySelectorAll(".panel-heading svg,.content .btn svg,.portrait-actions svg,.academy-refresh svg").forEach(node=>{
+  const symbol=node.querySelector("use")?.getAttribute("href")?.slice(3);
+  if(Object.hasOwn(claySymbols,symbol))node.outerHTML=clay(claySymbols[symbol]);
+  else if(Object.hasOwn(controls,symbol))node.outerHTML='<i aria-hidden="true" class="clay-control c'+controls[symbol]+'"></i>';
+  else node.classList.add("raised-symbol");
+ });
  function set(open){
   root.classList.toggle("expanded",open);side.inert=!open;toggle.setAttribute("aria-expanded",String(open));
   if(open)side.firstElementChild.focus();
@@ -881,7 +889,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=73;
+const WORDSIDE_RELEASE=74;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1600,7 +1608,7 @@ document.onclick = async (e) => {
     }
     if(action==="attemptLog"&&me.role==="student"){
       const a=assignment(v),history=work().filter(s=>s.assignment_id===v&&s.student_id===me.id);
-      return show(a.title,history.map(response).join("")+btn("Open task","task",v));
+      return show(a.title,'<div class="attempt-history">'+history.map(response).join("")+'</div>'+btn("Open task","task",v));
     }
     if(action==="statusTab"||action==="studentKind"){
       const query=$("#filter")?.value||"";

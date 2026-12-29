@@ -109,3 +109,82 @@ body.student-lavender #page .dash.student.sky-student>.body{background:transpare
 #page .sky-student .content{padding-bottom:calc(114px + env(safe-area-inset-bottom))}
 }
 @media(min-width:901px){#page .sky-student .mast nav{position:static;inset:auto;order:0;width:auto;margin:auto;background:transparent;box-shadow:none;padding:0;flex-wrap:wrap;justify-content:center}}
+
+/* Studio illustrations run all the way to the card edges. */
+#page .sky-student .studio-shelf button.studio-link{
+ position:relative;isolation:isolate;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-end;
+ padding:clamp(17px,2vw,28px);gap:4px;overflow:hidden;min-height:180px;aspect-ratio:2.12;width:100%;border:0!important;
+ background:#234062;color:white;box-shadow:0 5px 0 #356c9940,0 10px 18px #15385932!important
+}
+#page .sky-student .studio-link .studio-cover{
+ position:absolute;inset:0;z-index:-1;width:100%;height:100%;margin:0;padding:0;border-radius:inherit;
+ background:linear-gradient(25deg,#0a1d3bfa 0%,#0a2148aa 24%,transparent 63%),url(../assets/clay/cover6.webp) center 47%/cover;
+ box-shadow:inset 0 4px 6px #fff8,inset 0 -7px 12px #071a4666;transition:transform .35s
+}
+#page .sky-student .studio-link:nth-child(2) .studio-cover{background-image:linear-gradient(25deg,#101b3bfa,#0b2448ad 25%,transparent 64%),url(../assets/clay/cover3.webp)}
+#page .sky-student .studio-link:hover .studio-cover{transform:scale(1.025)}
+#page .sky-student .studio-link :is(span:not(.studio-cover),small){color:white;margin:0;padding:0;background:none;text-shadow:0 2px 5px #0b183c;line-height:1.3}
+#page .sky-student .studio-link span:not(.studio-cover){font:bold clamp(23px,2vw,32px) Georgia,serif}
+#page .sky-student .studio-link small{font-size:14px;font-weight:600}
+#page .sky-student .panel-heading{display:inline-flex;align-items:center;gap:9px}
+#page .sky-student .btn .sky-icon{width:26px;height:26px}
+#page .sky-student :is(.raised-symbol,.portrait-actions svg,.academy-refresh svg){filter:drop-shadow(0 2px 1px #1a568840);stroke-width:2.5}
+#page .sky-student .student-profile>section:first-child{
+ display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;text-align:center;min-height:270px
+}
+#page .sky-student .student-profile>section:first-child>*{margin:0}
+#page .sky-student .portrait-disc{border:5px solid white;box-shadow:0 4px 0 #abcded,0 8px 14px #24559236;overflow:hidden}
+#page .sky-student .student-profile .quick-icon{border-radius:50%;width:44px;height:44px}
+#page .sky-student :is(.content section,.output-box,.studio-link,.study-queue,.cols>div){border:0!important}
+#page .sky-student :is(.content section,.output-box){box-shadow:var(--clay)}
+#page .sky-student #student-calendar .month{max-width:780px}
+#page .sky-student #student-calendar :is(.month-nav button,.dates button,.event){
+ border:none;background:linear-gradient(#f7fcff,#d7edff);color:#133e69;border-radius:14px;
+ box-shadow:inset 0 3px 5px white,inset 0 -4px 5px #5489bd24,0 3px 0 #9ec7e6,0 5px 7px #14487714;font-weight:bold;min-height:44px
+}
+#page .sky-student #student-calendar .dates{gap:10px;padding:8px 0 18px}
+#page .sky-student #student-calendar .dates button.marked{background:linear-gradient(#fff8d8,#ffd590);color:#70410e}
+#page .sky-student #student-calendar .dates button:is([aria-pressed=true],:hover){
+ background:linear-gradient(#2a87d4,#124e92);color:white;box-shadow:inset 0 3px 5px #ffffff66,0 3px 0 #11437a,0 6px 10px #19518038
+}
+#page .sky-student #student-calendar .month-nav strong{font:bold 22px Georgia}
+#page .sky-student :is(.cal-empty,.content p.empty){
+ background:linear-gradient(145deg,#f4fbff,#dff1ff);box-shadow:inset 0 3px 6px #8bbee738,0 3px 4px #184d7212;
+ border-radius:20px;display:flex;align-items:center;justify-content:center;padding:18px;gap:16px;color:#20486c
+}
+#page .sky-student .cal-empty .sky-art{width:88px;height:88px}
+#page .sky-student .content p.empty:before{content:"";width:64px;height:64px;flex:none;background:url(../assets/clay/empty.webp) 0 50%/300% 300%}
+body.student-lavender #modal .attempt-history .task{
+ display:grid!important;grid-template-columns:54px minmax(0,1fr) auto;align-items:center;gap:12px;width:100%;padding:14px 10px;margin:8px 0 18px;
+ background:linear-gradient(white,#e5f3ff);box-shadow:inset 0 3px white,inset 0 -4px 7px #4885bf29,0 4px 8px #2a527327;
+ border:0;border-radius:18px;text-align:left;color:#173756
+}
+#modal .attempt-history .task .badge{display:grid;width:54px;height:54px;background:none;padding:0}
+#modal .attempt-history .task .sky-art{width:52px;height:52px}
+#modal .attempt-history .task>svg{display:none}
+#modal .attempt-history .task small{display:block;margin-top:5px;line-height:1.5;color:#3a576f}
+#modal .attempt-history .task strong{border-radius:14px;padding:6px 9px;background:#d2f3e7;color:#145436;overflow-wrap:anywhere}
+@media(max-width:550px){
+ #page .sky-student #student-calendar .dates{gap:8px 4px}
+ #page .sky-student #student-calendar .dates button{min-height:38px;border-radius:10px}
+ #page .sky-student #student-calendar .month-nav strong{font-size:17px}
+ #page .sky-student .cal-empty{flex-direction:column;text-align:center}
+ #modal .attempt-history .task strong{grid-column:2;justify-self:start}
+ #modal .attempt-history .task .badge{grid-row:1/3}
+ body.student-lavender #modal .attempt-history .task{grid-template-columns:54px minmax(0,1fr)}
+}
+#page .sky-student .studio-link>span+span{align-self:flex-start}
+.sky-student .clay-control,.sky-student .month-nav [data-day=prev]::before,.sky-student .month-nav [data-day=next]::before{
+ display:inline-block;content:"";flex:none;width:29px;height:29px;background:url(../assets/clay/student-controls.webp) 0 0/300% 300% no-repeat;vertical-align:middle
+}
+.sky-student .clay-control.c1{background-position:50% 0}
+.sky-student .clay-control.c2{background-position:100% 0}
+.sky-student .clay-control.c3{background-position:0 50%}
+.sky-student .clay-control.c4{background-position:50% 50%}
+.sky-student .clay-control.c5{background-position:100% 50%}
+.sky-student .clay-control.c6,.sky-student .month-nav [data-day=prev]::before{background-position:0 100%}
+.sky-student .clay-control.c7,.sky-student .month-nav [data-day=next]::before{background-position:50% 100%}
+.sky-student .clay-control.c8{background-position:100% 100%}
+#page .sky-student .month-nav :is([data-day=next],[data-day=prev]){font-size:0;padding:0}
+#page .sky-student .student-profile .portrait-actions{display:flex;align-items:center;justify-content:center;gap:12px}
+#page .sky-student .student-profile .quick-icon{padding:0;display:grid;place-items:center}
