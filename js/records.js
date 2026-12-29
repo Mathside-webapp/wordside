@@ -3,7 +3,7 @@ import { api, data, demo } from "./data.js?v=moon20";
 import { icon } from "./home.js?v=moon15";
 import { zipSync, strToU8 } from "./vendor/fflate.js";
 const themes = ["Library", "Window", "Journal", "Lavender", "Quill", "Stories","Autumn","Sky","Royal","Sunrise"];
-const names={Library:"Moonlit Library",Window:"Rainy Window",Journal:"Writer’s Cottage",Lavender:"Lavender Garden",Quill:"Observatory",Stories:"Enchanted Forest",Autumn:"Autumn Academy",Sky:"Floating Archives",Royal:"Royal Library",Sunrise:"Sunrise Academy"};
+const names={Library:"Sky Library",Window:"Balloon Books",Journal:"Story Cottage",Lavender:"Lavender Pages",Quill:"Moon Observatory",Stories:"Woodland Reader",Autumn:"Autumn Tales",Sky:"Waterfall Island",Royal:"Story Castle",Sunrise:"Sunrise School"};
 const xml = (v) =>
   String(v)
     .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "")

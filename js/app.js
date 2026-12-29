@@ -1,3 +1,4 @@
+import { decorateTeacher } from "./clay.js?v=66";
 import {notificationOptions} from "./notification-options.js";
 import {passwordControls} from "./password-controls.js?v=51";
 import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-storage.js?v=57";
@@ -6,15 +7,15 @@ import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.j
 import {signInTarget} from "./login-id.js?v=22";
 import {status as workStatus,markSheet,bindMarks,paginate} from "./assessment.js?v=55";
 import {filePicker,bindFiles,sendOutput,getOutput,mountOutput,peerPicker} from "./outputs.js?v=59";
-import {reviewTools,annotate,reviewImages,feedbackPicker,bindFeedback} from "./review.js?v=55";
+import {reviewTools,annotate,reviewImages,feedbackPicker,bindFeedback} from "./review.js?v=66";
 import {inbox,groupWork} from "./inbox.js?v=24";
-import {ask} from "./dialogs.js?v=22";
+import {ask} from "./dialogs.js?v=66";
 import { collaborative, modes, manageTeam } from "./teams.js?v=49";
 import { sectionPicker } from "./sections.js?v=18";
 import { tracker, progressRows } from "./tracker.js?v=58";
 import {rosterEditor} from "./sf1.js?v=53";
-import { coursework, scheduled } from "./coursework.js?v=59";
-import { records } from "./records.js?v=moon28";
+import { coursework, scheduled } from "./coursework.js?v=66";
+import { records } from "./records.js?v=66";
 import { illustration } from "./features.js?v=enchanted-4";
 import {
   accessForm,
@@ -24,8 +25,8 @@ import {
   loadingMessage,
   updateConfirmation,
   registrationStep,
-} from "./access.js?v=62";
-import { home, brand, icon, art } from "./home.js?v=65";
+} from "./access.js?v=66";
+import { home, brand, icon, art } from "./home.js?v=65.2";
 import {
   api,
   demo,
@@ -209,16 +210,12 @@ function show(title, html) {
     "access-box",
     /id="(login|signup|reset|password)"/.test(html),
   );
+  modal.classList.toggle("clay-danger", /^(Delete|Clear|Remove|Decline)\b/i.test(title));
   modal.scrollTop = 0;
   modal.innerHTML = `<button aria-label="Close" class="close" data-action="close">${icon("x")}</button><h2 id="modal-title">${esc(title)}</h2>${html}<div role="alert"></div>`;
   if (!modal.open) modal.showModal();
   if (modal.classList.contains("access-box")) {
-    modal
-      .querySelector("h2")
-      .insertAdjacentHTML(
-        "beforebegin",
-        '<div class="wordmark"><img width="30" height="32" alt="" src="./assets/wordside.svg?v=bookmark-5">Wordside</div>',
-      );
+
     modal.querySelector("input")?.focus({ preventScroll: true });
   }
 }
@@ -227,20 +224,12 @@ function theme() {
   document.body.classList.remove("night");
   document.body.classList.toggle("student-lavender",!!section&&me?.role==="student");
 }
-function setScenery(paused) {
-  const control = page.querySelector(".sky-pause");
-  if (!control) return;
-  page.querySelector("#home").classList.toggle("paused",paused);
-  control.title = paused ? "Play scenery" : "Pause scenery";
-  control.setAttribute("aria-label",control.title);
-}
 function landing() {
   countSnapshot=null;liveSubmissionCount=0;
   notices.reset();
   section = "";
   theme();
   page.innerHTML = home();
-  setScenery(sessionStorage.getItem("wordside:scenery") === "off");
 
   scrollTo(0, 0);
 }
@@ -499,7 +488,7 @@ function overview(pending, active) {
   return `<div class="welcome">
     <div class="today">${icon("calendar-days", 17)}${date}</div>
     <h1>Hello, ${esc(me.name)}!</h1>
-    <img class="welcome-art" src="./assets/moon-library.webp" alt="">
+    
     </div>
     <div class="counts">${metrics
       .map(
@@ -847,7 +836,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=65;
+const WORDSIDE_RELEASE=66;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1090,6 +1079,7 @@ function panelSkeleton(name) {
 }
 
 function mountTools(){
+ decorateTeacher($(".dash.teacher.library"),teacher.indexOf(section));
  tracker($("#progress-panel"),{data,esc,btn,submit,api,demo,show,fail,refresh:async()=>{modal.close();await load(me.role);render();toast("Links saved")}});
  const root=$("#browse-rooms");
  if(!root)return;
@@ -1176,7 +1166,7 @@ function render(next = section, navigating = false) {
     )
     .join("");
   if (isTeacher()) {
-    page.innerHTML = `<div class="dash teacher library"><aside aria-label="Teacher navigation"><button type="button" class="teacher-dismiss" aria-label="Close navigation">${icon("x",22)}</button>${brand}
+    page.innerHTML = `<div class="dash teacher library"><aside aria-label="Teacher navigation"><button type="button" class="teacher-dismiss" aria-label="Close navigation">${icon("x",22)}</button><button class="brand" data-screen="0"><img src="./assets/sky/owl.webp" alt="">Wordside</button>
     <div class="nav-group">Workspace</div>${nav}</aside>
     <dialog id="teacher-menu" aria-label="Teacher navigation"></dialog>
     <div class="body"><header class="mast"><button type="button" class="teacher-toggle" aria-label="Open navigation" aria-controls="teacher-menu" aria-expanded="false" aria-haspopup="dialog">${icon("menu",24)}</button><strong>${esc(section)}</strong>
@@ -1448,12 +1438,6 @@ document.onclick = async (e) => {
   const waiting = ["refresh", "logout", "demo"].includes(action)||(action==="nav"&&v==="Submissions"&&section&&me?.role==="teacher"&&!!api);
   if (waiting) start(action === "demo" ? "login" : action);
   try {
-    if (action === "sky-motion") {
-      const paused = !page.querySelector("#home").classList.contains("paused");
-      setScenery(paused);
-      sessionStorage.setItem("wordside:scenery", paused ? "off" : "on");
-      return;
-    }
     if (screen != null) {
       if (+screen === 0 && !section) {
         scrollTo({ top: 0 });
@@ -1624,7 +1608,7 @@ document.onclick = async (e) => {
       const labels=rows.map(x=>cname(cls(x.class_id))).join(", ");
       const deletion=action==="deleteLinked",clean=action==="cleanupOutputs",restore=action==="restoreLinked";
       if(!await ask(deletion?"Delete permanently?":clean?"Remove archived student files?":restore?"Restore work?":"Archive work?",a.title+" · "+labels+". "+(deletion?"All associated submissions and scores will be permanently deleted.":clean?"Uploaded student files will be removed. Written answers, scores, feedback and teacher materials will remain.":restore?"Existing submissions remain locked. Only missing learners may respond.":"Submissions and grades will be preserved."),deletion?"Delete":clean?"Remove files":restore?"Restore":"Archive"))return;
-      start(deletion||clean?"remove":restore?"unarchive":"archive");
+      start(deletion?"deleteTask":clean?"cleanFiles":restore?"restoreWork":"archiveWork");
       try{
         if(deletion){
           for(const x of rows){
@@ -1978,7 +1962,7 @@ document.onsubmit = async (e) => {
   if(type==="teacher"&&!await ask("Invite teacher?","Send an approved teacher invitation to "+x.email+"?","Send invitation"))return;
   send.disabled = true;
   start(
-    type==="members"&&f.dataset.op==="reset-student-passwords"?"resetting":type==="members"&&f.dataset.op==="remove-student"?"remove":type === "assign" && x.timing === "later"
+    type==="members"&&f.dataset.op==="reset-student-passwords"?"resetting":type==="members"&&f.dataset.op==="remove-student"?"removeLearner":type === "assign" && f.editing?.length ? "editWork" : type === "assign" && x.timing === "later"
       ? "schedule"
       : type === "classes" && id
         ? "save"

@@ -1,0 +1,277 @@
+#page .dash.library{--purple:#1767a7;--soft:#dbf1ff;--wordside-container-border:#9fcce6;--shadow:0 6px 12px #14467926;--navy:#183762;color:var(--navy);background:#86cfff}
+#page .dash.library>.body{background:#8bd3ff url(../assets/clay/wall.webp) center/100% 100% no-repeat;min-height:100vh}
+#page .library .content{padding:20px 0 0;margin:0 auto;width:82%;max-width:none}
+#page .library aside{background:linear-gradient(165deg,#c7eeff,#86d1ff 63%,#64b6f5);color:#164370;border-radius:0 32px 32px 0;box-shadow:inset -4px 0 9px #fff9,6px 0 14px #274e8230}
+#page .library aside .brand{color:#173158;font-size:28px;gap:5px;margin-left:5px}
+#page .library aside .brand img{width:54px}
+#page .library aside .nav-group{color:#285789}
+#page .library aside .navitem{font-weight:700;font-size:14px;min-height:53px;border-radius:18px;margin:6px 0;color:#133d6e}
+#page .library aside .navitem svg{color:#19558b;width:22px;height:22px}
+#page .library aside .navitem.active{background:#fffaf3;box-shadow:inset 0 3px 3px white,inset 0 -4px 5px #b8cfdf75,0 5px 8px #2869a446}
+#page .library aside:after{content:"";position:absolute;bottom:38px;left:15%;width:70%;height:190px;background:url(../assets/sky/flowers.webp) center bottom/contain no-repeat}
+#page .library .mast{background:#f9fcffea;color:#183762;box-shadow:0 5px 15px #2e5f8a21}
+#page .library .mast *{color:#183762}
+#page .library .profile .avatar,#page .library .account-initial{background:#bee6ff url(../assets/sky/teacher.webp) center bottom/90% auto no-repeat;color:transparent;box-shadow:0 2px 6px #386fa155}
+#page .library :is(.chapter-head,.welcome,.chapter-card,.room-card,.shelves section,.counts button,.chapter-empty){border-radius:24px!important;border:1px solid #bad8ee!important;box-shadow:inset 0 3px 6px white,inset 0 -5px 8px #8f9aaa22,0 7px 0 #569bd337,0 10px 20px #254f8730!important;background:#fffcf7!important}
+#page .library :is(.chapter-head,.welcome){min-height:200px;position:relative;overflow:visible;padding:22px 32px;background:linear-gradient(105deg,#e8f8ff,#c7e8ff 50%,#a8d6ff)!important}
+#page .library .welcome{min-height:236px;justify-content:center;padding-left:55px}
+#page .library :is(.chapter-head,.welcome):before,#page .library :is(.chapter-head,.welcome):after,#page .library .welcome-art{display:none}
+#page .library :is(.chapter-head,.welcome) *{color:#193867;text-shadow:none}
+#page .library .welcome h1{font-size:56px}
+#page .library .chapter-head .chapter-count{position:absolute;right:39%;top:24px}
+#page .library .chapter-head .chapter-symbol{background:#fffaf4;box-shadow:0 4px 6px #25639735}
+#page .library .chapter-head h1{font-size:38px}
+#page .library .chapter-head p{max-width:460px;font-size:15px}
+#page .library .chapter-head .chapter-eyebrow{color:#256493}
+#page .library .content .clay-banner{position:absolute;inset:auto 1% 0 auto;width:38%;aspect-ratio:2.25;background-size:200% 300%;z-index:1;pointer-events:none}
+#page .library .welcome .clay-banner{width:45%;right:3%}
+#page .library .counts button:nth-child(1){background:#fff0c7!important}
+#page .library .counts button:nth-child(2){background:#ffdfda!important}
+#page .library .counts button:nth-child(3){background:#d5f6e6!important}
+#page .library .counts img{width:68px;border-radius:17px;box-shadow:0 3px 6px #50322424}
+#page .library .room-banner{background:linear-gradient(110deg,#fff8e9,#c9eaff)!important;color:#183866}
+#page .library .room-banner *{color:#183866;text-shadow:none}
+#page .library .room-banner:after{background:url(../assets/sky/flowers.webp) center/contain no-repeat;content:"";width:88px;height:103px;position:absolute;right:15%}
+#page .library .room-banner:before{display:none}
+#page .library .btn,#page .library .tool,#page .library .work-controls :is(input,select){border-radius:15px;box-shadow:inset 0 2px 3px #fff7,inset 0 -3px 5px #162e4a1c,0 4px 7px #1e54863b}
+#page .library .btn.primary{background:linear-gradient(#3185cf,#1667ab);color:white}
+#page .library :is(h2,h3,.assessment-link,.counts strong,.panel-heading,.chapter-card strong){color:#18365c}
+#page .library :is(.chapter-card,.shelves section,.counts button) :is(.chapter-symbol,.account-action-icon,.account-detail-icon,.avatar){background-color:#dcefff;color:#195888}
+#page .library .assessment-card:nth-child(2n){background:#fff5e3!important}
+#page .library .assessment-card:nth-child(3n){background:#effff6!important}
+#page .library .content>h2{color:#163355}
+#page .library .content .chapter-empty{min-height:260px}
+#page .dash.library aside .navitem.active,#page .dash.library aside .navitem.active *{color:#124777!important}
+#page .dash.library .work-controls :is(input,select){background:#fffdf8!important;color:#193967}
+#page .dash.library .work-controls input::placeholder{color:#53647a}
+#page .dash.library :is(.welcome,.chapter-head){background:linear-gradient(114deg,#fff8ed,#effaff 50%,#bbdfff)!important}
+#page .dash.library .content .clay-banner{bottom:5px}
+#page .dash.library .mast{background:#f6fbffcc;backdrop-filter:none}
+#page .dash.library .room-more{background:#235789;color:white}
+#page .dash.library .room-card:nth-child(2n) .room-banner{background:linear-gradient(120deg,#fffbf1,#ffdbc5)!important}
+#page .dash.library .room-card:nth-child(3n) .room-banner{background:linear-gradient(120deg,#f6fff6,#aee2d7)!important}
+#page .dash.library :is(.chapter-card,.shelves section,.counts button){color:#19385e}
+#page .library .content button[aria-pressed=true],#page .library .content .tabs button.active{background:#2865a1!important;color:white!important}
+#page .library .content .room-banner:after{right:12%}
+#page .library .content .chapter-head .chapter-count{top:15px;right:38%}
+#page .library .content .chapter-head h1{font-size:36px}
+#page .library .content .chapter-head p{max-width:420px}
+#page .library .content .account-action{background:#eef8ff}
+#page .dash.library>.body{background-image:url(../assets/sky/bridge.webp),url(../assets/sky/cumulus.webp),url(../assets/sky/cottage.webp),url(../assets/clay/wall.webp);background-position:48% 96%,52% 64%,70% 45%,center;background-size:20% auto,24% auto,13% auto,100% 100%;background-repeat:no-repeat}
+#page .dash.library .mast{margin:15px auto;width:96%;padding:10px 26px;min-height:74px;border:0;border-radius:25px;background:url(../assets/sky/cumulus.webp) 62% 58%/130px auto no-repeat,linear-gradient(#fcfeff,#d6eeff);box-shadow:inset 0 3px 5px white,inset 0 -5px 6px #478cc432,0 4px 0 #81b4df,0 9px 15px #23588838}
+#page .dash.library .mast strong{font-size:26px;white-space:nowrap;display:flex;gap:12px;align-items:center}
+#page .library :is(.word-bell,.chapter-symbol,.account-detail-icon,.account-action-icon,.mast button:not(.teacher-toggle)){padding:5px;border-radius:15px;background:linear-gradient(white,#c1e4ff);box-shadow:inset 0 2px 3px white,inset 0 -4px 4px #428bd525,0 3px 4px #22558438}
+
+/* Teacher artwork stays separate from text and interactive controls. */
+#page .library .clay-icon{display:inline-block;flex:none;width:31px;height:31px;background:url(../assets/clay/icons.webp) no-repeat;background-size:400% 400%;filter:drop-shadow(0 2px 1px #17446d29);pointer-events:none;vertical-align:middle}
+#page .library :is(.chapter-symbol,.mast strong) .clay-icon{width:42px;height:42px}
+#page .library .word-bell .clay-icon{position:static;padding:0;border:none;border-radius:0;min-width:0}
+#page .library .today .clay-icon{width:24px;height:24px}
+#page .library .content .clay-banner{max-width:530px;pointer-events:none}
+#page .library .welcome h1{max-width:52%;font-size:clamp(32px,3.4vw,56px);overflow-wrap:anywhere}
+#page .library .chapter-head{padding-right:40%}
+#page .library .chapter-count{max-width:25%}
+#page .library aside:after,#page .library .room-banner:after{pointer-events:none}
+#page .library .mast .profile .avatar:not(:has(img)),#page .library .account-initial:not(:has(img)){color:transparent}
+#page .library .content{max-width:1650px;padding-bottom:48px}
+#page .library .mast button:active,#page .library .btn:active{transform:translateY(2px)}
+@media(max-height:940px){#page .library aside:after{display:none}}
+@media(max-width:1380px){
+ #page .library .content{width:94%}
+ #page .library .content .chapter-head h1{font-size:30px}
+ #page .library .content .chapter-head .chapter-count{top:6px;right:6%}
+ #page .library .content .clay-banner{max-height:156px}
+}
+@media(max-width:1050px){
+ #page .library .mast .profile{max-width:145px}
+ #page .dash.library .mast{padding:8px 12px;margin:8px auto;gap:6px;background-size:0,100% 100%;min-height:62px}
+ #page .dash.library .mast strong{white-space:normal;font-size:20px;line-height:1.15;gap:4px}
+ #page .library .content{padding-top:10px}
+ #page .library aside{border-radius:0 24px 24px 0}
+ #page .library .welcome{min-height:175px;padding:16px}
+}
+@media(max-width:760px){
+ #page .library .mast strong .clay-icon,#page .library .mast .user>small{display:none}
+ #page .dash.library .mast strong{font-size:clamp(14px,4.3vw,20px);overflow-wrap:anywhere}
+ #page .dash.library .mast .user{gap:4px}
+ #page .dash.library .mast .user button{padding:3px}
+ #page .library .content .chapter-head{display:block;min-height:155px;padding:16px 36% 18px 15px}
+ #page .library .content .chapter-head h1,#page .library .welcome h1{font-size:clamp(20px,5.6vw,31px);overflow-wrap:anywhere}
+ #page .library .content .chapter-head p{font-size:13px;line-height:1.45}
+ #page .library .chapter-head .chapter-eyebrow{display:none}
+ #page .library .content .chapter-head .chapter-count{top:14px;right:12px;max-width:33%}
+ #page .library .chapter-head .chapter-symbol{width:38px;height:38px;margin-bottom:6px}
+ #page .library .chapter-symbol .clay-icon{width:28px;height:28px}
+ #page .library .content .clay-banner{width:40%;right:0;bottom:12px}
+ #page .library .welcome .today{font-size:12px}
+ #page .library .counts img{width:44px;max-width:100%}
+ #page .dash.library>.body{background-size:40% auto,42% auto,24% auto,auto 100%;background-position:55% 94%,center,80% 30%,center}
+}
+
+/* Transparent space above the card is part of the scrollable surface. */
+body :is(#modal:not(:has(.sky-auth)),#busy,#entry-preload .entry-card,#trust-box,#trust-note,#release-notice,.word-ask,.material-viewer){
+ --topper:clamp(78px,14dvh,148px);--paper:#fff6e9;--reader:url(../assets/sky/teacher.webp);
+ --purple:#155fa3;--soft:#dcedff;--navy:#183762;
+ box-sizing:border-box;border:0!important;border-radius:0 0 32px 32px!important;
+ color:#14294b;background:
+ var(--reader) center top / auto calc(var(--topper) + 14px) no-repeat,
+ url(../assets/sky/owl.webp) center calc(var(--topper) + 19px) / 46px auto no-repeat,
+ radial-gradient(circle 30px at bottom right,var(--paper) 99%,transparent 100%) left var(--topper) / 30px 30px no-repeat,
+ radial-gradient(circle 30px at bottom left,var(--paper) 99%,transparent 100%) right var(--topper) / 30px 30px no-repeat,
+ linear-gradient(var(--paper),var(--paper)) center var(--topper) / calc(100% - 58px) 31px no-repeat,
+ linear-gradient(transparent calc(var(--topper) + 29px),var(--paper) calc(var(--topper) + 29px),#fff3e3 calc(100% - 15px),#f0d9bd) !important;
+ background-attachment:local!important;
+ box-shadow:none!important;filter:drop-shadow(0 5px 1px #805e472c) drop-shadow(0 12px 16px #0c2a532c);
+ padding:calc(var(--topper) + 65px) clamp(16px,4vw,32px) 28px!important;
+ max-height:calc(100dvh - 20px)!important;overflow:auto;scrollbar-width:thin;
+ font-family:plus-jakarta-sans,system-ui,sans-serif;
+}
+body :is(#modal:not(:has(.sky-auth)),#trust-box,#busy,#release-notice,.word-ask,.material-viewer)[open]{inset:0!important;margin:auto!important;max-width:calc(100vw - 20px);height:fit-content}
+body :is(#modal:not(:has(.sky-auth)),#trust-box,#busy,#entry-preload .entry-card,#release-notice,.word-ask,.material-viewer)::before{
+ content:"Wordside";display:block;position:static;background:none;color:#13274b;text-align:center;font:700 20px/1.3 Georgia,serif;width:auto;height:auto;margin:0 auto 13px;transform:none;opacity:1
+}
+body #modal.access-box:not(:has(.sky-auth)),body #busy,body #entry-preload .entry-card,body .word-ask{width:min(456px,94vw)}
+body :is(#trust-box,#trust-note,#entry-preload .entry-card){--reader:url(../assets/sky/student.webp)}
+body #trust-note{--topper:74px;max-height:75dvh!important}
+body #entry-preload{background:linear-gradient(#93cbff,#e0f3ff)}
+body dialog:not(#teacher-menu)::backdrop{background:#14345966;backdrop-filter:blur(5px)}
+body :is(#modal:not(:has(.sky-auth)),#busy,#entry-preload .entry-card,#trust-box,#release-notice,.word-ask) :is(#modal-title,#busy-title,#trust-title,#release-title,#word-ask-title),body #entry-preload .entry-card h2{
+ background:linear-gradient(#e4f6ff,#a2d6ff);color:#102952;text-align:center;font:700 clamp(22px,3.6vh,30px)/1.17 playfair-display,Georgia,serif;
+ box-shadow:inset 0 3px 5px white,inset 0 -3px 5px #367fbb40,0 4px 6px #90552626;border-radius:26px;padding:12px;margin:0 0 18px;overflow-wrap:anywhere;width:100%
+}
+body #modal:not(:has(.sky-auth))>.close,body #trust-box .trust-top button{position:absolute;top:calc(var(--topper) + 14px);right:16px;z-index:3;border-radius:50%;width:44px;height:44px;margin:0;display:grid;place-items:center;background:#ecf7ff;color:#153f76;box-shadow:0 3px 6px #314c7238,inset 0 2px 3px white;padding:0;border:0}
+body #trust-box .trust-top{position:static;background:none;padding:0}
+body #trust-box article{padding:0 3px;line-height:1.65}
+body #trust-box :is(h3,a),body #trust-note :is(strong,a){color:#104b88}
+body :is(#modal:not(:has(.sky-auth)),#trust-note,#trust-box,#release-notice,.word-ask) :is(.btn,.storage-actions button,.credential-buttons button){
+ border:0;border-radius:17px;min-height:44px;font-weight:700;background:linear-gradient(white,#d9efff);color:#163f73;box-shadow:inset 0 2px 4px white,inset 0 -3px 5px #698baa30,0 3px 0 #a8bfd3,0 5px 8px #40587b25
+}
+body :is(#modal:not(:has(.sky-auth)),#trust-note,#trust-box,#release-notice,.word-ask) :is(.btn.primary,.storage-actions button:last-child){
+ color:white;background:linear-gradient(#2379c1,#064a97);box-shadow:inset 0 3px 4px #ffffff66,inset 0 -3px 5px #10306066,0 3px 0 #043c82,0 6px 9px #203c722a
+}
+body #modal.clay-danger:not(:has(.sky-auth)) :is(.btn.primary,.danger-action),body .word-ask .btn.primary:is([data-destructive]){color:white;background:linear-gradient(#c64139,#991e24);box-shadow:inset 0 2px 3px #ffffff66,0 3px 0 #741625}
+body #modal:not(:has(.sky-auth)) :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=hidden]),select,textarea){
+ border-radius:16px;background-color:#eff7ff;border:1px solid #b7d4ed;box-shadow:inset 0 3px 6px #86b1d740,0 2px 1px white;color:#123056;max-width:100%
+}
+body :is(dialog,#trust-note) button:active:not(:disabled){translate:0 2px}
+body :is(dialog,#trust-note,.library) :focus-visible{outline:3px solid #0967b5;outline-offset:3px}
+body #status:not(:empty){background:#fff8ee url(../assets/sky/teacher.webp) left 10px center/44px auto no-repeat;color:#102748;padding:16px 22px 16px 64px;border-radius:22px;box-shadow:inset 0 -4px 5px #c1a78244,0 6px 10px #15395644}
+body :is(#busy,#entry-preload .entry-card){text-align:center}
+body :is(#busy,#entry-preload .entry-card) p{color:#254872;font-size:15px}
+.flight{height:88px;margin:0 auto 16px;position:relative;overflow:hidden;background:url(../assets/sky/cumulus.webp) -20px 38px/130px auto no-repeat,url(../assets/sky/cumulus.webp) right -14px top 22px/100px auto no-repeat,linear-gradient(#a6d7ff,#e4f6ff);border-radius:28px;box-shadow:inset 0 4px 7px #32659a39}
+.flight:after{content:"";position:absolute;left:0;top:0;height:100%;width:100%;background:url(../assets/sky/plane.webp) center/76px auto no-repeat;animation:paper-flight 2.8s linear -1.3s infinite}
+@keyframes paper-flight{from{transform:translate(-66%,23%)}to{transform:translate(66%,-20%)}}
+@media(prefers-reduced-motion:reduce){.flight:after{animation:none}}
+@media(max-width:600px),(max-height:650px){
+ body :is(#modal:not(:has(.sky-auth)),#busy,#entry-preload .entry-card,#trust-box,#release-notice,.word-ask,.material-viewer){--topper:76px}
+ body #modal:not(:has(.sky-auth)) .dialog-actions{flex-wrap:wrap}
+ body #trust-note{--topper:58px}
+}
+
+/* Retain the teacher's selected cover on the clay classroom card. */
+#page .library .content .room-banner::after{
+ background:var(--scene) center/cover, url(../assets/sky/flowers.webp) center/contain no-repeat;
+ width:min(26%,126px);height:72%;top:14%;border-radius:16px;box-shadow:inset 0 2px 4px #ffffffad,0 3px 6px #20426835
+}
+#page .library .room-card .room-banner{padding-right:max(38%,75px)}
+#page .library .room-card .room-banner strong{overflow-wrap:anywhere}
+body:has(.library) #modal:not(:has(.sky-auth))[open]>.close{
+ top:calc(var(--topper) + 14px)!important;background:linear-gradient(white,#c6e5ff)!important;color:#114579!important;
+}
+body #modal:not(:has(.sky-auth)) :is(.dialog-actions,.rubric-import-tools){background-color:#fff6eb;border-color:#c8e1f6}
+body #modal:not(:has(.sky-auth)) :is(.form-part span,.passage-toolbar,.rubric-heading,.create-tiles button){background:#dff1ff;color:#114579;border-color:#b3daf7}
+body #modal:not(:has(.sky-auth)) .themes label:has(:checked){outline:2px solid #17679f}
+body #modal:not(:has(.sky-auth)) :is(#classes,#assign,#journal) .btn.primary,body #modal:not(:has(.sky-auth)) .btn.primary:not(.action-danger),#page .dash.library button:is(.btn.primary,[data-action="quick"],[data-action="new"],[data-action="class"]){
+ background:linear-gradient(#297cc4,#094987)!important;color:white!important;
+ border:0!important;box-shadow:inset 0 3px 4px #ffffff6e,0 3px 0 #043c82,0 6px 9px #203c722a!important
+}
+body #modal:not(:has(.sky-auth)).clay-danger .btn.primary:not(.action-danger),body #modal .btn.action-danger,body .word-ask .btn.primary[data-destructive]{
+ background:linear-gradient(#c64139,#991e24)!important;color:white!important;box-shadow:inset 0 2px 3px #ffffff66,0 3px 0 #741625!important
+}
+body #modal:not(:has(.sky-auth)) .btn svg,#page .library .mast .teacher-create button svg{color:inherit}
+body #modal:not(:has(.sky-auth)) :is(button:disabled,.btn:disabled){opacity:.62}
+body #modal:not(:has(.sky-auth)) .create-tiles button{box-shadow:inset 0 2px 3px white,0 3px 0 #99c2e3}
+body #modal:not(:has(.sky-auth)).chooser[open]{width:min(410px,95vw);transform:none}
+body #modal:not(:has(.sky-auth)).chooser[open] #modal-title{display:block}
+body #modal:not(:has(.sky-auth)) .dialog-actions{border-radius:18px}
+body #busy[open],body #entry-preload .entry-card{display:flex;flex-direction:column;align-items:stretch}
+body :is(#busy,#entry-preload .entry-card) .flight{order:1;flex-shrink:0;width:100%}
+body :is(#busy,#entry-preload .entry-card) p{order:2}
+@media(max-height:480px){
+ body #busy[open],body #entry-preload .entry-card{--topper:55px;padding-bottom:14px!important}
+ body :is(#busy,#entry-preload .entry-card) .flight{height:42px;margin-bottom:6px}
+ body :is(#busy,#entry-preload .entry-card) .flight:after{background-size:54px auto}
+}
+@media(min-width:1900px){
+ #page .dash.library .content{width:min(84%,1940px)}
+ #page .dash.library .mast{max-width:2240px}
+ #page .dash.library .content .clay-banner{max-width:510px}
+ #page .dash.library .chapter-head{min-height:232px}
+}
+@media(min-width:1051px){
+ #page .dash.library>.body{background-size:clamp(200px,18vw,570px) auto,clamp(210px,24vw,690px) auto,clamp(130px,12vw,460px) auto,100% min(100%,max(100vh,64vw));background-position:48% 96%,52% 64%,70% 45%,bottom center}
+}
+@media(min-width:2450px) and (min-height:1260px){
+ #page .library .content,#page .library .mast{zoom:1.22}
+}
+@media(min-width:3200px) and (min-height:1720px){
+ #page .library .content,#page .library .mast{zoom:1.5}
+}
+
+/* New covers preserve saved class keys. */
+#modal .themes label{border-radius:16px;background:#eff9ff;color:#143f69;box-shadow:inset 0 3px 4px white,0 3px 5px #194f8626;border:2px solid transparent}
+#modal .themes label:has(:checked){border-color:#247bcc;background:#d4edff}
+#modal .themes label:focus-within{outline:3px solid #085297;outline-offset:2px}
+#modal .themes .design{aspect-ratio:1.72;border-radius:11px}
+#page .library .room-card .room-banner::after{background:var(--scene) center/cover;width:31%;right:10%}
+#page .library .room-card .room-banner{padding-right:43%}
+
+/* Artwork is scoped separately from the wide scene at the top of each panel. */
+#page .library .vignette,body:has(.library) #modal .vignette,
+#page .library :is(.empty,.ct-empty,#no-matches)::before,#notice-list>p:only-child::before{
+ display:block;position:static;content:"";width:min(154px,80%);aspect-ratio:1;height:auto;
+ background:url(../assets/clay/empty.webp) var(--spot,100% 100%)/300% 300% no-repeat;
+ mix-blend-mode:normal;filter:drop-shadow(0 4px 4px #203f641a);margin:0 auto 6px;pointer-events:none
+}
+#page .library .v1{--spot:0% 0%}
+#page .library .v2{--spot:50% 0%}
+#page .library .v3{--spot:100% 0%}
+#page .library .v4,#notice-list>p:only-child,body:has(.library) #modal .v1{--spot:0% 50%}
+#page .library .v5,#page .library .v9,body:has(.library) .cal-empty{--spot:50% 50%}
+#page .library .v6,#page .library .ct-empty{--spot:100% 50%}
+#page .library .v7{--spot:0% 100%}
+#page .library .v8,#page .library .v0{--spot:50% 100%}
+#page .library .quiet .vignette,body:has(.library) #modal .cal-empty .vignette,#page .library .ct-empty::before{width:94px}
+#page .library :is(.empty,#no-matches,.chapter-empty,.quiet),#notice-list>p:only-child{text-align:center;color:#143961}
+#page .library .quiet{border:none;background:#f4faff;border-radius:17px}
+#page .library #no-matches{background:#fff9ed;padding:16px;border-radius:22px}
+
+/* Notifications */
+#page .library .mast .user button.word-bell{background:linear-gradient(#ecf9ff,#9edaff);box-shadow:inset 0 3px 3px white,inset 0 -3px 4px #458fca50,0 3px 0 #5b9ccc}
+#page .library .word-bell span:not(:empty){background:linear-gradient(#1678cf,#073e86);color:white;border:2px solid white;box-shadow:0 2px 5px #12397355;min-width:22px;line-height:15px}
+body #modal.compact-notices:not(:has(.sky-auth)),body #modal:has(.notice-preferences){--paper:#e1f3ff;width:min(550px,95vw)}
+#modal .notice-toolbar{border-color:#a9cee9;flex-wrap:wrap}
+#modal .notice-toolbar [data-unread]{color:#0c477d;font-weight:700}
+#modal .notice-actions .notice-tool,#modal .notice-preferences button,#modal #notice-list .notice-entry button[data-dismiss]{
+ min-width:42px;min-height:44px;color:#104779;background:linear-gradient(#f6fcff,#b5e0ff);border:0;border-radius:14px;
+ box-shadow:inset 0 2px 3px white,inset 0 -3px 5px #18659a2b,0 3px 0 #8db9da
+}
+#modal #notice-list .notice-entry{margin:12px 0;border:0;border-radius:20px;background:linear-gradient(#fff,#ebf7ff);box-shadow:inset 0 3px 4px white,inset 0 -4px 6px #3b80a720,0 4px 7px #22598625;grid-template-columns:minmax(0,1fr) 56px;align-items:center}
+#modal #notice-list .notice-entry.unread{background:linear-gradient(#d7efff,#b8e0ff);border-left:5px solid #1467b1}
+#modal #notice-list .notice-entry button[data-notice]{background:transparent;color:#143961}
+#modal #notice-list .notice-entry button[data-dismiss]{margin-right:9px;align-self:center}
+#modal #notice-list .notice-entry :is(strong,span,small){color:#163e69}
+#modal #notice-list .notice-entry.unread strong::before{content:"";display:inline-block;background:#095199;border-radius:50%;width:9px;height:9px;margin-right:6px}
+#modal .notice-preferences .notice-switch{border-color:#a1c6e7;color:#163e69;background:#eef8ff;padding:12px;border-radius:15px;margin-block:7px;box-shadow:0 3px 5px #11498022}
+#modal .notice-preferences input{accent-color:#0c5ba2}
+body #status:not(:empty){background-color:#d3eeff;box-shadow:inset 0 3px 4px white,inset 0 -4px 5px #75addf44,0 5px 0 #82b9e7,0 9px 20px #18395738}
+#modal .themes .design.Library,#page .library .room-banner.Library{--scene:url(../assets/clay/cover1.webp)}
+#modal .themes .design.Window,#page .library .room-banner.Window{--scene:url(../assets/clay/cover2.webp)}
+#modal .themes .design.Journal,#page .library .room-banner.Journal{--scene:url(../assets/clay/cover3.webp)}
+#modal .themes .design.Lavender,#page .library .room-banner.Lavender{--scene:url(../assets/clay/cover4.webp)}
+#modal .themes .design.Quill,#page .library .room-banner.Quill{--scene:url(../assets/clay/cover5.webp)}
+#modal .themes .design.Stories,#page .library .room-banner.Stories{--scene:url(../assets/clay/cover6.webp)}
+#modal .themes .design.Autumn,#page .library .room-banner.Autumn{--scene:url(../assets/clay/cover7.webp)}
+#modal .themes .design.Sky,#page .library .room-banner.Sky{--scene:url(../assets/clay/cover8.webp)}
+#modal .themes .design.Royal,#page .library .room-banner.Royal{--scene:url(../assets/clay/cover9.webp)}
+#modal .themes .design.Sunrise,#page .library .room-banner.Sunrise{--scene:url(../assets/clay/cover10.webp)}

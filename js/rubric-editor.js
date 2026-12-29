@@ -1,3 +1,4 @@
+import {ask} from "./dialogs.js?v=66";
 import {rubricFor} from "./assessment.js?v=55";
 import {sheetJS} from "./sf1.js";
 const clean=v=>String(v??"").trim();
@@ -47,14 +48,14 @@ export function bindRubric(f,{tool,toast,onChange}){
   const [name,points]=row.querySelectorAll("input");name.value=v.text||"";points.value=v.points??"";row.querySelector("textarea").value=v.description||"";box.append(row);return row;
  }
  function replace(kind,list=[]){current=kind;type.value=kind;box.replaceChildren();root.querySelector(".rubric-heading span").textContent=kind==="holistic"?"Performance level":"Criterion";root.querySelector("[data-action=addCriterion]").lastChild.textContent=kind==="holistic"?"Add level":"Add criterion";note.textContent=kind==="holistic"?"Choose one level for the whole work. The highest level sets total points.":"Score each criterion separately; points are added.";list.forEach(add);if(!list.length){add();add()}onChange();}
- type.addEventListener("change",()=>{const next=type.value;if(rows().some(r=>clean(r.text)||clean(r.points)||clean(r.description))&&!confirm("Switch rubric type and clear the current rows?")){type.value=current;return}replace(next)});
+ type.addEventListener("change",async()=>{const next=type.value;if(rows().some(r=>clean(r.text)||clean(r.points)||clean(r.description))&&!await ask("Switch rubric type?", "This clears the current rubric rows.", "Switch type")){type.value=current;return}replace(next)});
  file.addEventListener("change",async()=>{const selected=file.files[0];if(!selected)return;file.disabled=true;try{
   if(selected.size>5*1024*1024)throw Error("Choose a rubric workbook smaller than 5 MB.");
   const XLSX=await sheetJS(),book=XLSX.read(await selected.arrayBuffer(),{type:"array"});
   const name=book.SheetNames.find(s=>s.toLowerCase()===current)||book.SheetNames[0];
   const list=parseRubricRows(XLSX.utils.sheet_to_json(book.Sheets[name],{header:1,defval:"",blankrows:false,raw:true}),current);
   normalizeRubric(list,current);if(!list.length)throw Error("The rubric has no rows.");
-  if(rows().some(r=>clean(r.text)||clean(r.points)||clean(r.description))&&!confirm("Replace your current rubric with the imported rows?"))return;
+  if(rows().some(r=>clean(r.text)||clean(r.points)||clean(r.description))&&!await ask("Replace rubric?", "The imported rows will replace your current criteria.", "Replace"))return;
   replace(current,list);toast("Rubric imported. Review the rows before publishing.");
  }catch(e){toast(e.message||"Unable to import rubric.")}finally{file.value="";file.disabled=false}});
  const download=root.querySelector("[data-rubric-download]");

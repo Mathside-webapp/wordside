@@ -1,5 +1,5 @@
 import {previewMaterial,mountMaterial} from "./material-viewer.js?v=59";
-import {bindRubric,rubricPreview} from "./rubric-editor.js?v=57";
+import {bindRubric,rubricPreview} from "./rubric-editor.js?v=66";
 import {bindRich,richMarkup,richHTML,loadInlineImages,MATERIAL_LIMIT} from "./rich-passage.js";
 import {filesIn} from "./r2-storage.js?v=57";
 import {shuffleArray} from "./assessment.js?v=55";
@@ -221,7 +221,7 @@ export function coursework({
           input.focus();
           return;
         }
-        start("journal");
+        start("competency");
         b.disabled = true;
         get("button:not([type])").disabled = true;
         try {

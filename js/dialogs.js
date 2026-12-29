@@ -6,6 +6,7 @@ export function ask(title,detail,accept="Continue"){
   dlg.querySelector("h2").textContent=title;
   dlg.querySelector("p").textContent=detail;
   dlg.querySelector(".primary").textContent=accept;
+  if (/^(Remove|Delete|Clear|Replace|Switch|Decline)\b/i.test(title)) dlg.querySelector(".primary").setAttribute("data-destructive","");
   dlg.querySelector("form").onsubmit=e=>e.stopPropagation();
   dlg.onclose=()=>{dlg.remove();resolve(dlg.returnValue==="ok")};
   document.body.append(dlg);dlg.showModal();
