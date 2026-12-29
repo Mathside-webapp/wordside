@@ -341,9 +341,16 @@ const work = () =>
 const key = (id) =>
   "draft:" + me.id + ":" + id + ":" + lastVersion(id)+(assignment(id)?.question_revision?":q"+assignment(id).question_revision:"");
 const empty = (text) => `<p class="empty">${text}</p>`;
+function skyArt(n){
+ return '<i aria-hidden="true" class="sky-art" style="background-position:'+n%3*50+'% '+Math.floor(n/3)*50+'%"></i>';
+}
 function row(title, sub, label, action, id, i = "book-open") {
   const tone=/missed|overdue/i.test(label)?"miss":/late|revise|draft|requested/i.test(label)?"attention":/submitted|graded|^\d.*\/|^v\d.*\//i.test(label)?"done":"open";
-  return `<button class="task" data-tone="${tone}" data-action="${action}" data-value="${esc(id)}"><span class="badge">${icon(i)}</span><span><b>${esc(title)}</b><small>${sub}</small></span><strong>${esc(label)}</strong>${icon("chevron-right", 16)}</button>`;
+  const item=me.role==="student"&&action==="task"?assignment(id):null;
+  const performance=item?.kind==="Performance task";
+  const tag=item?'<span class="kind-chip '+(performance?'pt':'activity')+'">'+(performance?'Performance task':'Activity')+'</span>':'';
+  const art=me.role==="student"?skyArt(action==="response"?3:performance?2:1):icon(i);
+  return `<button class="task" data-tone="${tone}" data-action="${action}" data-value="${esc(id)}"><span class="badge">${art}</span><span>${tag}<b>${esc(title)}</b><small>${sub}</small></span><strong>${esc(label)}</strong>${icon("chevron-right", 16)}</button>`;
 }
 function task(a,group=[a]) {
   if(!Array.isArray(group))group=[a];
@@ -366,7 +373,7 @@ function task(a,group=[a]) {
   const cleared=!isTeacher()&&!s&&clearedAttempt(a.id);
   return row(
     a.title,
-    (a.kind === "Activity" ? esc(a.category) : "Performance task") + (me.role==="student"?" · "+esc(modes[a.team_mode]||"Individual"):"") +
+    (a.kind === "Activity" || me.role==="student" ? esc(a.category||"Classwork") : "Performance task") + (me.role==="student"?" · "+esc(modes[a.team_mode]||"Individual"):"") +
       " · " +
       fmt(a.due_at)+(cleared?'<span class="cleared-reason">Submission cleared · '+esc(cleared.cleared)+'</span>':""),
     cleared?"Submit again":state,
@@ -525,7 +532,7 @@ function studyHome(){
  const list=all.filter(a=>studioGroups.findIndex(g=>g[2].includes(a.category))===i);
  return '<button type="button" class="studio-link" data-action="openStudio" data-value="'+i+'"><span class="studio-cover"></span><span>'+icon(symbol)+' '+title+'</span><small>'+list.filter(a=>due.includes(a)).length+' pending · '+list.length+' assigned</small></button>'
  }).join("");
- return '<div class="study-start"><div class="academy"><small>'+esc(new Date().toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric",timeZone:"Asia/Manila"}))+'</small><h1>Welcome, '+esc(me.name)+'</h1><p>'+ (next?due.length+' pending · '+esc(next.title):'You’re all caught up.')+'</p>'+(next?btn("Open task","task",next.id,"btn primary","arrow-right"):btn("My tasks","nav","Tasks","btn primary","clipboard-list"))+'</div><div class="study-queue">'+panel("Up next",[next,...due.filter(a=>a!==next)].filter(Boolean).slice(0,2).map(task).join("")||empty("No pending work."))+btn("All tasks","nav","Tasks","btn","arrow-right")+'</div></div><h2>Learning studios</h2><div class="studio-shelf">'+shelves+'</div><div class="cols"><div>'+panel("Recently submitted",work().slice(0,3).map(response).join("")||empty("Your submissions will appear here."))+btn("View grades","nav","Grades","btn","file-text")+'</div><div>'+panel("Teacher feedback",feedback.slice(0,3).map(response).join("")||empty("Your teacher’s comments will appear here."))+btn("View feedback","nav","Feedback","btn","message-square")+'</div></div>'
+ return '<div class="study-start"><div class="academy"><small>'+esc(new Date().toLocaleDateString("en-PH",{weekday:"long",month:"long",day:"numeric",timeZone:"Asia/Manila"}))+'</small><h1>Hello, '+esc(me.name.trim().split(/\s+/)[0])+'!</h1><p>'+ (next?due.length+' pending · '+esc(next.title):'You’re all caught up.')+'</p>'+(next?btn("Open task","task",next.id,"btn primary","arrow-right"):btn("My tasks","nav","Tasks","btn primary","clipboard-list"))+'</div><div class="study-queue">'+panel("Up next",[next,...due.filter(a=>a!==next)].filter(Boolean).slice(0,2).map(task).join("")||empty("No pending work."))+btn("All tasks","nav","Tasks","btn","arrow-right")+'</div></div><h2>Learning studios</h2><div class="studio-shelf">'+shelves+'</div><div class="cols"><div>'+panel("Recently submitted",work().slice(0,3).map(response).join("")||empty("Your submissions will appear here."))+btn("View grades","nav","Grades","btn","file-text")+'</div><div>'+panel("Teacher feedback",feedback.slice(0,3).map(response).join("")||empty("Your teacher’s comments will appear here."))+btn("View feedback","nav","Feedback","btn","message-square")+'</div></div>'
 }
 function quickIcon(label,action,symbol,value=""){
  return '<button type="button" class="quick-icon" title="'+esc(label)+'" aria-label="'+esc(label)+'" data-action="'+action+'" data-value="'+esc(value)+'">'+icon(symbol,20)+'</button>';
@@ -550,25 +557,60 @@ function studentProfile(){
  return '<div class="student-profile"><section><div class="portrait-disc">'+(pic?'<img src="'+esc(pic)+'" alt="">':esc(me.name.slice(0,1)))+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Edit profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?btn("Notification settings","notificationPreferences","","btn","settings-2"):"")+btn("Check for updates","checkVersion","","btn","refresh-cw")+btn("Sign out","logout")+'</section></div>';
 }
 function studentShell(nav){
- const logo=brand.replace('class="brand" data-screen="0"','type="button" class="brand academy-logo" data-action="nav" data-value="Home" aria-label="Wordside home"');
- const mobile=matchMedia("(max-width: 900px)");
- const portrait=photoFor(me.id);
- page.innerHTML='<div class="dash student enchanted" data-panel="'+esc(section)+'"><button class="academy-shade" aria-label="Close menu" tabindex="-1"></button><aside id="academy-menu" aria-label="Student navigation"><div>'+logo+'<button class="academy-close" aria-label="Close menu">'+icon("x")+'</button></div>'+nav+btn("Sign out","logout","","navitem","log-out")+'</aside><div class="body"><header class="mast"><button class="academy-menu" title="Toggle navigation" aria-controls="academy-menu" aria-label="Toggle navigation">'+icon("menu",23)+'</button>'+logo+'<strong>'+esc(section)+'</strong><div class="user">'+notices.bell()+'<button aria-label="Refresh" data-action="refresh" title="Refresh" class="academy-refresh">'+icon("refresh-cw")+'</button><button class="avatar" title="Account" data-action="nav" data-value="Account" aria-label="Account">'+(portrait?'<img class="learner-photo" src="'+esc(portrait)+'" alt="">':esc(me.name.slice(0,1)))+'</button></div></header><div class="content">'+studentFrame()+'</div></div></div>';
- const root=$(".enchanted"),toggle=root.querySelector(".academy-menu"),side=root.querySelector("aside"),body=root.querySelector(".body");
- function set(open){root.classList.toggle("expanded",open);side.inert=!open;body.inert=mobile.matches&&open;toggle.setAttribute("aria-expanded",String(open))}
- function close(){set(false);toggle.focus()}
- set(!mobile.matches&&sessionStorage.getItem("academy-collapse")!=="yes");
- toggle.onclick=()=>{const open=side.inert;set(open);if(mobile.matches&&open)side.querySelector(".academy-close").focus();if(!mobile.matches)sessionStorage.setItem("academy-collapse",open?"no":"yes")};
- root.querySelector(".academy-close").onclick=root.querySelector(".academy-shade").onclick=close;
- root.onkeydown=e=>{if(e.key==="Escape"&&!side.inert&&mobile.matches)close()};
- root.querySelector(".navitem.active")?.setAttribute("aria-current","page");
- if(section==="Calendar"){const box=root.querySelector("#student-calendar .month");if(box)bindCalendar(box,studentCalendarDay,studentCalendarRoom)}
+ const mobile=matchMedia("(max-width:900px)");
+ const portrait=photoFor(me.id),key="wordside:character:"+me.id;
+ const profile=String(me.gender||me.sex||"").toLowerCase();
+ const choice=localStorage.getItem(key)||(me.roster_group===0?'boy':me.roster_group===1?'girl':/^(female|f)$/.test(profile)?"girl":/^(male|m)$/.test(profile)?"boy":"owl");
+ const picture=choice==="girl"?"clay/kid1":choice==="boy"?"clay/kid0":"sky/owl";
+ const logo='<button class="sky-logo" data-action="nav" data-value="Home"><img src="./assets/sky/owl.webp" alt="">Wordside</button>';
+ page.innerHTML=`<div class="dash student enchanted sky-student" data-panel="${esc(section)}">
+ <button class="academy-shade" aria-label="Close menu" tabindex="-1"></button>
+ <aside id="academy-menu"><button class="academy-close" aria-label="Close menu">${icon("x")}</button></aside>
+ <div class="body"><header class="mast">${logo}<nav aria-label="Student navigation">${nav}<button class="more-sky" aria-controls="academy-menu" aria-expanded="false"><span>•••</span>More</button></nav>
+ <div class="user">${notices.bell()}<button aria-label="Refresh" data-action="refresh" title="Refresh" class="academy-refresh">${icon("refresh-cw")}</button>
+ <button class="avatar" title="Account" data-action="nav" data-value="Account" aria-label="Account">${portrait?'<img class="learner-photo" src="'+esc(portrait)+'" alt="">':esc(me.name.slice(0,1))}</button></div></header>
+ <div class="content">${studentFrame()}</div></div></div>`;
+ const root=$(".sky-student"),side=root.querySelector("aside"),bar=root.querySelector("nav"),toggle=bar.lastElementChild;
+ const links=[...bar.querySelectorAll(".navitem")];
+ function clay(n){
+  return '<i aria-hidden="true" class="sky-icon" style="background-position:'+n%4*100/3+'% '+[3.4,36.7,70,100][n>>2]+'%"></i>';
+ }
+ links.forEach((link,i)=>{
+  link.innerHTML=clay([0,3,5,14,6,13,9][i])+student[i];
+  if(section===student[i])link.setAttribute("aria-current","page")
+ });
+ root.querySelector(".word-bell svg")?.replaceWith(document.createRange().createContextualFragment(clay(10)));
+ function set(open){
+  root.classList.toggle("expanded",open);side.inert=!open;toggle.setAttribute("aria-expanded",String(open));
+  if(open)side.firstElementChild.focus();
+ }
+ function arrange(){
+  links.forEach((link,i)=>{if(mobile.matches&&i>=4)side.append(link);else bar.insertBefore(link,toggle)});
+  set(false)
+ }
+ arrange();
+ toggle.classList.toggle("active",student.indexOf(section)>=4);
+ toggle.onclick=()=>set(side.inert);
+ const close=()=>{set(false);toggle.focus()};
+ side.firstElementChild.onclick=root.querySelector(".academy-shade").onclick=close;
+ root.onkeydown=e=>{if(e.key==="Escape"&&!side.inert)close()};
  if(window.academyResize)window.academyResize.abort();
  window.academyResize=new AbortController();
- mobile.addEventListener("change",()=>set(!mobile.matches),{signal:window.academyResize.signal});
+ mobile.addEventListener("change",arrange,{signal:window.academyResize.signal});
+ const hero=root.querySelector(".academy,.study-title");
+ if(hero){
+  const idx=student.indexOf(section);
+  hero.insertAdjacentHTML("beforeend",idx===0||idx===6?'<img class="sky-person" src="./assets/'+picture+'.webp" alt="">':skyArt([0,1,4,3,5,6][idx]));
+ }
+ const prefs=root.querySelector(".student-profile section:last-child");
+ if(prefs){
+  prefs.insertAdjacentHTML("beforeend",'<label>Classroom character<select><option value="owl">Owl</option><option value="boy">Boy</option><option value="girl">Girl</option></select></label>');
+  const selector=prefs.querySelector("select");selector.value=choice;
+  selector.onchange=()=>{localStorage.setItem(key,selector.value);studentShell(nav)}
+ }
+ if(section==="Calendar"){const box=root.querySelector("#student-calendar .month");if(box)bindCalendar(box,studentCalendarDay,studentCalendarRoom)}
  scrollTo(0,0)
 }
-
 function dashboard() {
   if(me.role==="student") return studyHome();
   const t = isTeacher(),
@@ -839,7 +881,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=71;
+const WORDSIDE_RELEASE=72;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
