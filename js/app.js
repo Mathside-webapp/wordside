@@ -25,7 +25,7 @@ import {
   updateConfirmation,
   registrationStep,
 } from "./access.js?v=62";
-import { home, brand, icon, art } from "./home.js?v=62";
+import { home, brand, icon, art } from "./home.js?v=63";
 import {
   api,
   demo,
@@ -227,12 +227,20 @@ function theme() {
   document.body.classList.remove("night");
   document.body.classList.toggle("student-lavender",!!section&&me?.role==="student");
 }
+function setScenery(paused) {
+  const control = page.querySelector(".sky-pause");
+  if (!control) return;
+  control.closest(".sky").classList.toggle("paused",paused);
+  control.title = paused ? "Play scenery" : "Pause scenery";
+  control.setAttribute("aria-label",control.title);
+}
 function landing() {
   countSnapshot=null;liveSubmissionCount=0;
   notices.reset();
   section = "";
   theme();
   page.innerHTML = home();
+  setScenery(sessionStorage.getItem("wordside:scenery") === "off");
 
   scrollTo(0, 0);
 }
@@ -839,7 +847,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=62;
+const WORDSIDE_RELEASE=63;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1440,6 +1448,12 @@ document.onclick = async (e) => {
   const waiting = ["refresh", "logout", "demo"].includes(action)||(action==="nav"&&v==="Submissions"&&section&&me?.role==="teacher"&&!!api);
   if (waiting) start(action === "demo" ? "login" : action);
   try {
+    if (action === "sky-motion") {
+      const paused = !b.closest(".sky").classList.contains("paused");
+      setScenery(paused);
+      sessionStorage.setItem("wordside:scenery", paused ? "off" : "on");
+      return;
+    }
     if (screen != null) {
       if (+screen === 0 && !section) {
         scrollTo({ top: 0 });
