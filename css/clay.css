@@ -351,56 +351,6 @@ body #busy[open]::before,body #release-notice[open]::before{display:none}
 body #busy[open] #busy-title{background:none;box-shadow:none;padding:0;margin:0}
 body #busy[open] p{margin:0}
 body #busy[open] .flight{height:128px;margin:5px auto;background:none;box-shadow:none;border-radius:0}
-#busy .flight>div{display:none;position:absolute;filter:drop-shadow(0 4px 2px #80442526)}
-#busy:not([data-scene=plane]) .flight:after{display:none}
-#busy[data-scene=plane] .flight{height:78px}
-#busy[data-scene=door] .school,#busy[data-scene=mail] :is(.courier,.letter,.mailbox),#busy[data-scene=bin] :is(.basket,.scrap){display:block}
-.school{left:50%;bottom:12px;translate:-50%;width:134px;height:79px;border-radius:10px;background:linear-gradient(#ffde85,#ffb75c);box-shadow:inset 0 -5px 5px #b7603655,0 5px #bf7546;perspective:180px}
-.school:before,.school:after,.school i:before,.courier:before,.courier:after,.mailbox:before,.mailbox:after,.basket:before{content:"";position:absolute}
-.school:before{inset:-28px -10px auto;height:36px;border-radius:50% 50% 9px 9px;background:radial-gradient(circle at 50% 48%,#fff6dc 8px,#a63739 9px 11px,transparent 12px),linear-gradient(#ff9982,#d94c42);box-shadow:0 4px 3px #9d392b55}
-.school:after{left:11px;top:26px;width:23px;height:26px;border:3px solid ivory;border-radius:9px;background:linear-gradient(130deg,#4e93db,#b0eaff);box-shadow:83px 0 0 -3px #76bcf4,83px 0 ivory}
-.school i{z-index:2;position:absolute;bottom:0;left:46px;width:42px;height:58px;border-radius:13px 13px 0 0;background:radial-gradient(ellipse at bottom,#fff,#ffe897);box-shadow:0 0 0 4px #bf743e}
-.school i:before{inset:0;border-radius:inherit;transform-origin:left;background:radial-gradient(circle at 80% 61%,#ffe574 3px,#996126 4px,transparent 5px),linear-gradient(#59baf8,#1664bd);box-shadow:inset 2px 3px 4px #ffffff90,inset -3px -4px 5px #123c7944;animation:welcome-door 3s ease-in-out infinite}
-@keyframes welcome-door{0%,10%,100%{transform:rotateY(0)}45%,78%{transform:rotateY(-94deg)}}
-#busy .flight:has(.school){perspective:400px}
-.school,.school i{transform-style:preserve-3d}
-.courier{width:46px;height:39px;border-radius:55% 55% 50% 65%;background:radial-gradient(circle at 73% 31%,#142448 3px,transparent 4px),radial-gradient(circle at 70% 100%,#ffefcc 38%,transparent 40%),linear-gradient(#69cfff,#2174ce);animation:deliver 3.4s infinite}
-.courier:before{width:33px;height:21px;background:linear-gradient(#86deff,#3486dc);border-radius:80% 12% 72% 45%;left:-10px;top:11px;transform-origin:right;animation:flap .32s infinite alternate}
-.courier:after{right:-10px;top:14px;border-left:13px solid orange;border-block:6px solid transparent}
-.letter{z-index:1;border:1px solid #db8743;width:30px;height:21px;border-radius:5px;background:linear-gradient(35deg,transparent 47%,#ffba75 49% 53%,transparent 55%) left/50% 100% no-repeat,linear-gradient(-35deg,transparent 47%,#ffba75 49% 53%,transparent 55%) right/50% 100% no-repeat,#ffeed5;animation:letter-drop 3.4s infinite}
-.mailbox{left:74%;top:58px;width:56px;height:43px;background:linear-gradient(#ff9984,#d44538);border-radius:21px 21px 6px 6px;box-shadow:inset -7px -4px 6px #9a282c66}
-.mailbox:before{top:16px;left:5px;width:34px;height:9px;border-radius:6px;background:#692432}
-.mailbox:after{top:100%;left:22px;height:21px;width:12px;background:linear-gradient(90deg,#b76c38,#ffb75c)}
-@keyframes flap{from{rotate:43deg}to{rotate:-34deg}}
-@keyframes deliver{0%{left:-60px;top:38px}30%{top:8px}55%,70%{left:calc(74% - 47px);top:27px}100%{left:110%;top:-20px}}
-@keyframes letter-drop{0%{left:-22px;top:60px}30%{top:30px}55%{left:calc(74% - 9px);top:49px}68%{left:calc(74% + 7px);top:68px;scale:1 .4}74%,100%{left:calc(74% + 7px);top:68px;scale:0}}
-.basket{bottom:10px;left:65%;width:52px;height:53px;border-radius:5px 5px 15px 15px;background:repeating-linear-gradient(90deg,#ffffff29 0 4px,transparent 4px 10px),linear-gradient(90deg,#2785d3,#84ceff,#2160ac)}
-.basket:before{inset:-6px -5px auto;height:11px;border-radius:9px;background:linear-gradient(#94d9ff,#1564b1)}
-.scrap{clip-path:polygon(7% 15%,37% 0,57% 7%,80% 4%,100% 35%,92% 54%,100% 75%,68% 100%,48% 91%,23% 98%,0 65%,9% 44%);width:33px;height:32px;border-radius:42% 64% 37% 55%;background:conic-gradient(#ffe7bc,#fff,#d4beac,#fff,#eedabb,#fff,#c5b7a8,#fff);box-shadow:inset -4px -5px 4px #85543433;animation:toss-paper 2.4s infinite}
-@keyframes toss-paper{0%{left:8%;top:70px;scale:1.35;border-radius:3px;opacity:0}17%{left:10%;top:63px;opacity:1}47%{top:5px;left:45%}64%{left:calc(65% + 9px);top:32px}78%,100%{left:calc(65% + 9px);top:75px;rotate:480deg}}
-@media(prefers-reduced-motion:reduce){#busy .flight * ,#busy .flight *:before{animation:none!important}.courier{left:30%;top:22px}.letter{left:49%;top:46px}.scrap{left:44%;top:20px}.school i:before{transform:rotateY(-70deg)}}
-
-/* Sculpted surfaces and soft contact shadows on the moving pieces. */
-#busy .flight>div{filter:drop-shadow(0 5px 3px #71422132)}
-#busy .school,#busy .school:before,#busy .mailbox,#busy .basket,#busy .basket:before,#busy .courier,#busy .courier:before,#busy .letter{
- box-shadow:inset 2px 3px 4px #ffffffab,inset -3px -5px 6px #55202d42,inset 0 -2px 2px #76353642,0 3px 3px #79453725
-}
-#busy .school{background:radial-gradient(ellipse at 48% 34%,#ffe899,#ffc469 70%,#ea9248);border-radius:14px}
-#busy .school:before{background:radial-gradient(circle at 50% 48%,#fffaea 6px,#ffdfac 9px,#b54036 10px,transparent 12px),radial-gradient(ellipse at 45% 20%,#ff9d77,#ed6350 65%,#bb443d)}
-.school i:after{content:"";position:absolute;inset:auto -12px -5px;height:7px;border-radius:8px;background:linear-gradient(#ffedc0,#d08c50);box-shadow:0 2px 3px #80412844}
-#busy .courier{background:radial-gradient(circle at 74% 29%,white 1px,transparent 1.5px),radial-gradient(circle at 73% 31%,#12253e 3px,transparent 4px),radial-gradient(circle at 67% 104%,#fff3ce 30%,#ffcf91 40%,transparent 42%),radial-gradient(ellipse at 45% 18%,#8ae3ff,#429cec 57%,#17519d)}
-.courier i{position:absolute;left:24px;top:14px;width:8px;height:5px;background:#ffa98c;border-radius:50%}
-#busy .courier:after{border:none;width:13px;height:8px;border-radius:3px 90% 55% 5px;background:linear-gradient(#ffd45d,#eb811d);right:-9px}
-#busy .letter{box-shadow:inset 0 2px 3px white,inset 0 -3px 3px #b3693d44,0 2px 3px #82432340}
-.letter:before{content:"";position:absolute;left:10px;top:7px;width:8px;height:8px;border-radius:50%;background:radial-gradient(circle at 34% 25%,#ff9874,#cd3a29);box-shadow:0 1px 2px #88473055}
-#busy .mailbox{background:radial-gradient(ellipse at 32% 22%,#ffb197,#ff7358 55%,#bd4033);border-radius:20px 20px 10px 10px}
-.mailbox:before{box-shadow:inset 0 3px 3px #411b21,0 2px 2px #ffb599}
-#busy .basket{background:repeating-linear-gradient(90deg,#ffffff05 0,#ffffff66 4px,#1669be22 8px),radial-gradient(ellipse at 35% 12%,#90dcff,#408ed9 68%,#20559d)}
-#busy .basket:before{background:linear-gradient(#b7ecff,#639feb)}
-#busy .scrap{clip-path:none;background:radial-gradient(ellipse at 32% 32%,#fffaf1 22%,#edd8bd 33%,transparent 36%),radial-gradient(ellipse at 71% 62%,#fff7df 20%,#ebcfac 34%,transparent 38%),radial-gradient(ellipse at top,#fff9ed,#dab995);box-shadow:inset 2px 3px 4px white,inset -3px -5px 5px #a2724944;animation:toss-paper 2.4s infinite,crumple 2.4s infinite}
-@keyframes crumple{0%,9%{border-radius:5px;background:#fff9ed;transform:scale(1.08,1.35)}22%{border-radius:36% 63% 40% 62%;transform:scale(.72,.6)}32%,100%{border-radius:54% 36% 57% 43%;transform:scale(.95)}}
-#busy .flight:after{filter:drop-shadow(0 4px 3px #a05b3438)}
-@media(prefers-reduced-motion:reduce){#busy .scrap{animation:none!important}}
 
 body dialog#release-notice[open] #release-title:focus{outline:none!important}
 body dialog#release-notice[open] .release-actions button.btn[data-action]{
@@ -409,4 +359,47 @@ body dialog#release-notice[open] .release-actions button.btn[data-action]{
 }
 body dialog#release-notice[open] .release-actions button.btn[data-action]:focus-visible{
  outline:2px solid #654729!important;outline-offset:2px
+}
+
+/* Transparent stop-motion miniatures, one object per sprite cell. */
+body #busy[open] .flight{height:158px;width:min(100%,340px);overflow:hidden;align-self:center}
+#busy .flight:after{content:none}
+#busy .flight>div{
+ display:none;position:absolute;left:50%;top:50%;width:100px;aspect-ratio:1;
+ background:url(../assets/clay/motion71.webp) 0 0/300% 300% no-repeat;
+ filter:drop-shadow(0 4px 3px #743e262d)
+}
+#busy:is([data-scene=door],[data-scene=exit]) .school{
+ display:block;width:158px;transform:translate(-50%,-50%);animation:school-open .86s steps(1) both
+}
+#busy[data-scene=exit] .school{animation-direction:reverse}
+@keyframes school-open{0%{background-position:0 0}30%{background-position:50% 0}66%,100%{background-position:100% 0}}
+#busy[data-scene=mail] .mailbox{display:block;left:66%;top:21%;width:34%;background-position:100% 50%}
+#busy[data-scene=mail] .courier{display:block;width:34%;background-position:0 50%;animation:wingbeat .38s steps(1) infinite,bring-mail 2.75s ease-in-out infinite,deliver-letter 2.75s steps(1) infinite}
+@keyframes deliver-letter{72%,100%{clip-path:polygon(0 0,100% 0,100% 47%,83% 54%,78% 56%,66% 61%,67% 100%,0 100%)}}
+@keyframes wingbeat{50%{background-position:50% 50%}}
+@keyframes bring-mail{
+ 0%{left:-17%;top:22%;transform:rotate(-10deg)}
+ 34%{left:20%;top:1%;transform:rotate(-6deg)}
+ 62%,76%{left:44%;top:3%;transform:rotate(4deg)}
+ 100%{left:60%;top:-85%;transform:rotate(-18deg)}
+}
+#busy[data-scene=bin] .basket{display:block;left:59%;top:33%;width:32%;background-position:50% 100%;animation:bin-bounce 2s infinite;transform-origin:center bottom}
+#busy[data-scene=bin] .scrap{display:block;width:16%;background-position:0 100%;animation:paper-arc 2s infinite}
+@keyframes paper-arc{
+ 0%{left:5%;top:54%;transform:rotate(0);opacity:0}
+ 12%{left:9%;top:52%;opacity:1;animation-timing-function:ease-out}
+ 42%{left:42%;top:3%;animation-timing-function:ease-in}
+ 63%{left:66%;top:24%;transform:rotate(360deg) scale(.93);opacity:1}
+ 74%,100%{left:67%;top:42%;transform:rotate(440deg) scale(.46);opacity:0}
+}
+@keyframes bin-bounce{0%,68%,90%,100%{transform:none}76%{transform:translateY(2px) rotate(5deg)}83%{transform:rotate(-3deg)}}
+#busy[data-scene=plane] .glider{display:block;background-position:100% 100%;top:19%;animation:glide-right 2.4s linear infinite}
+@keyframes glide-right{from{left:-31%;transform:translateY(24px)}to{left:101%;transform:translateY(-22px)}}
+@media(prefers-reduced-motion:reduce){
+ body #busy[open] .flight>div{animation:none}
+ #busy[data-scene=door] .school{background-position:100% 0}
+ #busy[data-scene=mail] .courier{left:20%;top:10%}
+ #busy[data-scene=bin] .scrap{left:34%;top:18%}
+ #busy[data-scene=plane] .glider{transform:translateX(-50%)}
 }

@@ -11,7 +11,6 @@ import {reviewTools,annotate,reviewImages,feedbackPicker,bindFeedback} from "./r
 import {inbox,groupWork} from "./inbox.js?v=24";
 import {ask} from "./dialogs.js?v=66";
 import { collaborative, modes, manageTeam } from "./teams.js?v=49";
-import { sectionPicker } from "./sections.js?v=18";
 import { tracker, progressRows } from "./tracker.js?v=58";
 import {rosterEditor} from "./sf1.js?v=53";
 import { coursework, scheduled } from "./coursework.js?v=66";
@@ -25,7 +24,7 @@ import {
   loadingMessage,
   updateConfirmation,
   registrationStep,
-} from "./access.js?v=68";
+} from "./access.js?v=71";
 import { home, brand, icon, art } from "./home.js?v=65.2";
 import {
   api,
@@ -840,7 +839,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=70;
+const WORDSIDE_RELEASE=71;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -944,7 +943,7 @@ function teacherContent() {
     const items = groupWork(tasks().filter(a=>a.kind===(section==="Activities"?"Activity":"Performance task")));
     return (
       teacherHeading(section, `${items.length} ${"total"}`) +
-      `<div class="work-controls"><div class="section-picker" id="browse-rooms"></div><input type="search" id="work-search" aria-label="Search work" placeholder="Search title or instructions"><select id="work-state" aria-label="Publication status"><option value="">All posts</option><option value="posted">Published</option><option value="scheduled">Scheduled</option></select><select id="work-sort" aria-label="Sort work"><option value="newest">Newest</option><option value="name">Name A–Z</option><option value="due">Deadline</option></select>
+      `<div class="work-controls"><input type="search" id="work-search" aria-label="Search work" placeholder="Search title or instructions"><select id="work-state" aria-label="Publication status"><option value="">All posts</option><option value="posted">Published</option><option value="scheduled">Scheduled</option></select><select id="work-sort" aria-label="Sort work"><option value="newest">Newest</option><option value="name">Name A–Z</option><option value="due">Deadline</option></select>
        ${btn(section==="Activities"?"Create activity":"Create performance task","new","","btn primary panel-create","plus")}</div><p hidden id="no-matches">No matching work.</p>` +
       (items.length
         ? `<div class="chapter-grid task-grid">${items.map(group=>{const a=group[0];return `<section class="chapter-card assessment-card" data-room="${group.map(t=>t.class_id).join(",")}" data-work-ids="${group.map(t=>t.id).join(",")}" data-assessment="${esc(a.id)}"><div class="assessment-top">${icon(a.category === "Writing" ? "feather" : "book-open", 24)}<span>${esc(a.kind)}${collaborative(a)?" · "+modes[a.team_mode]:""}</span></div><h2><button type="button" data-action="task" data-value="${esc(a.id)}" class="assessment-link">${esc(a.title)}</button></h2><p>${scheduled(a) ? "Scheduled · " + fmt(a.publish_at) + "<br>" : ""}${a.kind === "Activity" ? esc(a.category) + " · " : ""}${group.map(t=>cname(cls(t.class_id))).join(" · ")}</p><div class="assessment-foot"><span>${icon("calendar-days", 16)} ${fmt(a.due_at)}</span>${tool("Open classwork", "task", a.id, "arrow-right")}</div></section>`}).join("")}</div>`
@@ -1098,16 +1097,14 @@ function mountTools(){
  }
  decorateTeacher($(".dash.teacher.library"),teacher.indexOf(section));
  tracker($("#progress-panel"),{data,esc,btn,submit,api,demo,show,fail,refresh:async()=>{modal.close();await load(me.role);render();toast("Links saved")}});
- const root=$("#browse-rooms");
- if(!root)return;
+ if(!$("#work-search"))return;
  const cards=Array.from(document.querySelectorAll(".task-grid [data-room]"));
- let selected=new Set(),query="";
  function apply(){
   const q=$("#work-search").value.trim().toLowerCase(),state=$("#work-state").value,sort=$("#work-sort").value;
   cards.forEach(card=>{
-   const rooms=card.dataset.room.split(",").map(cls),a=assignment(card.dataset.assessment);
+   const a=assignment(card.dataset.assessment);
    const searchable=(card.textContent+" "+a.prompt+" "+a.competency).toLowerCase();
-   card.hidden=!(selected.size?rooms.some(c=>selected.has(c.id)):rooms.map(c=>c.name+" grade "+c.grade+" "+c.year).join(" ").toLowerCase().includes(query))||!searchable.includes(q)||!!state&&(scheduled(a)!==(state==="scheduled"));
+   card.hidden=!searchable.includes(q)||!!state&&(scheduled(a)!==(state==="scheduled"));
   });
   if(cards.length)cards.slice().sort((x,y)=>{
    const a=assignment(x.dataset.assessment),b=assignment(y.dataset.assessment);
@@ -1116,9 +1113,7 @@ function mountTools(){
   $("#no-matches").hidden=!cards.length||cards.some(c=>!c.hidden);
  }
  for(const id of ["work-search","work-state","work-sort"]){const el=$("#"+id);el.addEventListener("input",apply);el.addEventListener("change",apply)}
- sectionPicker(root,data.classes.filter(c=>!c.archived),"wordside:"+me.id+":filter:"+section,esc,(ids,q)=>{
-  selected=ids;query=q;apply();
- });
+ apply();
 }
 async function revealPanel(container) {
   const ghost = container.firstElementChild;
@@ -1599,7 +1594,7 @@ document.onclick = async (e) => {
       if(modal.open||$("#busy")?.open||$(".content .workspace"))return toast("Finish editing before updating.");
       const url=new URL(location.href);url.searchParams.set("build",Date.now());location.replace(url);return;
     }
-    if (action === "logout") await signOut();
+    if (action === "logout") await Promise.all([signOut(),new Promise(resolve=>setTimeout(resolve,reducedMotion.matches?0:950))]);
     if (action === "nav") {
       modal.close();
       if(v==="Submissions"&&isTeacher()&&api)await load(me.role);
