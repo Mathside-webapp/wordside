@@ -403,3 +403,15 @@ html:has(#modal[open] .sky-auth){overflow:hidden}
 /* Allow for the swing of the canopy, including its far corner. */
 #home .sky-screen .reader .puppet{top:-2.2%}
 @media(min-width:1051px){#home .sky-header .access{display:none}#home .sky-header nav{margin-left:auto}}
+@media(max-width:1050px){
+ #home .sky-header .mobile-menu{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;height:44px;min-height:44px;padding:0;gap:0;line-height:1}
+ #home .sky-header .mobile-menu svg{display:block;margin:0;position:static;transform:none;flex:none}
+}
+@media(max-width:600px){
+ #home + .wordside-footer{padding:10px 10px calc(18px + env(safe-area-inset-bottom))}
+ #home + .wordside-footer footer.wrap{display:grid;grid-template-columns:1fr auto;align-items:center;text-align:left;padding:14px 18px;gap:12px}
+ #home + .wordside-footer small{justify-content:start;font-size:15px;margin:0}
+ #home + .wordside-footer .developer-mail{grid-area:1/2;display:grid;place-items:center;margin:0}
+ #home + .wordside-footer #trust-links{display:grid;grid-template-columns:1fr 1.24fr;gap:0 8px;width:100%;padding:8px 0 0;border-top:1px solid #abcce4}
+ #home + .wordside-footer #trust-links a{display:flex;justify-content:flex-start;align-items:center;min-height:44px;white-space:normal;line-height:1.35;padding:0;font-size:14px}
+}
