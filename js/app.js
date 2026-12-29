@@ -590,7 +590,7 @@ function studentShell(nav){
  });
  function set(open){
   root.classList.toggle("expanded",open);side.inert=!open;toggle.setAttribute("aria-expanded",String(open));
-  if(open)side.firstElementChild.focus();
+  if(open)side.querySelector(".navitem")?.focus({preventScroll:true});
  }
  function arrange(){
   links.forEach((link,i)=>{if(mobile.matches&&i>=4)side.append(link);else bar.insertBefore(link,toggle)});
@@ -599,7 +599,7 @@ function studentShell(nav){
  arrange();
  toggle.classList.toggle("active",student.indexOf(section)>=4);
  toggle.onclick=()=>set(side.inert);
- const close=()=>{set(false);toggle.focus()};
+ const close=()=>{set(false);toggle.focus({preventScroll:true})};
  side.firstElementChild.onclick=root.querySelector(".academy-shade").onclick=close;
  root.onkeydown=e=>{if(e.key==="Escape"&&!side.inert)close()};
  if(window.academyResize)window.academyResize.abort();
@@ -889,7 +889,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=74;
+const WORDSIDE_RELEASE=75;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");

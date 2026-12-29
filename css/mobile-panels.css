@@ -1,0 +1,54 @@
+@media(max-width:900px){
+ /* Keep the sky out of the scrolling paint area. */
+ #page .dash.library{isolation:isolate;background:#8bd3ff}
+ #page .dash.library>.body{background:none}
+ #page .dash.library::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:url(../assets/sky/bridge.webp) 48% 96%/max(150px,18vw) auto,
+   url(../assets/sky/cumulus.webp) 52% 64%/24vw auto,
+   url(../assets/sky/cottage.webp) 70% 45%/13vw auto,
+   url(../assets/clay/wall.webp) center/cover;
+  background-repeat:no-repeat
+ }
+ #page .dash.sky-student{background-attachment:scroll}
+ #page .dash:is(.sky-student,.library)::before{transform:translateZ(0);height:100lvh;bottom:auto}
+ #page .dash:is(.sky-student,.library) :is(.clay-icon,.sky-art,.sky-person,.vignette,.sky-icon){filter:none}
+ #page .dash:is(.sky-student,.library) .mast{backdrop-filter:none}
+}
+@media(max-width:760px){
+ #page .dash.library .content :is(.chapter-head,.welcome){
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start;
+  padding:18px 46% 18px 5%;min-height:clamp(166px,44vw,215px);gap:6px
+ }
+ #page .dash.library .content :is(.chapter-head,.welcome) h1{
+  max-width:100%;margin:0;font-size:clamp(22px,7.15vw,36px);line-height:1.1;text-wrap:balance;overflow-wrap:anywhere
+ }
+ #page .dash.library .content .chapter-head p{font-size:clamp(14px,3.8vw,17px);line-height:1.4;margin:8px 0 0;text-wrap:pretty}
+ #page .dash.library .content .welcome .today{margin:0;max-width:100%;font-size:clamp(13px,3.5vw,16px);white-space:normal;line-height:1.35}
+ #page .dash.library .content .clay-banner{width:49%;right:-1%;bottom:auto;top:50%;transform:translateY(-50%)}
+ #page .dash.sky-student :is(.academy,.study-title){padding-right:48%}
+ #page .dash.sky-student :is(.academy,.study-title) h1{font-size:clamp(29px,8vw,42px);overflow-wrap:anywhere;text-wrap:balance}
+ #page .dash.sky-student :is(.academy,.study-title) :is(small,p){font-size:clamp(14px,3.8vw,17px)}
+ #page .dash.sky-student .study-title .sky-art{width:46%;max-width:195px;top:50%;transform:translateY(-50%);bottom:auto}
+ #page .dash.sky-student .academy .sky-person{height:94%;width:52%}
+}
+@media(max-width:900px){
+ #page .dash.sky-student.expanded aside#academy-menu{
+  position:fixed;inset:auto max(8px,env(safe-area-inset-right)) calc(90px + env(safe-area-inset-bottom)) auto;
+  transform:none;transition:none;margin:0;width:min(216px,90vw);min-width:0;
+  height:fit-content;min-height:0;max-height:calc(100dvh - 106px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
+  overflow:auto;overscroll-behavior:contain;padding:8px;gap:2px;border-radius:20px;z-index:112
+ }
+ #page .dash.sky-student #academy-menu .navitem{flex:none;margin:0;padding:6px 9px;gap:9px;font-size:14px;min-height:46px;border-radius:13px}
+ #page .dash.sky-student #academy-menu .academy-close{display:none}
+ #page .dash.sky-student.expanded .academy-shade{background:#103f671f;backdrop-filter:none}
+}
+@media(max-width:900px){
+ /* Address-bar motion should not resize the dashboard or rescale its art. */
+ #page:has(>.dash),#page .dash:is(.library,.sky-student){min-height:100lvh}
+ #page .library .class-grid>.room-card:nth-child(n+5),
+ #page .library .assessment-card:nth-child(n+5),
+ #page .sky-student .study-queue>.task:nth-child(n+6){
+  content-visibility:auto;contain-intrinsic-block-size:auto 150px
+ }
+}
