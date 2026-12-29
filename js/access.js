@@ -1,4 +1,4 @@
-import { actionArt } from "./magic.js?v=18";
+
 import { icon } from "./home.js?v=enchanted-4";
 const busy = document.querySelector("#busy");
 busy.oncancel = (e) => e.preventDefault();
@@ -34,15 +34,20 @@ const messages = {
   refresh: ["Refreshing your classroom…", "Checking for updates."],
   logout: ["Signing you out…", "Closing your classroom."],
   restore: ["Welcome back", "Opening your Wordside classroom."],
+  competency: ["Saving competency…", "Updating your competency list."],
+  clearWork: ["Clearing submission…", "Saving the reason for your student."],
+  score: ["Saving score…", "Updating the class record."],
+  decline: ["Saving decision…", "Updating the attempt request."],
+  editWork: ["Saving changes…", "Updating the selected sections."],
+  archiveWork: ["Archiving classwork…", "Keeping submissions and feedback on file."],
+  restoreWork: ["Restoring classwork…", "Updating the selected sections."],
+  removeLearner: ["Removing learner…", "Updating the class roster."],
+  cleanFiles: ["Removing archived files…", "Keeping scores in your class record."],
   save: ["Saving changes…", "Updating your classroom."],
 };
-const originalScene=busy.querySelector(".loader-scene").innerHTML;
+
 let pending = 0;
 export function loadingMessage(action) {
-  const scene=busy.querySelector(".loader-scene");
-  const art=actionArt(action);
-  scene.classList.toggle("action-scene",!!art);
-  scene.innerHTML=art||originalScene;
   const [title, caption] = messages[action] || messages.save;
   busy.querySelector("h2").textContent = title;
   busy.querySelector("p").textContent = caption;
@@ -54,7 +59,7 @@ export function start(action) {
 }
 export function finish() {
   pending = Math.max(0, pending - 1);
-  if (!pending){busy.close();busy.querySelector(".loader-scene").replaceChildren()}
+  if (!pending){busy.close()}
 }
 const passwordField = (signup) => '<label>Password<span class="password-wrap"><input name="password" type="password" required autocomplete="'+(signup ? "new-password" : "current-password")+'" '+(signup?'minlength="12" placeholder="At least 12 characters"':'placeholder="Enter your password"')+'><button type="button" data-action="reveal" aria-label="Show password">'+icon("eye")+'</button></span></label>';
 const googleButton = (signup) => `<div class="oauth-divider"><span>or</span></div><button class="google-login" type="button" data-action="${signup?"google-signup":"google-login"}"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5.1h6.6c3.9-3.6 6.1-8.8 6.1-15z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.5-4.5l-6.6-5.1c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.8v5.3A20 20 0 0 0 24 44z"/><path fill="#FBBC05" d="M12.6 27.9a12 12 0 0 1 0-7.8v-5.3H5.8a20 20 0 0 0 0 18.4z"/><path fill="#EA4335" d="M24 11.7c3 0 5.7 1 7.8 3.1l5.9-5.9A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.8 14.8l6.8 5.3c1.6-4.8 6.1-8.4 11.4-8.4z"/></svg><span>Continue with Google</span></button>`;

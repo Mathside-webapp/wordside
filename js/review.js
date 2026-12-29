@@ -73,7 +73,7 @@ export function reviewTools({data,btn,esc,person,show,submit,checked,api,load,re
   if(op==="archiveWork"){
    const a=data.assignments.find(x=>x.id===id);
    if(!await ask(a.archived?"Reopen for missing learners?":"Archive this section’s work?",a.archived?"Only learners without a saved submission can respond. Existing attempts stay locked.":"This freezes submitted work, including pending reviews and revisions. Files, marks and feedback will be retained. Finish grading before archiving.",a.archived?"Reopen":"Archive"))return;
-   start("archive");
+   start(a.archived?"restoreWork":"archiveWork");
    try{await checked(api.rpc("archive_work",{work_id:id,closing:!a.archived}));await load(me.role);render("Archive");toast(a.archived?"Reopened for missing learners":"Work archived")}finally{finish()}
    return;
   }
@@ -100,7 +100,7 @@ export function reviewTools({data,btn,esc,person,show,submit,checked,api,load,re
    const score=form.querySelector("input")?.value;
    const reason=clear?clearingReason(form.elements.reasonCode.value,form.elements.reasonNote.value):form.querySelector("textarea").value.trim();
    if(!reason)return;
-   busy=true;updateReason();start(clear?"remove":"grade");
+   busy=true;updateReason();start(clear?"clearWork":adjust?"score":"decline");
    let saved=false;
    try{
     await checked(api.rpc("manage_attempt",{sid:id,op:clear?"clear":op,reason,points:score?Number(score):null}));
