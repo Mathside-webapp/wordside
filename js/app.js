@@ -25,7 +25,7 @@ import {
   updateConfirmation,
   registrationStep,
 } from "./access.js?v=62";
-import { home, brand, icon, art } from "./home.js?v=64";
+import { home, brand, icon, art } from "./home.js?v=65";
 import {
   api,
   demo,
@@ -230,7 +230,7 @@ function theme() {
 function setScenery(paused) {
   const control = page.querySelector(".sky-pause");
   if (!control) return;
-  control.closest(".sky").classList.toggle("paused",paused);
+  page.querySelector("#home").classList.toggle("paused",paused);
   control.title = paused ? "Play scenery" : "Pause scenery";
   control.setAttribute("aria-label",control.title);
 }
@@ -847,7 +847,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=64;
+const WORDSIDE_RELEASE=65;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1449,7 +1449,7 @@ document.onclick = async (e) => {
   if (waiting) start(action === "demo" ? "login" : action);
   try {
     if (action === "sky-motion") {
-      const paused = !b.closest(".sky").classList.contains("paused");
+      const paused = !page.querySelector("#home").classList.contains("paused");
       setScenery(paused);
       sessionStorage.setItem("wordside:scenery", paused ? "off" : "on");
       return;
