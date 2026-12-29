@@ -401,3 +401,12 @@ body #busy[open] .flight{height:128px;margin:5px auto;background:none;box-shadow
 @keyframes crumple{0%,9%{border-radius:5px;background:#fff9ed;transform:scale(1.08,1.35)}22%{border-radius:36% 63% 40% 62%;transform:scale(.72,.6)}32%,100%{border-radius:54% 36% 57% 43%;transform:scale(.95)}}
 #busy .flight:after{filter:drop-shadow(0 4px 3px #a05b3438)}
 @media(prefers-reduced-motion:reduce){#busy .scrap{animation:none!important}}
+
+body dialog#release-notice[open] #release-title:focus{outline:none!important}
+body dialog#release-notice[open] .release-actions button.btn[data-action]{
+ border:none!important;filter:none!important;outline:none!important;
+ box-shadow:inset 0 3px 4px #ffffffeb,inset 0 -3px 5px #67493220,0 3px 5px #69462824!important
+}
+body dialog#release-notice[open] .release-actions button.btn[data-action]:focus-visible{
+ outline:2px solid #654729!important;outline-offset:2px
+}

@@ -840,7 +840,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=69;
+const WORDSIDE_RELEASE=70;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -859,7 +859,7 @@ async function checkVersion(manual=false){
   notice.id="release-notice";
   notice.setAttribute("aria-labelledby","release-title");
   notice.setAttribute("aria-describedby","release-copy");
-  notice.innerHTML='<h2 id="release-title">Wordside update available</h2>'+
+  notice.innerHTML='<h2 id="release-title" tabindex="-1" autofocus>Wordside update available</h2>'+
    '<p id="release-copy">Reload Wordside to get the latest changes.</p>'+
    '<div class="release-actions">'+btn("Later","defer")+btn("Update now","upgrade","","btn primary","refresh-cw")+'</div>';
   notice.onclose=()=>{postponedRelease=v.release;postponedUntil=Date.now()+15*60*1000;notice.remove()};
