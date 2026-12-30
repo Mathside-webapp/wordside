@@ -686,3 +686,51 @@ body #modal.class-options.anchored[open][data-class-color] #class-options .class
 #class-options .class-menu-icon:is([data-clay-symbol="archive"],[data-clay-symbol="undo-2"]){background-position:0 70%}
 #class-options .class-menu-icon[data-clay-symbol="undo-2"]::after{content:"↶"}
 #class-options .class-menu-icon[data-clay-symbol="trash-2"]{background-image:url(../assets/clay/student-controls.webp);background-size:300% 300%;background-position:0 50%}
+
+/* Profile cropping has its own interior scroll area. The transparent
+   illustrated topper and modal title stay put, outside the scrollbar. */
+body #modal[open]:has(#portrait-editor){
+ display:flex;flex-direction:column;align-items:stretch;
+ overflow:hidden!important;scrollbar-width:none;overscroll-behavior:contain;
+ padding-bottom:18px!important;
+}
+body #modal[open]:has(#portrait-editor)::-webkit-scrollbar{display:none}
+body #modal[open]:has(#portrait-editor)::before,
+body #modal[open]:has(#portrait-editor)>#modal-title{flex:0 0 auto}
+body #modal[open]>#portrait-editor{
+ flex:0 1 auto;min-height:0;max-height:100%;overflow-x:hidden;overflow-y:auto;
+ grid-auto-rows:max-content;align-content:start;
+ overscroll-behavior-y:contain;scrollbar-gutter:stable;
+ scrollbar-width:thin;scrollbar-color:var(--room-edge,#8bb6d6) transparent;
+ padding:4px 8px 12px 4px;scroll-padding-block:12px
+}
+body #modal[open]>#portrait-editor::-webkit-scrollbar{width:7px}
+body #modal[open]>#portrait-editor::-webkit-scrollbar-track{background:transparent;margin:6px 0}
+body #modal[open]>#portrait-editor::-webkit-scrollbar-thumb{background:var(--room-edge,#8bb6d6);border-radius:10px}
+body #modal[open] #portrait-editor #portrait-zoom{
+ appearance:none!important;-webkit-appearance:none!important;
+ display:block;width:100%;height:44px;min-height:44px;padding:0!important;margin:0;
+ background:transparent!important;border:0!important;box-shadow:none!important;
+ cursor:pointer;touch-action:pan-y;
+}
+body #modal[open] #portrait-editor #portrait-zoom::-webkit-slider-runnable-track{
+ height:10px;border-radius:20px;background:linear-gradient(180deg,var(--room-edge,#b7d5ec),var(--room-top,#e9f6ff));
+ box-shadow:inset 0 2px 4px #1636542a,0 1px 1px #fff
+}
+body #modal[open] #portrait-editor #portrait-zoom::-webkit-slider-thumb{
+ appearance:none;-webkit-appearance:none;width:23px;height:23px;margin-top:-6.5px;border:0;border-radius:50%;
+ background:linear-gradient(150deg,var(--room-light,#82bdeb),var(--room-dark,#2364a2));
+ box-shadow:inset 0 2px 4px #ffffffa0,0 2px 0 var(--room-dark,#1d5b91),0 3px 6px #18365435
+}
+body #modal[open] #portrait-editor #portrait-zoom::-moz-range-track{
+ height:10px;border-radius:20px;background:linear-gradient(180deg,var(--room-edge,#b7d5ec),var(--room-top,#e9f6ff));
+ box-shadow:inset 0 2px 4px #1636542a
+}
+body #modal[open] #portrait-editor #portrait-zoom::-moz-range-thumb{
+ width:23px;height:23px;border:0;border-radius:50%;background:linear-gradient(150deg,var(--room-light,#82bdeb),var(--room-dark,#2364a2));
+ box-shadow:inset 0 2px 4px #ffffffa0,0 2px 0 var(--room-dark,#1d5b91),0 3px 6px #18365435
+}
+@media(max-height:700px){
+ body #modal[open]:has(#portrait-editor){--topper:62px;padding-bottom:14px!important}
+ body #modal[open]:has(#portrait-editor)>#modal-title{font-size:clamp(18px,3.8vh,25px);margin-bottom:10px}
+}
