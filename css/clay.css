@@ -417,3 +417,20 @@ body #busy[open]:is([data-scene=bin],[data-scene=mail]) .flight{height:auto;aspe
  #busy[data-scene=bin] .scrap{left:34%;top:18%}
  #busy[data-scene=plane] .glider{transform:translateX(-50%)}
 }
+
+body #modal[open]:has(#team-dialog){
+ --topper:0px;--reader:none;padding:22px clamp(14px,3vw,28px) 26px!important;
+ background:#fff6e8!important;scrollbar-width:thin;scrollbar-color:#83bce5 transparent
+}
+body #modal[open]:has(#team-dialog)::before{display:none}
+#team-dialog .rating-key{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px}
+#team-dialog .rating-key b{display:inline-grid;place-items:center;background:#d2ecff;color:#084f86;border-radius:50%;width:23px;height:23px}
+#team-dialog .participation-rating{padding:8px 0;margin:0 0 12px;border:0;min-width:0}
+#team-dialog .participation-rating legend{font-weight:700;overflow-wrap:anywhere}
+#team-dialog .participation-rating>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+#team-dialog .participation-rating label{display:block;position:relative;margin:0;cursor:pointer}
+#team-dialog .participation-rating input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+#team-dialog .participation-rating span{display:grid;place-items:center;min-height:44px;border-radius:15px;font-weight:700;background:linear-gradient(white,#cbe8ff);color:#154571;box-shadow:inset 0 3px 4px white,0 3px 0 #96bddd,0 6px 8px #25528726}
+#team-dialog .participation-rating input:checked+span{background:linear-gradient(#277ec5,#0a528f);color:white;box-shadow:inset 0 3px 5px #ffffff60,0 3px 0 #103e70}
+#team-dialog .participation-rating input:focus-visible+span{outline:3px solid #0b497b;outline-offset:2px}
+#page .sky-student .sky-icon[data-sprite="5"]{clip-path:inset(5% 1% 9% 1%)}

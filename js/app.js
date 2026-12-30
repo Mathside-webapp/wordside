@@ -10,7 +10,7 @@ import {filePicker,bindFiles,sendOutput,getOutput,mountOutput,peerPicker} from "
 import {reviewTools,annotate,reviewImages,feedbackPicker,bindFeedback} from "./review.js?v=66";
 import {inbox,groupWork} from "./inbox.js?v=24";
 import {ask} from "./dialogs.js?v=66";
-import { collaborative, modes, manageTeam } from "./teams.js?v=49";
+import { collaborative, modes, manageTeam } from "./teams.js?v=79";
 import { tracker, progressRows } from "./tracker.js?v=58";
 import {rosterEditor} from "./sf1.js?v=53";
 import { coursework, scheduled } from "./coursework.js?v=73";
@@ -889,7 +889,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=78;
+const WORDSIDE_RELEASE=79;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1033,10 +1033,6 @@ function teacherContent() {
         ))
   );
 }
-function profileArchive(){
- const rows=data.assignments.filter(a=>a.archived||cls(a.class_id)?.archived);
- return rows.length?"<details><summary>Archived work</summary>"+rows.map(task).join("")+"</details>":"";
-}
 function content() {
   if (isTeacher()) return teacherContent();
   if (!section || ["Overview", "Home"].includes(section)) return dashboard();
@@ -1053,8 +1049,8 @@ function content() {
     );
   if(me.role==="student"&&section==="Grades")return learnerRecords(true);
   if (section === "Tasks")
-    return panel(section,statusPanel(false)+profileArchive());
-  if(section==="Academic Progress")return panel(section,progressRows(data,"all").filter(r=>r.learner===me.id).map(r=>`<details class="output-box"><summary>${esc(r.skill)} · ${esc(r.room.name)} · ${r.percent==null?"Pending":Math.round(r.percent)+"%"}</summary>${r.note?"<p>"+esc(r.note.level)+" · "+esc(r.note.reason)+"</p>":""}${r.items.map(({a})=>task(a)).join("")}</details>`).join("")||empty("No competencies linked yet."))+panel("Classwork",tasks().map(task).join(""));
+    return panel(section,statusPanel(false));
+  if(section==="Academic Progress")return panel(section,progressRows(data,"active").filter(r=>r.learner===me.id).map(r=>`<details class="output-box"><summary>${esc(r.skill)} · ${esc(r.room.name)} · ${r.percent==null?"Pending":Math.round(r.percent)+"%"}</summary>${r.note?"<p>"+esc(r.note.level)+" · "+esc(r.note.reason)+"</p>":""}${r.items.map(({a})=>task(a)).join("")}</details>`).join("")||empty("No competencies linked yet."))+panel("Classwork",tasks().map(task).join(""));
   if (["Submissions", "Feedback"].includes(section))
     return panel(
       section,
@@ -1298,6 +1294,7 @@ async function studio(a,s){
     canSend && !t && !closed && (!s || (r?.revise && latest(a.id)?.id === s.id));
   const answer = localStorage.getItem(key(a.id)) ?? s?.body ?? "";
   const multi = a.questions?.length > 0;
+  const filesOnly = !multi && a.kind === "Performance task";
   let values = s?.answers || [];
   if (multi && editable && localStorage.getItem(key(a.id))) {
     try {
@@ -1324,8 +1321,8 @@ async function studio(a,s){
     : "";
   const editor = editable
     ? panel(
-        a.category === "Writing" ? "Writing Studio" : "Your answer",
-        `<form id="answer" data-id="${a.id}">${multi ? course.answers(a, values, true) : area("Response", "body", answer,'maxlength="50000"')}<small id="count"></small>${peers}${filePicker(a)}<div class="row">${quickIcon("Save draft","draft","save",a.id)}${submit(s ? "Submit revision" : "Submit")}</div></form>`,
+        filesOnly ? "Your output" : a.category === "Writing" ? "Writing Studio" : "Your answer",
+        `<form id="answer" data-id="${a.id}">${filesOnly ? "" : multi ? course.answers(a, values, true) : area("Response", "body", answer,'maxlength="50000"')}${filesOnly ? "" : '<small id="count"></small>'}${peers}${filePicker(filesOnly?{...a,require_output:true}:a)}<div class="row">${filesOnly?"":quickIcon("Save draft","draft","save",a.id)}${submit(s ? "Submit revision" : "Submit")}</div></form>`,
       )
     : "";
   const grading =
@@ -1371,7 +1368,8 @@ async function studio(a,s){
   if($("#grade")){bindMarks($("#grade"));bindFeedback($("#grade"))}
   if(s?.outputs?.length&&api)reviewImages($("#image-reviews"),s,r,api,!!$("#grade"));
   if (editable){
-   count();bindFiles($("#answer"),key(a.id));paginate($("#answer"),key(a.id));
+   if(!filesOnly)count();
+   bindFiles($("#answer"),key(a.id));paginate($("#answer"),key(a.id));
    try{sessionStorage.setItem("wordside-open:"+me.id,a.id)}catch{}
   }
   scrollTo(0, 0);
@@ -1388,6 +1386,7 @@ function count() {
   $("#count").textContent = (v.match(/\S+/g) || []).length + " words";
 }
 function draft() {
+  if(!$("#answer #count"))return;
   const id = $("#answer").dataset.id;
   const values = responseValues();
   localStorage.setItem(
@@ -1652,6 +1651,7 @@ document.onclick = async (e) => {
       modal.close();
       if(v==="Submissions"&&isTeacher()&&api)await load(me.role);
       render(v, true);
+      if(me.role==="student")void checkRelease();
     }
     if(action==="batch"&&isTeacher())return rosterEditor(v,{excel:ledger.spreadsheet,esc,show,api,demo,data,refresh:async()=>{await load(me.role);render()}});
     const grouped=b.closest("[data-work-ids]");
@@ -2115,6 +2115,7 @@ document.onsubmit = async (e) => {
           "Please shorten your answers. The combined limit is 74,000 characters.",
         );
 
+      if(!answers.length && assignment(id).kind==="Performance task" && f.filesReady && !f.outputFiles?.length)throw Error("Attach the required output.");
       await sendOutput({form:f,a:assignment(id),api,user:me.id,save,key:key(id),progress:text=>$("#busy-caption").textContent=text,payload:{
         assignment_id: id,
         question_revision:assignment(id).question_revision||0,
@@ -2122,7 +2123,7 @@ document.onsubmit = async (e) => {
         answers,
         body: answers.length
           ? "Responses to " + answers.length + " questions"
-          : x.body,
+          : x.body ?? "",
       }});
       const posted=assignment(id);
       const groupRating=posted.team_mode==="group"||posted.team_mode==="class";
@@ -2182,7 +2183,7 @@ let checking = false;
 async function checkRelease() {
   const listVisible = () =>
     me?.role === "student" &&
-    ["Home", "Tasks"].includes(section) &&
+    ["Home","Tasks","Grades","Academic Progress","Feedback","Calendar"].includes(section) &&
     !document.hidden &&
     !modal.open &&
     !$("#busy").open &&
@@ -2191,36 +2192,26 @@ async function checkRelease() {
   const current = data;
   checking = true;
   try {
-    const { data: posts, error } = await api
-      .from("assignments")
-      .select("id,publish_at")
-      .order("created_at", { ascending: false })
-      .limit(10);
-    if (
-      error ||
-      current !== data ||
-      !listVisible() ||
-      !posts.some((p) => !assignment(p.id))
-    )
-      return;
-    const { data: items, error: failed } = await api
-      .from("assignments")
-      .select()
-      .in(
-        "id",
-        posts.filter((p) => !assignment(p.id)).map((p) => p.id),
-      );
-    if (failed || current !== data || !listVisible()) return;
-    const added = items.filter(
-      (item) => cls(item.class_id) && !assignment(item.id),
-    );
-    if (added.length) {
-      data.assignments.push(...added);
-      const scroll = scrollY;
-      render();
-      scrollTo(0, scroll);
-      toast("New classwork is available");
+    // Read a complete index before reconciling removals. A partial page is not a deletion.
+    const index=new Map();
+    for(let offset=0;;offset+=200){
+      const {data:posts,error}=await api.from("assignments").select("id,archived,publish_at").order("id").range(offset,offset+199);
+      if(error||current!==data||!listVisible())return;
+      for(const post of posts)index.set(post.id,post);
+      if(posts.length<200)break;
     }
+    const changed=index.size!==data.assignments.length||data.assignments.some(a=>{
+      const remote=index.get(a.id);
+      return !remote||!!remote.archived!==!!a.archived||remote.publish_at!==a.publish_at;
+    });
+    if(!changed)return;
+    const scroll=scrollY;
+    const previous=section;
+    await load();
+    if(previous!==section||!listVisible())return;
+    render();
+    scrollTo(0,scroll);
+    toast("Classwork updated");
   } catch {
     /* Offline students can still use their open classroom. */
   } finally {

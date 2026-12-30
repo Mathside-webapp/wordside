@@ -88,9 +88,15 @@ export async function manageTeam(a,{show,api,me,esc,teacher,closed,refresh,submi
  const rate=ratingMode&&!teacher&&!closed&&rows.some(r=>r.member===me.id&&r.leads)&&peers.length>0;
  const marks=ratingMode&&(teacher||rate)?await checked(api.rpc("participation_marks",{work_id:a.id})):[];
  const mark=id=>marks.find(x=>x.member===id)?.mark;
- const ratings=[[1,"1 · Minimal contribution"],[2,"2 · Limited contribution"],[3,"3 · Satisfactory contribution"],[4,"4 · Strong contribution"],[5,"5 · Excellent contribution"]];
- const inputs=rate?'<h3>Rate participation</h3><p>Rate each teammate based on their actual contribution. Only you and your teacher see the ratings. '+(a.adjust_members?'Each point below 5 reduces the member’s score by one (minimum zero). Unrated members remain pending.':'This task keeps shared marks.')+'</p>'+peers.map(p=>'<label class="participation-rating">'+esc(p.display_name)+'<select required data-peer="'+p.member+'"><option value="">Choose a rating</option>'+ratings.map(([n,label])=>'<option value="'+n+'" '+(mark(p.member)===n?"selected":"")+'>'+label+'</option>').join("")+'</select></label>').join("")+submit("Save ratings"):"";
- const summary=teams.map(n=>{
+ const ratings=["Minimal","Limited","Satisfactory","Strong","Excellent"];
+ const inputs=rate?`<h3>Rate participation</h3>
+ <div class="rating-key">${ratings.map((label,i)=>`<span><b>${i+1}</b> ${label}</span>`).join("")}</div>
+ <p>Rate each teammate’s contribution. Only you and your teacher see the ratings. ${a.adjust_members?"Each point below 5 reduces the member’s score by one (minimum zero). Unrated members remain pending.":"This task keeps shared marks."}</p>
+ ${peers.map(p=>`<fieldset class="participation-rating"><legend>${esc(p.display_name)}</legend>
+ <div>${ratings.map((label,i)=>`<label><input type="radio" required name="rating-${p.member}" data-peer="${p.member}" value="${i+1}" aria-label="${i+1} · ${label}" ${Number(mark(p.member))===i+1?"checked":""}><span>${i+1}</span></label>`).join("")}</div></fieldset>`).join("")}
+ ${submit("Save ratings")}`:"";
+ const representative=rows.find(r=>r.leads);
+ const summary=a.team_mode==="class"&&!teacher?(rate?"":"<p>Representative · "+(representative?esc(representative.display_name):"Not yet selected")+"</p>"):teams.map(n=>{
   const list=rows.filter(r=>r.num===n),leader=list.find(r=>r.leads);
   return '<section class="team-line"><strong>'+(n?modes[a.team_mode]+(a.team_mode==="class"?"":" "+n):"Not yet grouped")+'</strong><ul class="team-members">'+list.map(r=>'<li>'+esc(r.display_name)+(r.leads?' <b class="team-leader">'+role+'</b>':teacher&&n&&ratingMode?' <small>'+ (mark(r.member)?mark(r.member)+"/5":"Not rated")+'</small>':"")+'</li>').join("")+'</ul>'+
    (n&&flexible&&!leader?'<small>Choose a leader before submitting.</small>':"")+
@@ -126,7 +132,7 @@ export async function manageTeam(a,{show,api,me,esc,teacher,closed,refresh,submi
     const elected=form.elements.namedItem("elected").value;if(!elected){error.textContent="Choose a leader first.";return}
     await checked(api.rpc("choose_group_leader",{work_id:a.id,chosen:elected}));
    }else if(rate){
-    const ratings=Array.from(form.querySelectorAll("[data-peer]"),el=>({member:el.dataset.peer,mark:Number(el.value)}));
+    const ratings=Array.from(form.querySelectorAll("[data-peer]:checked"),el=>({member:el.dataset.peer,mark:Number(el.value)}));
     await checked(api.rpc("rate_participation",{work_id:a.id,ratings}));
    }else if(teacher&&!closed){
     for(const field of form.querySelectorAll("[data-lead]")){
