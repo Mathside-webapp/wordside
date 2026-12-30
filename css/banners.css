@@ -92,16 +92,16 @@
 
 /* Teacher-selected classroom wallpaper, with the same ten cover illustrations.
    One static, composited scene instead of multiple moving decorative layers. */
-#page .sky-student[data-classroom-theme="Library"]{--class-art:url(../assets/clay/cover1.webp)}
-#page .sky-student[data-classroom-theme="Window"]{--class-art:url(../assets/clay/cover2.webp)}
+#page .sky-student[data-classroom-theme="Library"]{--class-art:url(../assets/clay/wallpaper-1.webp)}
+#page .sky-student[data-classroom-theme="Window"]{--class-art:url(../assets/clay/wallpaper-2.webp)}
 #page .sky-student[data-classroom-theme="Journal"]{--class-art:url(../assets/clay/wallpaper-cottage.webp)}
-#page .sky-student[data-classroom-theme="Lavender"]{--class-art:url(../assets/clay/cover4.webp)}
-#page .sky-student[data-classroom-theme="Quill"]{--class-art:url(../assets/clay/cover5.webp)}
-#page .sky-student[data-classroom-theme="Stories"]{--class-art:url(../assets/clay/cover6.webp)}
-#page .sky-student[data-classroom-theme="Autumn"]{--class-art:url(../assets/clay/cover7.webp)}
-#page .sky-student[data-classroom-theme="Sky"]{--class-art:url(../assets/clay/cover8.webp)}
-#page .sky-student[data-classroom-theme="Royal"]{--class-art:url(../assets/clay/cover9.webp)}
-#page .sky-student[data-classroom-theme="Sunrise"]{--class-art:url(../assets/clay/cover10.webp)}
+#page .sky-student[data-classroom-theme="Lavender"]{--class-art:url(../assets/clay/wallpaper-4.webp)}
+#page .sky-student[data-classroom-theme="Quill"]{--class-art:url(../assets/clay/wallpaper-5.webp)}
+#page .sky-student[data-classroom-theme="Stories"]{--class-art:url(../assets/clay/wallpaper-6.webp)}
+#page .sky-student[data-classroom-theme="Autumn"]{--class-art:url(../assets/clay/wallpaper-7.webp)}
+#page .sky-student[data-classroom-theme="Sky"]{--class-art:url(../assets/clay/wallpaper-8.webp)}
+#page .sky-student[data-classroom-theme="Royal"]{--class-art:url(../assets/clay/wallpaper-9.webp)}
+#page .sky-student[data-classroom-theme="Sunrise"]{--class-art:url(../assets/clay/wallpaper-10.webp)}
 
 #page .dash.student.sky-student[data-classroom-theme]{
  background:linear-gradient(160deg,var(--room-top),var(--room-bottom));
