@@ -374,30 +374,44 @@ body #busy[open] .flight{height:158px;width:min(100%,340px);overflow:hidden;alig
 }
 #busy[data-scene=exit] .school{animation-direction:reverse}
 @keyframes school-open{0%{background-position:0 0}30%{background-position:50% 0}66%,100%{background-position:100% 0}}
-#busy[data-scene=mail] .mailbox{display:block;left:66%;top:21%;width:34%;background-position:100% 50%}
-#busy[data-scene=mail] .courier{display:block;width:34%;background-position:0 50%;animation:wingbeat .38s steps(1) infinite,bring-mail 2.75s ease-in-out infinite,deliver-letter 2.75s steps(1) infinite}
-@keyframes deliver-letter{72%,100%{clip-path:polygon(0 0,100% 0,100% 47%,83% 54%,78% 56%,66% 61%,67% 100%,0 100%)}}
-@keyframes wingbeat{50%{background-position:50% 50%}}
+/* Fixed scene proportions keep the moving pieces aligned with the openings. */
+body #busy[open]:is([data-scene=bin],[data-scene=mail]) .flight{height:auto;aspect-ratio:2;width:min(100%,310px)}
+#busy[data-scene=mail] :is(.mailbox,.mail-front){display:block;left:66%;top:15%;width:34%;background-position:100% 50%}
+#busy[data-scene=mail] .mail-front{z-index:3;filter:none;clip-path:polygon(47% 0,100% 0,100% 100%,0 100%,0 52%,47% 50%)}
+#busy[data-scene=mail] :is(.courier,.letter){display:block;width:34%;background-position:0 50%;z-index:2}
+#busy[data-scene=mail] .courier{animation:bring-mail 2.4s ease-in-out infinite,wingbeat 2.4s steps(1) infinite,release-mail 2.4s steps(1) infinite}
+#busy[data-scene=mail] .letter{clip-path:polygon(67% 55%,79% 50%,84% 50%,84% 47%,93% 46%,97% 67%,71% 76%);animation:insert-mail 2.4s linear infinite}
+@keyframes wingbeat{8%,24%,40%{background-position:50% 50%}16%,32%,48%,100%{background-position:0 50%}}
+@keyframes release-mail{0%{clip-path:inset(0)}55%,100%{clip-path:polygon(0 0,100% 0,100% 45%,84% 46%,84% 51%,79% 51%,68% 56%,67% 100%,0 100%)}}
 @keyframes bring-mail{
- 0%{left:-17%;top:22%;transform:rotate(-10deg)}
- 34%{left:20%;top:1%;transform:rotate(-6deg)}
- 62%,76%{left:44%;top:3%;transform:rotate(4deg)}
- 100%{left:60%;top:-85%;transform:rotate(-18deg)}
+ 0%{left:-34%;top:23%}
+ 32%{left:21%;top:5%}
+ 53%,69%{left:46%;top:0;transform:rotate(0)}
+ 100%{left:10%;top:-70%;transform:rotate(-22deg)}
 }
-#busy[data-scene=bin] .basket{display:block;left:59%;top:33%;width:32%;background-position:50% 100%;animation:bin-bounce 2s infinite;transform-origin:center bottom}
-#busy[data-scene=bin] .scrap{display:block;width:16%;background-position:0 100%;animation:paper-arc 2s infinite}
+@keyframes insert-mail{
+ 0%,54.99%{visibility:hidden;left:46%;top:0}
+ 55%{visibility:visible;left:46%;top:0}
+ 71%{visibility:visible;left:61%;top:-5%}
+ 72%,100%{visibility:hidden;left:61%;top:-5%}
+}
+#busy[data-scene=bin] :is(.basket,.bin-front){display:block;left:59%;top:33%;width:32%;background-position:50% 100%;animation:bin-bounce 2s infinite;transform-origin:center bottom}
+#busy[data-scene=bin] .bin-front{z-index:3;filter:none;clip-path:polygon(0 0,18% 17%,24% 22%,36% 25%,50% 26%,64% 25%,76% 22%,82% 17%,100% 0,100% 100%,0 100%)}
+#busy[data-scene=bin] .scrap{display:block;z-index:2;width:16%;background-position:0 100%;animation:paper-arc 2s linear infinite}
 @keyframes paper-arc{
- 0%{left:5%;top:54%;transform:rotate(0);opacity:0}
- 12%{left:9%;top:52%;opacity:1;animation-timing-function:ease-out}
- 42%{left:42%;top:3%;animation-timing-function:ease-in}
- 63%{left:66%;top:24%;transform:rotate(360deg) scale(.93);opacity:1}
- 74%,100%{left:67%;top:42%;transform:rotate(440deg) scale(.46);opacity:0}
+ 0%{left:-16%;top:56%;transform:rotate(0);animation-timing-function:ease-out}
+ 37%{left:48%;top:1%;transform:rotate(240deg);animation-timing-function:ease-in}
+ 55%{left:65%;top:12%;transform:rotate(360deg) scale(.91)}
+ 60%{left:67%;top:24%;transform:rotate(390deg) scale(.86)}
+ 73%{left:67%;top:50%;transform:rotate(460deg) scale(.62);visibility:visible}
+ 74%,100%{left:67%;top:52%;visibility:hidden}
 }
-@keyframes bin-bounce{0%,68%,90%,100%{transform:none}76%{transform:translateY(2px) rotate(5deg)}83%{transform:rotate(-3deg)}}
+@keyframes bin-bounce{0%,73%,92%,100%{transform:none}80%{transform:scaleY(.94)}86%{transform:scaleY(1.03)}}
 #busy[data-scene=plane] .glider{display:block;background-position:100% 100%;top:19%;animation:glide-right 2.4s linear infinite}
 @keyframes glide-right{from{left:-31%;transform:translateY(24px)}to{left:101%;transform:translateY(-22px)}}
 @media(prefers-reduced-motion:reduce){
  body #busy[open] .flight>div{animation:none}
+ body #busy[open] .flight>.letter{display:none}
  #busy[data-scene=door] .school{background-position:100% 0}
  #busy[data-scene=mail] .courier{left:20%;top:10%}
  #busy[data-scene=bin] .scrap{left:34%;top:18%}

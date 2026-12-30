@@ -36,8 +36,8 @@ body #modal[open]:has(#assign.stepper){width:min(720px,96vw)!important;scroll-pa
  box-shadow:inset 2px 4px 5px white,inset -2px -5px 6px #a8753424,0 5px 0 #9cbcd2,0 8px 9px #28577d29
 }
 .step-track b:before{content:"";position:absolute;inset:12%;background:url(../assets/clay/empty.webp) 50% 0/300% 300% no-repeat;clip-path:inset(3%)}
-.step-track span:nth-child(2) b:before{background:url(../assets/clay/icons.webp) 33.333% 100%/400% 400% no-repeat}
-.step-track span:nth-child(3) b:before{background:url(../assets/clay/icons.webp) 100% 0/400% 400% no-repeat}
+.step-track span:nth-child(2) b:before{background:url(../assets/clay/icons.webp) 33.333% 100%/400% 400% no-repeat;clip-path:inset(1% 2% 0 7%)}
+.step-track span:nth-child(3) b:before{background-position:50% 50%}
 .step-track span:last-child b:before{background-position:100% 50%}
 .step-track span:not(:last-child):before{
  content:"";position:absolute;z-index:-1;top:calc(var(--tile)/2 - 4px);left:50%;width:100%;height:9px;
@@ -83,3 +83,13 @@ body #modal[open]:has(#assign.stepper){width:min(720px,96vw)!important;scroll-pa
 @media(max-width:760px){
  #page .dash.library .content .chapter-head:is([data-panel="Competencies"],[data-panel="Performance Tasks"],[data-panel="Submissions"]) h1{font-size:clamp(23px,7.15vw,39px)}
 }
+#modal .mode-tabs{gap:12px}
+#modal .mode-tabs label span{
+ display:grid;place-items:center;min-height:46px;color:#153e66;border:0;border-radius:16px;
+ background:linear-gradient(#fbfeff,#c6e7ff);box-shadow:inset 0 3px 4px white,inset 0 -4px 6px #548bc733,0 3px 0 #91b6d5,0 6px 9px #1c476522
+}
+#modal .mode-tabs input:checked+span{
+ background:linear-gradient(#2885ce,#0d579a);color:white;
+ box-shadow:inset 0 3px 4px #ffffff77,inset 0 -4px 5px #124d9240,0 3px 0 #0b4074,0 5px 8px #17496f33
+}
+#modal .mode-tabs input:focus-visible+span{outline:3px solid #114876;outline-offset:4px}

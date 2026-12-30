@@ -889,7 +889,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=77;
+const WORDSIDE_RELEASE=78;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1448,9 +1448,12 @@ document.oninput = (e) => {
 };
 const password=(mode="verify")=>{if(mode!=="forgot"&&(demo||me?.role!=="teacher"))return;return passwordControls({api,modal,show,icon,role:me?.role},mode);};
 const reset=()=>password("forgot");
+function classroomRetry(){
+  show("Classroom unavailable","<p>We couldn’t load your classroom. Retry with your saved session or sign out.</p>"+btn("Retry","onlineRetry")+btn("Sign out","logout"));
+}
 async function signOut() {
  clearPortraitCache();
-  if(api&&localStorage["wordside:alerts"]===me.id)await pushSettings(false).catch(()=>localStorage.removeItem("wordside:alerts"));
+  if(api&&me&&localStorage["wordside:alerts"]===me.id)await pushSettings(false).catch(()=>localStorage.removeItem("wordside:alerts"));
   if (api) {
     const { error } = await api.auth.signOut({ scope: "local" });
     if (error) throw error;
@@ -2081,8 +2084,9 @@ document.onsubmit = async (e) => {
       try {
         await load();
       } catch (err) {
-        await api.auth.signOut({ scope: "local" });
-        throw err;
+        if(/No Wordside profile/.test(err.message))throw err;
+        classroomRetry();
+        return;
       }
       classroomLoading(me.role);
       modal.close();
@@ -2232,9 +2236,9 @@ window.addEventListener("focus",()=>checkVersion());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
 checkVersion();
 document.addEventListener("visibilitychange", checkRelease);
-landing();
+if(!api)landing();
 if (api) {
-  let restoringSession=false, recoveryEvent=false;
+  let restoringSession=false, recoveryEvent=false, signedOut=false;
   let googleReturn = false;
   try {
     googleReturn = Boolean(sessionStorage.getItem("wordside:google-return"));
@@ -2245,6 +2249,7 @@ if (api) {
   api.auth.onAuthStateChange((event) => {
     if(event==="PASSWORD_RECOVERY")recoveryEvent=true;
     if (event === "SIGNED_OUT") {
+      signedOut=true;
       modal.close();
       landing();
     }
@@ -2253,19 +2258,21 @@ if (api) {
     .getSession()
     .then(async ({ data, error }) => {
       if (error) throw error;
+      if (signedOut)return;
       if (data.session) {
         start("restore"); restoringSession=true;
         try {
           await load();
         } catch (err) {
-          if(!navigator.onLine||/fetch|network|connection/i.test(err.message)){show("Offline","<p>Drafts are kept on this device. Reconnect to resume.</p>"+btn("Retry","onlineRetry"));return}
+          if(!navigator.onLine||/fetch|network|connection/i.test(err.message)){landing();classroomRetry();return}
           if (/No Wordside profile/.test(err.message) &&
               (googleReturn || data.session.user.app_metadata?.provider === "google")) {
-            googleOnboarding(data.session.user);
+            landing();googleOnboarding(data.session.user);
             return;
           }
           throw err;
         }
+        if(signedOut)return;
         classroomLoading(me.role);
         render("");
         if (recoveryEvent&&me.role==="teacher") password("recover");
@@ -2274,12 +2281,19 @@ if (api) {
           if(a&&!a.archived&&!cls(a.class_id)?.archived&&await ask("Resume your work?",a.title+" · Check your saved draft and submission status.","Open work"))await studio(a,latest(last));
           else sessionStorage.removeItem("wordside-open:"+me.id);
         }
-      } else if (googleReturn || oauthError) {
+      } else {
+        landing();
+        if(!googleReturn&&!oauthError)return;
         login();
         modal.querySelector("[role=alert]").textContent = "Google Sign-In was not completed. Try again or sign in with your password.";
       }
     })
-    .catch(fail)
+    .catch(error=>{
+      if(signedOut)return;
+      if(!section)landing();
+      if(/No Wordside profile/.test(error.message))return fail(error);
+      classroomRetry();
+    })
     .finally(()=>{if(restoringSession)finish()});
 }
 
