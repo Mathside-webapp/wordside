@@ -622,3 +622,12 @@ body #modal[data-class-color] #roster .roster-learner[hidden]{display:none}
 #roster.learner-options .member-action[data-action=removeMember] svg{color:#932c3d}
 body #modal[data-class-color] #roster.bulk-roster .member-line:not([hidden]){display:flex}
 #roster.bulk-roster .member-line label{gap:10px}
+/* The options list uses one consistent, low-emphasis style, not full-size action buttons. */
+body #modal.class-options.anchored[open] #class-options .member-action{
+ background:transparent!important;color:#173654!important
+}
+body #modal.class-options.anchored[open] #class-options .member-action:is(:hover,:focus-visible){
+ background:color-mix(in srgb,var(--room-bottom) 38%,white)!important
+}
+body #modal.class-options.anchored[open] #class-options .class-menu-archive{color:#795c38!important}
+body #modal.class-options.anchored[open][data-class-color] #class-options .class-menu-danger{background:transparent!important;color:#932c3d!important}
