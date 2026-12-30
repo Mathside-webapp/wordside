@@ -94,7 +94,7 @@
    One static, composited scene instead of multiple moving decorative layers. */
 #page .sky-student[data-classroom-theme="Library"]{--class-art:url(../assets/clay/cover1.webp)}
 #page .sky-student[data-classroom-theme="Window"]{--class-art:url(../assets/clay/cover2.webp)}
-#page .sky-student[data-classroom-theme="Journal"]{--class-art:url(../assets/clay/cover3.webp)}
+#page .sky-student[data-classroom-theme="Journal"]{--class-art:url(../assets/clay/wallpaper-cottage.webp)}
 #page .sky-student[data-classroom-theme="Lavender"]{--class-art:url(../assets/clay/cover4.webp)}
 #page .sky-student[data-classroom-theme="Quill"]{--class-art:url(../assets/clay/cover5.webp)}
 #page .sky-student[data-classroom-theme="Stories"]{--class-art:url(../assets/clay/cover6.webp)}
