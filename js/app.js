@@ -14,7 +14,7 @@ import { collaborative, modes, manageTeam } from "./teams.js?v=79";
 import { tracker, progressRows } from "./tracker.js?v=58";
 import {rosterEditor} from "./sf1.js?v=53";
 import { coursework, scheduled } from "./coursework.js?v=73";
-import { records } from "./records.js?v=87";
+import { records } from "./records.js?v=88";
 import {classCover,classPalette,setClassColor} from "./class-colors.js?v=83";
 import { illustration } from "./features.js?v=enchanted-4";
 import {
@@ -196,12 +196,12 @@ let classMenuSource=null;
 function anchorClassMenu(){
  if(!classMenuSource?.isConnected||!modal.open||!modal.classList.contains("class-options"))return;
  const r=classMenuSource.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.visualViewport?.height||innerHeight;
- const width=Math.min(250,vw-20),height=modal.scrollHeight;
+ const width=Math.min(250,vw-20),cap=Math.max(100,vh-20);
+ modal.style.setProperty("--class-menu-height",cap+"px");
+ const height=Math.min(cap,modal.scrollHeight+2);
  const below=vh-r.bottom-18,above=r.top-18,down=below>=height||below>=above;
- const cap=Math.max(100,down?below:above);
- modal.style.setProperty("--class-menu-height",Math.min(vh-20,cap)+"px");
  modal.style.setProperty("--left",Math.max(10,Math.min(r.right-width,vw-width-10))+"px");
- modal.style.setProperty("--top",Math.max(10,down?r.bottom+8:r.top-8-Math.min(height,cap))+"px");
+ modal.style.setProperty("--top",Math.max(10,Math.min(vh-height-10,down?r.bottom+8:r.top-8-height))+"px");
 }
 window.addEventListener("resize",anchorClassMenu);
 window.visualViewport?.addEventListener("resize",anchorClassMenu);
@@ -952,7 +952,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=87;
+const WORDSIDE_RELEASE=88;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
