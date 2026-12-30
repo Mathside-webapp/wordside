@@ -1,0 +1,14 @@
+plugins { id 'com.android.application' }
+if (file('google-services.json').exists()) apply plugin: 'com.google.gms.google-services'
+android {
+    namespace 'com.wordside.mobile'
+    compileSdk 35
+    defaultConfig { applicationId 'com.wordside.mobile'; minSdk 28; targetSdk 35; versionCode 1; versionName '1.0.0-preview' }
+    buildFeatures { buildConfig true }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    buildTypes { debug { applicationIdSuffix '.preview' } release { minifyEnabled false } }
+}
+dependencies {
+    implementation platform('com.google.firebase:firebase-bom:33.15.0')
+    implementation 'com.google.firebase:firebase-messaging'
+}

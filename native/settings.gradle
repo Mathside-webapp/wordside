@@ -1,0 +1,17 @@
+pluginManagement {
+    repositories {
+        if (System.getenv('WORDSIDE_MAVEN_MIRROR')) {
+            for (host in ['google','central','plugins']) maven { url = uri(System.getenv('WORDSIDE_MAVEN_MIRROR')+'/'+host); allowInsecureProtocol = true }
+        } else { google(); mavenCentral(); gradlePluginPortal() }
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        if (System.getenv('WORDSIDE_MAVEN_MIRROR')) {
+            for (host in ['google','central']) maven { url = uri(System.getenv('WORDSIDE_MAVEN_MIRROR')+'/'+host); allowInsecureProtocol = true }
+        } else { google(); mavenCentral() }
+    }
+}
+rootProject.name = 'WordsideMobile'
+include ':app'
