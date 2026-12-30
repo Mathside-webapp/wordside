@@ -79,7 +79,7 @@ export function records({
   function card(c) {
     const students = members(c.id);
     return `<section class="room-card" data-class-color style="${classColorStyle(cover(c))}"><button class="room-banner ${cover(c)}" data-action="roster" data-value="${c.id}"><span><small>English · Grade ${c.grade}</small><strong>${esc(c.name)}</strong><small>${esc(c.year)} · ${students.length} ${students.length===1?"learner":"learners"}</small></span></button>
- <button type="button" class="room-more" data-action="roster" data-value="${c.id}" aria-label="Manage ${esc(c.name)}" title="Manage class" aria-haspopup="dialog"><span aria-hidden="true">⋮</span></button></section>`;
+ <button type="button" class="room-more" data-action="classMenu" data-value="${c.id}" aria-label="Manage ${esc(c.name)}" title="Manage class" aria-haspopup="dialog"><span aria-hidden="true">⋮</span></button></section>`;
   }
   function table(){
     const group=id=>data.groups?.get(id)??2;
@@ -174,47 +174,67 @@ export function records({
       selected = (data.classes.find((c) => !c.archived) || data.classes[0]).id;
     return '<section class="record-panel">' + table().html + "</section>";
   }
-  function roster(c) {
-    const list = members(c.id);
-    const hasOthers = data.profiles.some(
-      (p) => p.role === "student" && !list.includes(p.id),
-    );
-    show(
-      c.name + " · Roster",
-      `<div id="roster" data-room="${c.id}"><p>Grade ${c.grade} · ${esc(c.year)} · ${list.length} ${list.length === 1 ? "learner" : "learners"}</p>
- <div class="row roster-actions">${c.archived
-   ? btn("Restore class","archive",c.id,"btn primary","undo-2")
-   : btn("Add students","batch",c.id,"btn primary","user-plus")+
-     btn("Edit class","editClass",c.id,"btn","pencil")+
-     btn("Archive class","archive",c.id,"btn","archive")+
-     (hasOthers?btn("Enroll existing","enroll",c.id):"")}
- ${btn("Class record","record",c.id,"btn","table-2") + btn("Export roster","rosterExport",c.id,"plain","file-text")}
- ${c.archived?btn("Delete class","discardClass",c.id,"btn danger","trash-2"):""}</div>
- ${list.length && !c.archived&&!demo?'<p class="lrn-hint">Students can log in using their LRN. Select <strong>LRN</strong> beside a learner to set or update the number without changing their password.</p>':""}
- ${list.length ? '<input type="search" placeholder="Search learners" aria-label="Search learners">' : ""}
- ${list.length && !c.archived ? '<div class="row"><label><input type="checkbox" id="all-members"> Select visible</label>' + btn("Reset selected", "resetSelected", "", "plain", "key-round") + "</div>" : ""}
- ${list.map((id) => `<div class="member-line"><label>${c.archived ? "" : `<input type="checkbox" value="${id}">`}${data.learner_photos?.find(p=>p.id===id)?'<img class="learner-photo" alt="" src="'+esc(data.learner_photos.find(p=>p.id===id).photo)+'">':""}${person(id)}</label>${c.archived ? "" : (demo?"":btn("LRN","lrn",id,"plain")) + tool("Reset password", "resetOne", id, "key-round") + tool("Remove from class", "removeMember", id, "trash-2")}</div>`).join("") || "<p>No learners yet.</p>"}</div>`,
-      c,
-    );
-    const root = document.getElementById("roster");
-    root.oninput = (e) => {
-      if (e.target.type === "search") {
-        root
-          .querySelectorAll(".member-line")
-          .forEach(
-            (line) =>
-              (line.hidden = !line.textContent
-                .toLowerCase()
-                .includes(e.target.value.toLowerCase())),
-          );
-        if (root.querySelector("#all-members"))
-          root.querySelector("#all-members").checked = false;
-      }
-      if (e.target.id === "all-members")
-        root
-          .querySelectorAll(".member-line:not([hidden]) input")
-          .forEach((box) => (box.checked = e.target.checked));
+  function classMenu(c) {
+    if(!c)return;
+    const list=members(c.id),hasOthers=data.profiles.some(p=>p.role==="student"&&!list.includes(p.id));
+    const menu=(label,action,symbol,extra="")=>btn(label,action,c.id,"member-action "+extra,symbol);
+    show("Classroom options",`<div id="class-options">
+      <header class="class-menu-header"><img src="./assets/clay/cover${themes.indexOf(cover(c))+1}.webp" alt=""><div><strong>${esc(c.name)}</strong><small>Grade ${esc(c.grade)} · ${list.length} ${list.length===1?"learner":"learners"}</small></div></header>
+      ${c.archived?menu("Restore class","archive","undo-2"):menu("Add students","batch","user-plus")+menu("Edit class","editClass","pencil")+(hasOthers?menu("Enroll existing","enroll","users"):"")}
+      ${menu("Class record","record","table-2")}${menu("Export roster","rosterExport","file-text")}
+      ${c.archived?menu("Delete class","discardClass","trash-2","class-menu-danger"):menu("Archive class","archive","archive","class-menu-archive")}
+    </div>`,c);
+  }
+  const rosterSearch=()=>'<div class="roster-search">'+icon("search")+'<input type="search" placeholder="Search learners" aria-label="Search learners"></div>';
+  function learnerAvatar(id){
+    const photo=data.learner_photos?.find(p=>p.id===id)?.photo;
+    const name=data.profiles.find(p=>p.id===id)?.name||"Learner";
+    return photo?'<img class="roster-avatar learner-photo" alt="" src="'+esc(photo)+'">':'<span class="roster-avatar" aria-hidden="true">'+esc(name.trim().split(/\s+/).slice(0,2).map(part=>part[0]?.toUpperCase()).join(""))+'</span>';
+  }
+  function bindRosterSearch(root){
+    const input=root.querySelector('input[type="search"]');
+    if(input)input.oninput=()=>{
+      let visible=0;
+      root.querySelectorAll(".member-line").forEach(line=>{
+        line.hidden=!line.textContent.toLowerCase().includes(input.value.trim().toLowerCase());
+        if(!line.hidden)visible++;
+        else if(line.querySelector('input[type=checkbox]'))line.querySelector('input[type=checkbox]').checked=false;
+      });
+      const all=root.querySelector("#all-members");if(all)all.checked=false;
+      const empty=root.querySelector(".roster-no-match");if(empty)empty.hidden=visible!==0;
     };
+  }
+  function roster(c) {
+    if(!c)return;
+    const list=members(c.id);
+    show(c.name+" · Roster",`<div id="roster" class="simple-roster" data-room="${esc(c.id)}">
+      <p class="roster-info">Grade ${esc(c.grade)} · ${esc(c.year)} · ${list.length} ${list.length===1?"learner":"learners"}</p>
+      ${rosterSearch()}
+      ${list.map(id=>`<${c.archived?"div":"button"} class="member-line roster-learner" ${c.archived?"":'type="button" data-action="learnerOptions" data-value="'+esc(id)+'"'}><span class="roster-name">${learnerAvatar(id)}<span>${person(id)}</span></span>${c.archived?"":icon("chevron-right")}</${c.archived?"div":"button"}>`).join("")}
+      <p class="roster-no-match" ${list.length?"hidden":""}>${list.length?"No matching learners.":"No learners yet."}</p></div>`,c);
+    bindRosterSearch(document.getElementById("roster"));
+  }
+  function learnerOptions(c,id){
+    if(!c||c.archived||!members(c.id).includes(id))return;
+    show("Student details",`<div id="roster" class="learner-options" data-room="${esc(c.id)}">
+      <div class="roster-person">${learnerAvatar(id)}<strong>${person(id)}</strong></div>
+      ${demo?"":btn("Set or update LRN","lrn",id,"member-action","key-round")}
+      ${btn("Reset password","resetOne",id,"member-action","key-round")}
+      ${btn("Reset multiple passwords","bulkReset",c.id,"member-action","users")}
+      ${btn("Remove from class","removeMember",id,"member-action","trash-2")}
+      <div class="dialog-actions">${btn("Back to roster","roster",c.id,"btn","arrow-left")}</div>
+    </div>`,c);
+  }
+  function bulkReset(c){
+    if(!c||c.archived)return;
+    const list=members(c.id);
+    show("Reset multiple passwords",`<div id="roster" class="bulk-roster" data-room="${esc(c.id)}">${rosterSearch()}
+      <div class="row"><label><input type="checkbox" id="all-members"> Select visible</label>${btn("Reset selected","resetSelected","","plain","key-round")}</div>
+      ${list.map(id=>`<div class="member-line"><label><input type="checkbox" value="${esc(id)}">${learnerAvatar(id)}${person(id)}</label></div>`).join("")}
+      <p class="roster-no-match" hidden>No matching learners.</p><div class="dialog-actions">${btn("Back to roster","roster",c.id,"btn","arrow-left")}</div>
+    </div>`,c);
+    const root=document.getElementById("roster");bindRosterSearch(root);
+    root.querySelector("#all-members").onchange=e=>root.querySelectorAll(".member-line:not([hidden]) input").forEach(box=>box.checked=e.target.checked);
   }
   async function confirmMembers(action, id) {
     const root = document.getElementById("roster");
@@ -313,6 +333,15 @@ export function records({
   function act(action, v) {
     const c = cls(v);
     switch (action) {
+      case "classMenu":
+        classMenu(c);
+        break;
+      case "learnerOptions":
+        learnerOptions(cls(document.getElementById("roster")?.dataset.room),v);
+        break;
+      case "bulkReset":
+        bulkReset(c);
+        break;
       case "roster":
         roster(c);
         break;

@@ -14,7 +14,7 @@ import { collaborative, modes, manageTeam } from "./teams.js?v=79";
 import { tracker, progressRows } from "./tracker.js?v=58";
 import {rosterEditor} from "./sf1.js?v=53";
 import { coursework, scheduled } from "./coursework.js?v=73";
-import { records } from "./records.js?v=83";
+import { records } from "./records.js?v=85";
 import {classCover,setClassColor} from "./class-colors.js?v=83";
 import { illustration } from "./features.js?v=enchanted-4";
 import {
@@ -192,9 +192,22 @@ function chooserMotion(reverse=false){
  createMotion=modal.animate(reverse?frames.reverse():frames,{duration:reverse?230:410,easing:reverse?"cubic-bezier(.5,0,.8,.4)":"cubic-bezier(.16,.85,.25,1)"});
  if(reverse)createMotion.onfinish=()=>{if(modal.classList.contains("chooser"))modal.close()};
 }
+let classMenuSource=null;
+function anchorClassMenu(){
+ if(!classMenuSource?.isConnected||!modal.open||!modal.classList.contains("class-options"))return;
+ const r=classMenuSource.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.visualViewport?.height||innerHeight;
+ const width=Math.min(250,vw-20),height=modal.scrollHeight;
+ const below=vh-r.bottom-18,above=r.top-18,down=below>=height||below>=above;
+ const cap=Math.max(100,down?below:above);
+ modal.style.setProperty("--class-menu-height",Math.min(vh-20,cap)+"px");
+ modal.style.setProperty("--left",Math.max(10,Math.min(r.right-width,vw-width-10))+"px");
+ modal.style.setProperty("--top",Math.max(10,down?r.bottom+8:r.top-8-Math.min(height,cap))+"px");
+}
+window.addEventListener("resize",anchorClassMenu);
+window.visualViewport?.addEventListener("resize",anchorClassMenu);
 function anchorProfile(){
   const trigger=document.querySelector(".mast .profile");
-  if(!trigger||!modal.classList.contains("anchored"))return;
+  if(!trigger||!modal.classList.contains("anchored")||modal.classList.contains("class-options"))return;
   const r=trigger.getBoundingClientRect();
   modal.style.setProperty("--top",Math.max(8,Math.min(r.bottom+8,innerHeight-240))+"px");
   modal.style.setProperty("--right",Math.max(10,Math.min(innerWidth-r.right,innerWidth-330))+"px");
@@ -207,7 +220,9 @@ function show(title, html, room = null) {
   modal.classList.toggle("compact-notices",html.includes('id="notice-list"'));
   modal.classList.toggle("compact-studio",html.includes('class="studio-task-list"'));
   modal.classList.toggle("roster-import",html.includes('id="enrolSheet"'));
-  modal.classList.toggle("anchored",title==="Teacher account");
+  const classOptions=html.includes('id="class-options"');
+  modal.classList.toggle("class-options",classOptions);
+  modal.classList.toggle("anchored",title==="Teacher account"||classOptions);
   modal.classList.toggle("chooser",title==="Create");
   anchorProfile();
   modal.classList.remove("enchanted-access");
@@ -219,6 +234,7 @@ function show(title, html, room = null) {
   modal.scrollTop = 0;
   modal.innerHTML = `<button aria-label="Close" class="close" data-action="close">${icon("x")}</button><h2 id="modal-title">${esc(title)}</h2>${html}<div role="alert"></div>`;
   if (!modal.open) modal.showModal();
+  if(classOptions)anchorClassMenu();
   if (modal.classList.contains("access-box")) {
 
     modal.querySelector("input")?.focus({ preventScroll: true });
@@ -249,7 +265,7 @@ function drawAccess(mode) {
       btn("Explore as teacher", "demo", "teacher", "btn primary") +
       btn("Explore as student", "demo", "student")
     : accessForm(mode);
-  modal.classList.remove("anchored","roster-import","chooser");modal.classList.add("access-box", "enchanted-access");
+  modal.classList.remove("anchored","class-options","roster-import","chooser");modal.classList.add("access-box", "enchanted-access");
   modal.innerHTML = `<div class="sky-auth" data-mode="${mode}">
     <img class="sky-reader" src="./assets/sky/${signup ? 'teacher' : 'student'}.webp" alt="">
     <section class="access-main">
@@ -922,7 +938,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=84;
+const WORDSIDE_RELEASE=85;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1729,6 +1745,7 @@ document.onclick = async (e) => {
     }
     if(action==="openPublished"){modal.close();return studio(assignment(v))}
     if(action==="reviewWork"){modal.close();const sub=data.submissions.find(x=>x.id===v);return studio(assignment(sub.assignment_id),sub)}
+    if(action==="classMenu"&&isTeacher()){classMenuSource=b;ledger.act(action,v);return}
     if(action==="roster"&&isTeacher())return expandFrom(b.closest(".room-card"),()=>ledger.act(action,v),()=>modal);
     if(action==="calendar")return calendar();
     if(action==="closeTeacher"&&isTeacher()&&!demo)return closeAccount();
@@ -1999,7 +2016,8 @@ modal.addEventListener("click", (e) => {
     const r=modal.getBoundingClientRect();
     if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)chooserMotion(true);
   }
-  if ((e.target===modal && modal.classList.contains("anchored")) || e.target.closest(".jump a")) modal.close();
+  if(e.target===modal&&modal.classList.contains("anchored")){const r=modal.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)modal.close()}
+  if(e.target.closest(".jump a"))modal.close();
 });
 document.onsubmit = async (e) => {
   e.preventDefault();
