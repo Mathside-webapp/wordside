@@ -66,3 +66,25 @@
   box-shadow:inset 2px 3px 4px white,inset -2px -4px 5px #81afd532,0 3px #99bfda,0 6px 9px #2e638a25
  }
 }
+
+/* The Account hero puts the chosen student character front and center. */
+#page .dash.sky-student[data-panel="Account"] .content .study-title{
+ grid-template-columns:var(--badge) minmax(0,1fr) minmax(160px,32%);
+ padding:18px 4%;background:linear-gradient(112deg,#fff9eb,#e6f7ff 54%,#a2d7ff)
+}
+#page .dash.sky-student[data-panel="Account"] .content .study-title>span:first-child{
+ background:url(../assets/clay/room.webp) center/88% auto no-repeat,linear-gradient(145deg,#fffef8,#d5eeff)
+}
+#page .dash.sky-student[data-panel="Account"] .content .study-title .sky-person{
+ grid-area:1/3;position:static;max-width:100%;width:100%;height:clamp(124px,12vw,180px);
+ object-fit:contain;aspect-ratio:auto;border-radius:0;transform:none
+}
+@media(max-width:760px){
+ #page .dash.sky-student[data-panel="Account"] .content .study-title{
+  grid-template-columns:var(--badge) minmax(0,1fr) 44%;padding:16px 12px 14px 18px
+ }
+ #page .dash.sky-student[data-panel="Account"] .content .study-title::after{display:none}
+ #page .dash.sky-student[data-panel="Account"] .content .study-title .sky-person{
+  grid-area:2/3;height:auto;max-height:126px;width:115%;max-width:115%
+ }
+}

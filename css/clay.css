@@ -425,12 +425,27 @@ body #modal[open]:has(#team-dialog){
 body #modal[open]:has(#team-dialog)::before{display:none}
 #team-dialog .rating-key{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px}
 #team-dialog .rating-key b{display:inline-grid;place-items:center;background:#d2ecff;color:#084f86;border-radius:50%;width:23px;height:23px}
-#team-dialog .participation-rating{padding:8px 0;margin:0 0 12px;border:0;min-width:0}
+body #modal[open]:has(#team-dialog .participation-rating){
+ width:min(860px,calc(100vw - 20px))!important;max-width:calc(100vw - 20px)!important;
+ max-height:calc(100dvh - 24px)!important;border-radius:26px!important;filter:none!important;
+ box-shadow:inset 0 3px 5px #fff,inset 0 -5px 8px #9c603222,0 12px 30px #103b6740!important;
+}
+#team-dialog .participation-rating{padding:10px 0 15px;margin:0 0 10px;border:0;min-width:0;border-bottom:1px solid #e7dac5}
 #team-dialog .participation-rating legend{font-weight:700;overflow-wrap:anywhere}
-#team-dialog .participation-rating>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
-#team-dialog .participation-rating label{display:block;position:relative;margin:0;cursor:pointer}
+#team-dialog .participation-rating>div{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:clamp(5px,1.6vw,16px);justify-items:center;align-items:center}
+#team-dialog .participation-rating label{display:block;position:relative;margin:0;cursor:pointer;width:100%;max-width:54px;aspect-ratio:1}
 #team-dialog .participation-rating input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-#team-dialog .participation-rating span{display:grid;place-items:center;min-height:44px;border-radius:15px;font-weight:700;background:linear-gradient(white,#cbe8ff);color:#154571;box-shadow:inset 0 3px 4px white,0 3px 0 #96bddd,0 6px 8px #25528726}
-#team-dialog .participation-rating input:checked+span{background:linear-gradient(#277ec5,#0a528f);color:white;box-shadow:inset 0 3px 5px #ffffff60,0 3px 0 #103e70}
+#team-dialog .participation-rating span{display:grid;place-items:center;width:100%;height:100%;aspect-ratio:1;border-radius:50%;font-size:16px;font-weight:700;background:linear-gradient(145deg,#fffefa 5%,#d8efff 55%,#b7ddfa);color:#154571;box-shadow:inset 2px 3px 5px #fff,inset -2px -4px 5px #5496c840,0 3px 0 #94bad5,0 5px 8px #25528726}
+#team-dialog .participation-rating input:checked+span{background:linear-gradient(145deg,#71cd9c,#21805a 60%,#19694a);color:white;box-shadow:inset 2px 3px 5px #e3ffca70,inset -2px -4px 5px #124e3b65,0 3px 0 #165c43,0 5px 8px #15694730}
 #team-dialog .participation-rating input:focus-visible+span{outline:3px solid #0b497b;outline-offset:2px}
 #page .sky-student .sky-icon[data-sprite="5"]{clip-path:inset(5% 1% 9% 1%)}
+
+@media(min-width:640px){
+ #team-dialog .participation-rating legend{float:left;width:calc(100% - 330px);min-height:54px;display:flex;align-items:center;padding:0 14px 0 0}
+ #team-dialog .participation-rating>div{margin-left:calc(100% - 310px)}
+ #team-dialog .participation-rating{display:flow-root}
+}
+@media(max-width:639px){
+ #team-dialog .participation-rating legend{margin-bottom:2px}
+ #team-dialog .participation-rating>div{max-width:420px;margin-inline:auto}
+}
