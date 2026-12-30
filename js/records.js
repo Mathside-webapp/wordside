@@ -1,9 +1,9 @@
-import {classColorStyle} from "./class-colors.js";
+import {classColorStyle,classCover,classThemes,coverColorStyle} from "./class-colors.js?v=83";
 import {ask,credentials,progress} from "./dialogs.js?v=22";
 import { api, data, demo } from "./data.js?v=moon20";
 import { icon } from "./home.js?v=moon15";
 import { zipSync, strToU8 } from "./vendor/fflate.js";
-const themes = ["Library", "Window", "Journal", "Lavender", "Quill", "Stories","Autumn","Sky","Royal","Sunrise"];
+const themes = classThemes;
 const names={Library:"Sky Library",Window:"Balloon Books",Journal:"Story Cottage",Lavender:"Lavender Pages",Quill:"Moon Observatory",Stories:"Woodland Reader",Autumn:"Autumn Tales",Sky:"Waterfall Island",Royal:"Story Castle",Sunrise:"Sunrise School"};
 const xml = (v) =>
   String(v)
@@ -68,17 +68,17 @@ export function records({
   let selected = "",
     kind = "Activity",
     page = 0;
-  const cover = (c) => (themes.includes(c.theme) ? c.theme : "Library");
+  const cover = (c) => classCover(c.theme);
   const members = (id) =>
     data.enrollments
       .filter((e) => e.class_id === id)
       .map((e) => e.student_id)
       .sort((a, b) => person(a).localeCompare(person(b)));
   const covers = (c) =>
-    `<fieldset class="themes"><legend>Choose a class cover</legend>${themes.map((t) => `<label><input type="radio" name="theme" value="${t}" ${cover(c) === t ? "checked" : ""}><span class="design ${t}"></span>${names[t]}</label>`).join("")}</fieldset>`;
+    `<fieldset class="themes"><legend>Choose a class cover</legend>${themes.map((t) => `<label data-theme-color style="${coverColorStyle(t)}"><input type="radio" name="theme" value="${t}" ${cover(c) === t ? "checked" : ""}><span class="design ${t}"></span>${names[t]}</label>`).join("")}</fieldset>`;
   function card(c) {
     const students = members(c.id);
-    return `<section class="room-card" data-class-color style="${classColorStyle(c.name)}"><button class="room-banner ${cover(c)}" data-action="roster" data-value="${c.id}"><span><small>English · Grade ${c.grade}</small><strong>${esc(c.name)}</strong><small>${esc(c.year)} · ${students.length} ${students.length===1?"learner":"learners"}</small></span></button>
+    return `<section class="room-card" data-class-color style="${classColorStyle(cover(c))}"><button class="room-banner ${cover(c)}" data-action="roster" data-value="${c.id}"><span><small>English · Grade ${c.grade}</small><strong>${esc(c.name)}</strong><small>${esc(c.year)} · ${students.length} ${students.length===1?"learner":"learners"}</small></span></button>
  <button type="button" class="room-more" data-action="roster" data-value="${c.id}" aria-label="Manage ${esc(c.name)}" title="Manage class" aria-haspopup="dialog"><span aria-hidden="true">⋮</span></button></section>`;
   }
   function table(){

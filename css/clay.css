@@ -448,7 +448,7 @@ body #modal[open]:has(#team-dialog .participation-rating){
  #team-dialog .participation-rating>div{max-width:420px;margin-inline:auto}
 }
 
-/* Element-inspired class colors. Values come from class-colors.js, never card order. */
+/* Cover-inspired class colors. Values come from the saved theme, never card order. */
 #page .dash.library .content .class-grid .room-card[data-class-color] button.room-banner{
  background:linear-gradient(120deg,var(--room-top),var(--room-bottom))!important;
  box-shadow:inset 0 4px 6px #ffffffea,inset 3px 0 6px #ffffff9c,inset -3px -6px 9px color-mix(in srgb,var(--room-edge) 25%,transparent)!important
@@ -567,3 +567,8 @@ body #modal[data-class-color] :is([data-action=discardClass],.btn.danger,.btn.ac
 }
 body #modal[data-class-color] .themes label:has(:checked){outline-color:var(--room-dark)}
 body #modal[data-class-color] .learner-row button[aria-label="Remove row"]{color:#932c3d}
+
+/* The ten cover choices show their own palette without changing the radio or artwork. */
+body:has(.library) #modal .themes label[data-theme-color]{
+ background:linear-gradient(120deg,var(--cover-top),var(--cover-bottom))!important
+}

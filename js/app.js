@@ -14,8 +14,8 @@ import { collaborative, modes, manageTeam } from "./teams.js?v=79";
 import { tracker, progressRows } from "./tracker.js?v=58";
 import {rosterEditor} from "./sf1.js?v=53";
 import { coursework, scheduled } from "./coursework.js?v=73";
-import { records } from "./records.js?v=82";
-import {setClassColor} from "./class-colors.js";
+import { records } from "./records.js?v=83";
+import {setClassColor} from "./class-colors.js?v=83";
 import { illustration } from "./features.js?v=enchanted-4";
 import {
   accessForm,
@@ -201,7 +201,7 @@ function anchorProfile(){
 }
 window.addEventListener("resize",anchorProfile);
 function show(title, html, room = null) {
-  setClassColor(modal,room?.name);
+  setClassColor(modal,room);
   createMotion?.cancel();createMotion=null;
   modal.classList.toggle("passage-dialog",html.includes('class="passage-review"'));
   modal.classList.toggle("compact-notices",html.includes('id="notice-list"'));
@@ -891,7 +891,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=82;
+const WORDSIDE_RELEASE=83;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1132,7 +1132,7 @@ function panelSkeleton(name) {
 
 let archiveFilter=0;
 function mountTools(){
- if(section==="Class Record")setClassColor($(".library .content"),cls($("#record-room")?.value)?.name);
+ if(section==="Class Record")setClassColor($(".library .content"),cls($("#record-room")?.value));
  if(section==="Archive"){
    const filters=$(".archive-filters");
    if(filters)filters.onclick=e=>{
