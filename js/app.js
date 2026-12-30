@@ -755,7 +755,7 @@ function teacherHeading(name, count = "") {
     "Your Wordside classroom.",
     "book-open",
   ];
-  return `<div class="chapter-head"><div class="chapter-symbol">${icon(symbol, 27)}</div><div><span class="chapter-eyebrow">Wordside · teacher workspace</span><h1>${title}</h1><p>${description}</p></div></div>`;
+  return `<div class="chapter-head" data-panel="${esc(name)}"><div class="chapter-symbol">${icon(symbol, 27)}</div><div><h1>${title}</h1><p>${description}</p></div></div>`;
 }
 function teacherEmpty(symbol, title, description, action = "") {
   return `<div class="chapter-empty">${picture(scenes[section]??0)}<strong>${title}</strong><p>${description}</p>${action}</div>`;
@@ -889,7 +889,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=75;
+const WORDSIDE_RELEASE=76;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");

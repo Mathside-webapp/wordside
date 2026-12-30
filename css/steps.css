@@ -1,10 +1,6 @@
 body #modal[open]:has(#assign.stepper){width:min(720px,96vw)!important;scroll-padding:15px 0 88px}
 #modal #assign.stepper{display:block}
 #modal #assign.stepper [hidden]{display:none!important}
-#modal #assign.stepper .step-track{display:flex;align-items:stretch;gap:6px;padding:5px;background:#e4f2ff;box-shadow:inset 0 3px 6px #417ba42b;border-radius:20px;margin-bottom:18px;outline:none}
-.step-track span{flex:1;display:grid;justify-items:center;align-content:center;gap:3px;color:#345676;font-size:13px;font-weight:700;border-radius:16px;padding:9px 3px;text-align:center}
-.step-track b{font-size:15px}
-.step-track [aria-current=step]{background:linear-gradient(#2782ce,#10569d);color:white;box-shadow:inset 0 3px 4px #ffffff70,0 3px 0 #104786}
 #modal #assign.stepper .work-page{display:grid;grid-template-columns:minmax(0,1fr);gap:13px}
 #modal #assign.stepper .dialog-actions{display:flex;position:sticky;bottom:-24px;z-index:8;align-items:center;justify-content:space-between;padding:14px 0 18px;margin:12px 0 0;gap:8px;background:#fff4e5}
 #modal #assign.stepper .dialog-actions button{min-height:44px;margin:0;flex:0 1 auto}
@@ -19,11 +15,71 @@ body #modal[open]:has(#assign.stepper){width:min(720px,96vw)!important;scroll-pa
 #assign .icon-picker i{width:68px;aspect-ratio:1;background:url(../assets/clay/empty.webp) no-repeat;background-size:300% 300%}
 #assign .work-summary{white-space:pre-line;overflow-wrap:anywhere;background:#eff8ff;border-radius:16px;padding:16px;color:#163555;line-height:1.65}
 @media(max-width:550px){
-#modal #assign.stepper .step-track{gap:0}
-.step-track span{font-size:10px;overflow-wrap:anywhere;padding:8px 1px}
 #modal #assign.stepper .dialog-actions button{font-size:12px;padding:9px 11px;width:auto}
 #modal #assign.stepper .dialog-actions{flex-wrap:nowrap;gap:5px}
 #assign .icon-picker i{width:53px}
 #assign .icon-picker span{font-size:11px}
 #modal #assign.stepper .dialog-actions:has([data-prev]:not([hidden])) [data-action=close]{display:none}
+}
+
+/* Illustrated assignment journey */
+#assign .step-track{
+ --tile:clamp(44px,13vw,76px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+ background:linear-gradient(155deg,#f3fbff,#d0ebff);border-radius:25px;
+ box-shadow:inset 0 4px 6px #fff,inset 0 -6px 10px #588bb534,0 4px 0 #9dc8e0,0 8px 13px #36597722;
+ margin-bottom:22px;padding:18px 6px 14px;isolation:isolate;outline:none
+}
+.step-track span{position:relative;display:flex;align-items:center;flex-direction:column;gap:12px;color:#365370;font-size:14px;font-weight:650;text-align:center;line-height:1.24}
+.step-track b{
+ width:var(--tile);height:var(--tile);display:grid;place-items:center;position:relative;
+ border-radius:29%;background:linear-gradient(140deg,#fffefa,#fff2d9);font-size:0;
+ box-shadow:inset 2px 4px 5px white,inset -2px -5px 6px #a8753424,0 5px 0 #9cbcd2,0 8px 9px #28577d29
+}
+.step-track b:before{content:"";position:absolute;inset:12%;background:url(../assets/clay/empty.webp) 50% 0/300% 300% no-repeat;clip-path:inset(3%)}
+.step-track span:nth-child(2) b:before{background:url(../assets/clay/icons.webp) 33.333% 100%/400% 400% no-repeat}
+.step-track span:nth-child(3) b:before{background:url(../assets/clay/icons.webp) 100% 0/400% 400% no-repeat}
+.step-track span:last-child b:before{background-position:100% 50%}
+.step-track span:not(:last-child):before{
+ content:"";position:absolute;z-index:-1;top:calc(var(--tile)/2 - 4px);left:50%;width:100%;height:9px;
+ background:linear-gradient(#d0ecff,#83b8da);box-shadow:inset 0 2px 2px #fff9,0 2px 1px #628aac88
+}
+.step-track [aria-current=step]{color:#074b87;font-weight:800}
+.step-track [aria-current=step] b{transform:translateY(-5px);background:#eafaff;box-shadow:inset 0 4px 6px white,inset 0 -4px 6px #90cef6,0 0 0 4px #358acc,0 7px 0 #195f9c,0 12px 12px #185d9840}
+.step-track span:has(~ [aria-current=step]):before{background:linear-gradient(#97ead1,#34ad91)}
+.step-track span:has(~ [aria-current=step]) b:after{
+ content:"✓";position:absolute;top:-7%;right:-7%;width:35%;aspect-ratio:1;display:grid;place-items:center;border-radius:50%;
+ font:bold clamp(12px,3vw,19px)/1 sans-serif;color:white;background:linear-gradient(#3bc294,#117559);box-shadow:inset 0 2px 2px #ffffff8c,0 2px 0 #0d6854
+}
+@media(max-width:550px){
+ .step-track span{font-size:clamp(10px,2.7vw,13px)}
+ #assign .step-track{grid-template-columns: .86fr 1fr 1.26fr 1fr;padding-inline:2px}
+}
+@media(max-width:365px){.step-track span{font-size:9px;letter-spacing:-.25px}}
+/* Dashboard controls */
+#page .dash .mast .user button.word-bell{
+ display:grid;place-items:center;padding:0;width:48px;height:48px;flex:none;border:0;border-radius:17px;line-height:1
+}
+#page .dash .mast .word-bell :is(.clay-icon,.sky-icon){
+ position:static;display:block;width:34px;height:34px;margin:0;padding:0;border:0;box-shadow:none;
+ background:url(../assets/clay/icons.webp) 66.6667% 66.6667%/400% 400% no-repeat;clip-path:inset(6% 1% 4%);translate:2px 2px
+}
+#page .library .account-summary .account-initial{width:clamp(146px,14vw,192px);height:auto;aspect-ratio:1;box-shadow:0 5px 10px #35587932}
+#page .library .account-summary .portrait-upload{width:44px;height:44px;right:4%;bottom:3%}
+@media(min-width:761px){
+ #page .dash.library .content :is(.chapter-head,.welcome) h1,
+ #page .dash.sky-student :is(.academy,.study-title) h1{font-size:clamp(39px,3.8vw,68px);line-height:1.1;overflow-wrap:anywhere;text-wrap:balance}
+ #page .dash.library .content .chapter-head p,
+ #page .dash.library .welcome .today,
+ #page .dash.sky-student :is(.academy,.study-title) :is(small,p){font-size:clamp(17px,1.35vw,23px);max-width:56ch;line-height:1.4}
+ #page .library .chapter-head>div:nth-child(2){min-width:0}
+}
+@media(max-width:760px){
+ #page .dash .mast .user button.word-bell{width:44px;height:44px}
+ #page .dash.library .content :is(.chapter-head,.welcome) h1{font-size:clamp(26px,8.15vw,40px)}
+ #page .dash.library .content .chapter-head p{font-size:clamp(15px,4vw,18px)}
+ #page .dash.library .content .welcome .today{font-size:clamp(14px,3.8vw,18px)}
+ #page .dash.sky-student :is(.academy,.study-title) h1{font-size:clamp(31px,8.6vw,44px)}
+}
+@media(max-width:760px){
+ #page .dash.library .content .chapter-head:is([data-panel="Competencies"],[data-panel="Performance Tasks"],[data-panel="Submissions"]) h1{font-size:clamp(23px,7.15vw,39px)}
 }
