@@ -227,7 +227,7 @@ export function records({
       ${rosterSearch()}
       ${!c.archived&&list.length?'<div class="roster-select-tools"><label><input type="checkbox" id="all-members"> Select visible</label>'+btn("Reset selected","resetSelected","","btn","key-round")+'</div>':""}
       ${list.map(id=>`<div class="member-line roster-learner ${c.archived?"":"roster-editable"}"><label class="roster-name">${c.archived?"":'<input type="checkbox" value="'+esc(id)+'" aria-label="Select '+person(id)+'">'}${learnerAvatar(id)}<span>${person(id)}</span></label>
-        ${c.archived?"":'<div class="roster-row-actions">'+(demo?tool("Set or update LRN (unavailable in demo)","lrn",id,"id-card").replace("<button ","<button disabled "):tool("Set or update LRN","lrn",id,"id-card"))+tool("Reset password","resetOne",id,"key-round")+tool("Remove from class","removeMember",id,"trash-2")+'</div>'}</div>`).join("")}
+        ${c.archived?"":'<div class="roster-row-actions">'+(`<button type="button" class="tool lrn-tool" data-action="lrn" data-value="${esc(id)}" aria-label="Set or update LRN${demo?" (unavailable in demo)":""}" title="Set or update LRN" ${demo?"disabled":""}>LRN</button>`)+tool("Reset password","resetOne",id,"key-round")+tool("Remove from class","removeMember",id,"trash-2")+'</div>'}</div>`).join("")}
       <p class="roster-no-match" ${list.length?"hidden":""}>${list.length?"No matching learners.":"No learners yet."}</p></div>`,c);
     const root=document.getElementById("roster");bindRosterSearch(root);bindRosterSelection(root);
   }

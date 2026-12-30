@@ -643,12 +643,13 @@ body:has(.library) #modal[open]:has(.simple-roster){width:min(880px,calc(100vw -
 #modal #roster .roster-row-actions{display:flex;gap:7px;flex:none;align-items:center}
 body #modal[data-class-color] #roster .roster-row-actions .tool{width:44px;min-width:44px;height:44px;min-height:44px;padding:0;display:grid;place-items:center;border-radius:13px!important}
 #modal #roster .roster-row-actions .tool svg{margin:0;width:19px;height:19px;flex:none}
-body #modal[data-class-color] #roster .roster-row-actions .tool[data-action=lrn] svg,
+body #modal[data-class-color] #roster .roster-row-actions .tool.lrn-tool{color:var(--room-dark);font-size:12px;font-weight:800;letter-spacing:.15px}
+
 body #modal[data-class-color] #roster .roster-row-actions .tool[data-action=resetOne] svg{color:var(--room-dark)}
 body #modal[data-class-color] #roster .roster-editable:not([hidden]){flex-wrap:nowrap}
 @media(max-width:510px){
- body #modal[data-class-color] #roster .roster-editable:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 12px}
- #modal #roster .roster-row-actions{justify-self:end}
+ body #modal[data-class-color] #roster .roster-editable.member-line:has([data-action=lrn]):not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 12px}
+ #modal #roster .roster-row-actions{grid-column:1/-1;justify-self:end}
  #modal #roster .roster-editable .roster-name{width:100%;font-size:13px;gap:8px}
  #modal #roster .roster-editable .roster-avatar{width:30px;height:30px}
 }
