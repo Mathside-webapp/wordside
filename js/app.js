@@ -573,7 +573,7 @@ function studentShell(nav){
  const root=$(".sky-student"),side=root.querySelector("aside"),bar=root.querySelector("nav"),toggle=bar.lastElementChild;
  const links=[...bar.querySelectorAll(".navitem")];
  function clay(n){
-  return '<i aria-hidden="true" class="sky-icon" style="background-position:'+n%4*100/3+'% '+[3.4,36.7,70,100][n>>2]+'%"></i>';
+  return '<i aria-hidden="true" class="sky-icon" data-sprite="'+n+'" style="background-position:'+n%4*100/3+'% '+[3.4,36.7,70,100][n>>2]+'%"></i>';
  }
  links.forEach((link,i)=>{
   link.innerHTML=clay([0,3,5,14,6,13,9][i])+student[i];
@@ -889,7 +889,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=76;
+const WORDSIDE_RELEASE=77;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
