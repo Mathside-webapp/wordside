@@ -15,7 +15,7 @@ import { tracker, progressRows } from "./tracker.js?v=58";
 import {rosterEditor} from "./sf1.js?v=53";
 import { coursework, scheduled } from "./coursework.js?v=73";
 import { records } from "./records.js?v=83";
-import {setClassColor} from "./class-colors.js?v=83";
+import {classCover,setClassColor} from "./class-colors.js?v=83";
 import { illustration } from "./features.js?v=enchanted-4";
 import {
   accessForm,
@@ -456,6 +456,7 @@ function bindCalendar(box,day,room){
 function calendar(day=new Date(),room=""){
  if(me.role==="student"&&section==="Calendar"&&$("#student-calendar")){
    studentCalendarDay=day;studentCalendarRoom=room;
+   applyStudentTheme($(".sky-student"),studentThemeRoom(room));
    const host=$("#student-calendar");host.innerHTML=calendarMarkup(day,room);bindCalendar(host.querySelector(".month"),day,room);return;
  }
  show("Calendar",calendarMarkup(day,room));bindCalendar(modal.querySelector(".month"),day,room);
@@ -558,6 +559,24 @@ function studentProfile(){
  const pic=photoFor(me.id);
  return '<div class="student-profile"><section><div class="portrait-disc">'+(pic?'<img src="'+esc(pic)+'" alt="">':esc(me.name.slice(0,1)))+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Edit profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?btn("Notification settings","notificationPreferences","","btn","settings-2"):"")+btn("Check for updates","checkVersion","","btn","refresh-cw")+btn("Sign out","logout")+'</section></div>';
 }
+// The saved teacher cover is the source of truth; only the student’s class preference is local.
+function enrolledThemeRooms(){
+ return data.classes.filter(c=>!c.archived&&data.enrollments.some(e=>e.student_id===me.id&&e.class_id===c.id))
+  .sort((a,b)=>String(a.name).localeCompare(String(b.name))||String(a.id).localeCompare(String(b.id)));
+}
+function studentThemeKey(){return "wordside:classroom-theme:"+me.id}
+function studentThemeRoom(id){
+ const rooms=enrolledThemeRooms();
+ let preferred="";
+ try{preferred=localStorage.getItem(studentThemeKey())||""}catch{}
+ return rooms.find(c=>c.id===id)||rooms.find(c=>c.id===preferred)||rooms[0];
+}
+function applyStudentTheme(root,room){
+ if(!root)return;
+ setClassColor(root,room);
+ if(room)root.dataset.classroomTheme=classCover(room.theme);
+ else delete root.dataset.classroomTheme;
+}
 function studentShell(nav){
  const mobile=matchMedia("(max-width:900px)");
  const portrait=photoFor(me.id),key="wordside:character:"+me.id;
@@ -573,6 +592,9 @@ function studentShell(nav){
  <button class="avatar" title="Account" data-action="nav" data-value="Account" aria-label="Account">${portrait?'<img class="learner-photo" src="'+esc(portrait)+'" alt="">':esc(me.name.slice(0,1))}</button></div></header>
  <div class="content">${studentFrame()}</div></div></div>`;
  const root=$(".sky-student"),side=root.querySelector("aside"),bar=root.querySelector("nav"),toggle=bar.lastElementChild;
+ const rooms=enrolledThemeRooms();
+ const room=studentThemeRoom(section==="Calendar"?studentCalendarRoom:undefined);
+ applyStudentTheme(root,room);
  const links=[...bar.querySelectorAll(".navitem")];
  function clay(n){
   return '<i aria-hidden="true" class="sky-icon" data-sprite="'+n+'" style="background-position:'+n%4*100/3+'% '+[3.4,36.7,70,100][n>>2]+'%"></i>';
@@ -617,6 +639,15 @@ function studentShell(nav){
   prefs.insertAdjacentHTML("beforeend",'<label>Classroom character<select><option value="owl">Owl</option><option value="boy">Boy</option><option value="girl">Girl</option></select></label>');
   const selector=prefs.querySelector("select");selector.value=choice;
   selector.onchange=()=>{localStorage.setItem(key,selector.value);studentShell(nav)}
+  if(rooms.length>1){
+   prefs.insertAdjacentHTML("beforeend",'<label>Classroom background<select data-classroom-theme-choice>'+rooms.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' · Grade '+esc(c.grade)+'</option>').join("")+'</select></label>');
+   const themeChoice=prefs.querySelector("[data-classroom-theme-choice]");
+   themeChoice.value=room.id;
+   themeChoice.onchange=()=>{
+    try{localStorage.setItem(studentThemeKey(),themeChoice.value)}catch{}
+    applyStudentTheme(root,studentThemeRoom(themeChoice.value));
+   };
+  }
  }
  if(section==="Calendar"){const box=root.querySelector("#student-calendar .month");if(box)bindCalendar(box,studentCalendarDay,studentCalendarRoom)}
  scrollTo(0,0)
@@ -891,7 +922,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=83;
+const WORDSIDE_RELEASE=84;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1347,6 +1378,7 @@ async function studio(a,s){
       : "";
   $(".content").innerHTML =
     `<div class="workhead">${t?btn("Back", "nav", section, "plain", "arrow-left"):quickIcon("Back to "+section,"nav","arrow-left",section)}<h1>${t ? (s ? "Check submission" : esc(a.kind)) : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t&&!s&&!demo&&!cls(a.class_id).archived?btn(a.archived?"Reopen missing only":"Archive","archiveWork",a.id):""}${t && !s && !closed ? tool("Delete classwork", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${responsePanel}<div id="image-reviews"></div></div><div>${feedback}${grading}${t&&s&&!closed&&!demo?toolsForReview().controls(a,s,r,!grading):""}${editor}${list}${(t?data.cleared||[]:[]).filter(x=>x.assignment_id===a.id).map(x=>"<p>Cleared · "+person(x.student_id)+" · v"+x.version+" · "+esc(x.cleared)+" · "+fmt(x.cleared_at)+"</p>").join("")}</div></div>`;
+  if(me.role==="student")applyStudentTheme($(".sky-student"),studentThemeRoom(a.class_id));
   course.hydrate($(".content"),a);
   const teamHost=$("[data-review-team]");
   if(teamHost&&s&&api){

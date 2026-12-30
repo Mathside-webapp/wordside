@@ -192,7 +192,7 @@ body.student-lavender #modal .attempt-history .task{
 /* Student sky library */
 #page .dash.sky-student .content :is(.academy,.study-title){
  --scene:url(../assets/clay/room.webp);
- background:var(--scene) 96% 55%/auto 84% no-repeat,linear-gradient(115deg,#fff9ec 3%,#e6f7ff 50%,#addcff);
+ background:var(--scene) 96% 55%/auto 84% no-repeat,linear-gradient(115deg,var(--room-top,#fff9ec) 3%,color-mix(in srgb,var(--room-top,#e6f7ff) 65%,var(--room-bottom,#e6f7ff)) 50%,var(--room-bottom,#addcff));
  box-shadow:var(--clay);border-radius:26px;min-height:clamp(182px,14vw,224px);
  padding:22px 46% 22px 4%;overflow-wrap:anywhere
 }

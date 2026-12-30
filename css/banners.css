@@ -15,7 +15,7 @@
  gap:clamp(16px,2vw,30px);padding:22px 30% 22px 4%;
  background:var(--scene) 92% 50%/auto 92% no-repeat,
  url(../assets/sky/cloud.webp) 104% 70%/18% auto no-repeat,
- linear-gradient(112deg,#fff9eb,#e6f7ff 54%,#a2d7ff)
+ linear-gradient(112deg,var(--room-top,#fff9eb),color-mix(in srgb,var(--room-top,#e6f7ff) 65%,var(--room-bottom,#e6f7ff)) 54%,var(--room-bottom,#a2d7ff))
 }
 #page .dash.sky-student .content .study-title>span:first-child{grid-area:1/1}
 #page .dash.sky-student .content .study-title>span:first-child svg{display:none}
@@ -70,7 +70,7 @@
 /* The Account hero puts the chosen student character front and center. */
 #page .dash.sky-student[data-panel="Account"] .content .study-title{
  grid-template-columns:var(--badge) minmax(0,1fr) minmax(160px,32%);
- padding:18px 4%;background:linear-gradient(112deg,#fff9eb,#e6f7ff 54%,#a2d7ff)
+ padding:18px 4%;background:linear-gradient(112deg,var(--room-top,#fff9eb),color-mix(in srgb,var(--room-top,#e6f7ff) 65%,var(--room-bottom,#e6f7ff)) 54%,var(--room-bottom,#a2d7ff))
 }
 #page .dash.sky-student[data-panel="Account"] .content .study-title>span:first-child{
  background:url(../assets/clay/room.webp) center/88% auto no-repeat,linear-gradient(145deg,#fffef8,#d5eeff)
@@ -86,5 +86,43 @@
  #page .dash.sky-student[data-panel="Account"] .content .study-title::after{display:none}
  #page .dash.sky-student[data-panel="Account"] .content .study-title .sky-person{
   grid-area:2/3;height:auto;max-height:126px;width:115%;max-width:115%
+ }
+}
+
+
+/* Teacher-selected classroom wallpaper, with the same ten cover illustrations.
+   One static, composited scene instead of multiple moving decorative layers. */
+#page .sky-student[data-classroom-theme="Library"]{--class-art:url(../assets/clay/cover1.webp)}
+#page .sky-student[data-classroom-theme="Window"]{--class-art:url(../assets/clay/cover2.webp)}
+#page .sky-student[data-classroom-theme="Journal"]{--class-art:url(../assets/clay/cover3.webp)}
+#page .sky-student[data-classroom-theme="Lavender"]{--class-art:url(../assets/clay/cover4.webp)}
+#page .sky-student[data-classroom-theme="Quill"]{--class-art:url(../assets/clay/cover5.webp)}
+#page .sky-student[data-classroom-theme="Stories"]{--class-art:url(../assets/clay/cover6.webp)}
+#page .sky-student[data-classroom-theme="Autumn"]{--class-art:url(../assets/clay/cover7.webp)}
+#page .sky-student[data-classroom-theme="Sky"]{--class-art:url(../assets/clay/cover8.webp)}
+#page .sky-student[data-classroom-theme="Royal"]{--class-art:url(../assets/clay/cover9.webp)}
+#page .sky-student[data-classroom-theme="Sunrise"]{--class-art:url(../assets/clay/cover10.webp)}
+
+#page .dash.student.sky-student[data-classroom-theme]{
+ background:linear-gradient(160deg,var(--room-top),var(--room-bottom));
+ background-attachment:scroll;
+}
+#page .dash.student.sky-student[data-classroom-theme]::before{
+ background:
+  linear-gradient(180deg,color-mix(in srgb,var(--room-top) 50%,transparent),transparent 32%,color-mix(in srgb,var(--room-bottom) 28%,transparent)),
+  var(--class-art) center/cover no-repeat;
+}
+#page .dash.sky-student[data-classroom-theme] nav button:is(:hover,.active),
+#page .dash.sky-student[data-classroom-theme] #academy-menu .active{
+ background:linear-gradient(var(--room-top),var(--room-bottom));color:var(--room-dark)
+}
+@media(max-width:760px){
+ #page .dash.sky-student[data-classroom-theme] .content .study-title{
+  background:linear-gradient(115deg,var(--room-top),var(--room-bottom))!important
+ }
+ #page .dash.student.sky-student[data-classroom-theme]::before{
+  /* Keep the single fixed wallpaper on its own layer for smooth scrolling. */
+  background-position:center,center;
+  transform:translateZ(0)
  }
 }
