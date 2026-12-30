@@ -14,7 +14,8 @@ import { collaborative, modes, manageTeam } from "./teams.js?v=79";
 import { tracker, progressRows } from "./tracker.js?v=58";
 import {rosterEditor} from "./sf1.js?v=53";
 import { coursework, scheduled } from "./coursework.js?v=73";
-import { records } from "./records.js?v=66";
+import { records } from "./records.js?v=82";
+import {setClassColor} from "./class-colors.js";
 import { illustration } from "./features.js?v=enchanted-4";
 import {
   accessForm,
@@ -199,7 +200,8 @@ function anchorProfile(){
   modal.style.setProperty("--right",Math.max(10,Math.min(innerWidth-r.right,innerWidth-330))+"px");
 }
 window.addEventListener("resize",anchorProfile);
-function show(title, html) {
+function show(title, html, room = null) {
+  setClassColor(modal,room?.name);
   createMotion?.cancel();createMotion=null;
   modal.classList.toggle("passage-dialog",html.includes('class="passage-review"'));
   modal.classList.toggle("compact-notices",html.includes('id="notice-list"'));
@@ -822,8 +824,8 @@ async function learnerSignIn(lrn,password){
  if(error)throw Error("Check your LRN and password or use your student username.");
  return api.auth.setSession(tokens);
 }
-function settingsForm(title,fields,saveChanges){
- show(title,'<form id="setting">'+fields+submit("Save")+'</form>');
+function settingsForm(title,fields,saveChanges,room=null){
+ show(title,'<form id="setting">'+fields+submit("Save")+'</form>',room);
  const f=modal.querySelector("#setting");
  f.onsubmit=async event=>{
   event.preventDefault();event.stopPropagation();
@@ -889,7 +891,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=81;
+const WORDSIDE_RELEASE=82;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1130,6 +1132,7 @@ function panelSkeleton(name) {
 
 let archiveFilter=0;
 function mountTools(){
+ if(section==="Class Record")setClassColor($(".library .content"),cls($("#record-room")?.value)?.name);
  if(section==="Archive"){
    const filters=$(".archive-filters");
    if(filters)filters.onclick=e=>{
@@ -1620,8 +1623,9 @@ document.onclick = async (e) => {
       return;
     }
     if(action==="lrn"){
+      const room=cls(b.closest("#roster")?.dataset.room);
       const number=await checked(api.rpc("roster_number",{learner:v}));
-      return settingsForm("Student LRN sign-in","<p>"+person(v)+"</p><p>Save the learner’s official 12-digit LRN. They can sign in with this number and their existing password. Username sign-in still works.</p><label>12-digit LRN (clear to remove)<input inputmode='numeric' pattern='[0-9]{12}' maxlength='12' autocomplete='off' name='lrn' value='"+esc(number||"")+"'></label>",x=>checked(api.rpc("roster_number",{learner:v,replacement:x.lrn})));
+      return settingsForm("Student LRN sign-in","<p>"+person(v)+"</p><p>Save the learner’s official 12-digit LRN. They can sign in with this number and their existing password. Username sign-in still works.</p><label>12-digit LRN (clear to remove)<input inputmode='numeric' pattern='[0-9]{12}' maxlength='12' autocomplete='off' name='lrn' value='"+esc(number||"")+"'></label>",x=>checked(api.rpc("roster_number",{learner:v,replacement:x.lrn})),room);
     }
 
     if(action==="photo")return photoDialog();
@@ -1653,7 +1657,7 @@ document.onclick = async (e) => {
       render(v, true);
       if(me.role==="student")void checkRelease();
     }
-    if(action==="batch"&&isTeacher())return rosterEditor(v,{excel:ledger.spreadsheet,esc,show,api,demo,data,refresh:async()=>{await load(me.role);render()}});
+    if(action==="batch"&&isTeacher())return rosterEditor(v,{excel:ledger.spreadsheet,esc,show:(title,html)=>show(title,html,cls(v)),api,demo,data,refresh:async()=>{await load(me.role);render()}});
     const grouped=b.closest("[data-work-ids]");
     if(isTeacher()&&action==="task"){
       const a=assignment(v);
@@ -1838,6 +1842,7 @@ document.onclick = async (e) => {
             ),
           ) + submit("Enroll")
         }</form>`,
+        cls(v),
       );
     if (action === "discardClass" || action === "discardTask") {
       const classroom = action === "discardClass";
@@ -1893,6 +1898,7 @@ document.onclick = async (e) => {
       show(
         verb + "?",
         `<p>${detail}</p><div class="dialog-actions"><button autofocus class="btn" data-action="close">Cancel</button>${btn(verb, deleting ? "deleteEntry" : "toggleArchive", v, "btn primary", deleting ? "trash-2" : "archive")}</div>`,
+        deleting?null:cls(v),
       );
     }
     if (action === "deleteEntry" || action === "toggleArchive") {

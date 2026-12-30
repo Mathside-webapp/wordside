@@ -48,8 +48,6 @@
 #page .dash.library .content .clay-banner{bottom:5px}
 #page .dash.library .mast{background:#f6fbffcc;backdrop-filter:none}
 #page .dash.library .room-more{background:#235789;color:white}
-#page .dash.library .room-card:nth-child(2n) .room-banner{background:linear-gradient(120deg,#fffbf1,#ffdbc5)!important}
-#page .dash.library .room-card:nth-child(3n) .room-banner{background:linear-gradient(120deg,#f6fff6,#aee2d7)!important}
 #page .dash.library :is(.chapter-card,.shelves section,.counts button){color:#19385e}
 #page .library .content button[aria-pressed=true],#page .library .content .tabs button.active{background:#2865a1!important;color:white!important}
 #page .library .content .room-banner:after{right:12%}
@@ -449,3 +447,123 @@ body #modal[open]:has(#team-dialog .participation-rating){
  #team-dialog .participation-rating legend{margin-bottom:2px}
  #team-dialog .participation-rating>div{max-width:420px;margin-inline:auto}
 }
+
+/* Element-inspired class colors. Values come from class-colors.js, never card order. */
+#page .dash.library .content .class-grid .room-card[data-class-color] button.room-banner{
+ background:linear-gradient(120deg,var(--room-top),var(--room-bottom))!important;
+ box-shadow:inset 0 4px 6px #ffffffea,inset 3px 0 6px #ffffff9c,inset -3px -6px 9px color-mix(in srgb,var(--room-edge) 25%,transparent)!important
+}
+#page .dash.library .content .class-grid section.room-card[data-class-color]{
+ background:var(--room-bottom)!important;
+ box-shadow:0 5px 0 var(--room-edge),0 10px 15px #15416b32!important
+}
+body:has(.library) #modal[open][data-class-color]:is(:has(#roster,#members,#classes,#enrolSheet,#enrollments,#setting),:not(.sky-auth)){
+ background:linear-gradient(145deg,var(--room-top),color-mix(in srgb,var(--room-bottom) 35%,#fffdf8))!important;
+ box-shadow:inset 0 4px 6px white,inset 0 -6px 10px color-mix(in srgb,var(--room-edge) 33%,transparent),0 6px 0 var(--room-edge),0 12px 30px #153b6136!important;
+ filter:none!important;
+}
+body:has(.library) #modal[open][data-class-color]:is(:has(#roster,#members,#classes,#enrolSheet,#enrollments,#setting),:not(.sky-auth)) #modal-title{
+ background:linear-gradient(130deg,var(--room-top),var(--room-bottom))!important;
+ box-shadow:inset 0 3px 5px white,inset 0 -3px 5px color-mix(in srgb,var(--room-edge) 30%,transparent),0 4px 0 var(--room-edge),0 7px 12px #1b42641c!important;
+ color:#173656!important;
+}
+body #modal[data-class-color] .close{background:linear-gradient(white,var(--room-top))!important;box-shadow:inset 0 2px 3px white,0 3px 0 var(--room-edge),0 5px 8px #23416328!important}
+body #modal[data-class-color] #roster :is(.roster-actions button,.row button,.member-line button):not(.danger,.action-danger,[data-action=discardClass]){
+ color:#183654!important;border:none!important;border-radius:14px!important;
+ background:linear-gradient(#fffefd,color-mix(in srgb,var(--room-bottom) 58%,white))!important;
+ box-shadow:inset 0 3px 4px #ffffffda,inset 0 -3px 5px color-mix(in srgb,var(--room-edge) 25%,transparent),0 3px 0 var(--room-edge),0 5px 8px #1c365020!important
+}
+body #modal:not(:has(.sky-auth))[data-class-color] #roster .roster-actions button.primary{
+ background:linear-gradient(var(--room-light),var(--room-dark))!important;color:white!important;
+ box-shadow:inset 0 3px 4px #ffffff5c,0 3px 0 var(--room-dark),0 5px 8px #1c365020!important;
+}
+body #modal[data-class-color] #roster input[type=search]{
+ background:linear-gradient(color-mix(in srgb,var(--room-bottom) 24%,white),#fff)!important;
+ border:0!important;box-shadow:inset 0 3px 6px color-mix(in srgb,var(--room-edge) 44%,transparent),0 1px 1px white!important;
+}
+body #modal[data-class-color] #roster input[type=checkbox]{accent-color:var(--room-dark)}
+body #modal[data-class-color] #roster .member-line:not([hidden]){
+ border:none;border-radius:16px;padding:10px 12px;margin:0 0 10px;
+ background:linear-gradient(115deg,#fffefb,color-mix(in srgb,var(--room-bottom) 35%,white));
+ box-shadow:inset 0 3px 5px #fff,inset 0 -3px 5px color-mix(in srgb,var(--room-edge) 17%,transparent),0 3px 4px color-mix(in srgb,var(--room-edge) 37%,transparent);
+ grid-template-columns:minmax(0,1fr) repeat(2,44px);
+}
+body #modal[data-class-color] #roster .member-line:has([data-action=lrn]):not([hidden]){
+ grid-template-columns:minmax(0,1fr) repeat(3,44px)
+}
+body #modal[data-class-color] #roster .member-line button[data-action=removeMember]{
+ color:#932c3d!important;background:linear-gradient(#fff4ee,#f5c9c9)!important;
+ box-shadow:inset 0 2px 4px white,0 3px 0 #c47e82,0 5px 8px #7e3c4024!important
+}
+#page .dash.library .content[data-class-color] .chapter-head{
+ background:linear-gradient(110deg,var(--room-top),var(--room-bottom))!important;
+ box-shadow:inset 0 4px 6px white,inset 0 -5px 8px color-mix(in srgb,var(--room-edge) 22%,transparent),0 5px 0 var(--room-edge),0 10px 20px #1d49772a!important
+}
+#page .dash.library .content[data-class-color] .record-panel{
+ padding:24px;border-radius:26px;
+ background:linear-gradient(145deg,var(--room-top),color-mix(in srgb,var(--room-bottom) 34%,white))!important;
+ box-shadow:inset 0 4px 5px white,inset 0 -5px 8px color-mix(in srgb,var(--room-edge) 25%,transparent),0 5px 0 var(--room-edge),0 9px 15px #214a7a33;
+}
+#page .dash.library .content[data-class-color] :is(.record-filters select,.record-tabs button,.record-filters .row button){
+ border:none;border-radius:14px;
+ background:linear-gradient(#fffffe,var(--room-top),color-mix(in srgb,var(--room-bottom) 70%,white))!important;
+ color:#183654!important;
+ box-shadow:inset 0 3px 4px white,0 3px 0 var(--room-edge),0 5px 8px #30568320!important
+}
+#page .dash.library .content[data-class-color] .record-tabs button[aria-pressed=true]{
+ background:linear-gradient(var(--room-light),var(--room-dark))!important;color:white!important;
+ box-shadow:inset 0 3px 4px #ffffff77,0 3px 0 var(--room-dark),0 5px 8px #16365724!important
+}
+#page .dash.library .content[data-class-color] .record-scroll{border:0;border-radius:17px;background:white;box-shadow:0 3px 0 var(--room-edge)}
+#page .dash.library .content[data-class-color] .record-panel thead th{
+ background:linear-gradient(var(--room-top),var(--room-bottom))!important;
+ color:#173654;border-color:color-mix(in srgb,var(--room-edge) 45%,white)
+}
+#page .dash.library .content[data-class-color] .record-panel tbody :is(th,td){
+ background:color-mix(in srgb,var(--room-bottom) 9%,white)!important;
+ border-color:color-mix(in srgb,var(--room-edge) 24%,white)
+}
+#page .dash.library .content[data-class-color] .record-panel tbody tr:nth-child(even) :is(th,td){background:color-mix(in srgb,var(--room-bottom) 20%,white)!important}
+#page .dash.library .content[data-class-color] .record-panel tbody tr td:last-child{color:#173654!important;background:color-mix(in srgb,var(--room-bottom) 54%,white)!important;font-weight:bold}
+@media(max-width:580px){
+ body #modal[data-class-color] #roster .member-line:not([hidden]){grid-template-columns:minmax(0,1fr) 44px 44px}
+ body #modal[data-class-color] #roster .member-line label{grid-column:auto!important}
+ body #modal[data-class-color] #roster .member-line:has([data-action=lrn]):not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr))}
+ body #modal[data-class-color] #roster .member-line:has([data-action=lrn]) label{grid-column:1/-1!important}
+ body #modal[data-class-color] #roster .row:has(#all-members){flex-wrap:wrap;gap:9px}
+ #page .dash.library .content[data-class-color] .record-panel{padding:14px;min-width:0}
+ #page .dash.library .content[data-class-color] .record-filters .row{flex-wrap:wrap}
+ body #modal[data-class-color] #roster .roster-actions button{padding:7px 4px!important;font-size:12px!important}
+}
+
+/* Class-scoped forms use the same palette without leaking into other dialogs. */
+body:has(.library) #modal[open][data-class-color]:is(:has(#roster,#members,#classes,#enrolSheet,#enrollments,#setting),:not(.sky-auth)){
+ --topper:0px;--reader:none;border-radius:26px!important;
+ padding:20px clamp(16px,2.4vw,30px) 24px!important;
+ scrollbar-color:var(--room-edge) transparent
+}
+body:has(.library) #modal[open][data-class-color]:is(:has(#roster,#members,#classes,#enrolSheet,#enrollments,#setting),:not(.sky-auth))::before{display:none}
+body:has(.library) #modal[open][data-class-color]:is(:has(#roster,#members,#classes,#enrolSheet,#enrollments,#setting),:not(.sky-auth)) #modal-title{
+ width:calc(100% - 52px);margin:0 0 18px;font-size:clamp(19px,2vw,26px);padding:10px 14px
+}
+body #modal[data-class-color] :is(input:not([type=checkbox],[type=radio],[type=range],[type=color],[type=hidden]),select,textarea){
+ background-color:color-mix(in srgb,var(--room-bottom) 12%,white);
+ border-color:color-mix(in srgb,var(--room-edge) 35%,white);
+ box-shadow:inset 0 3px 6px color-mix(in srgb,var(--room-edge) 32%,transparent),0 1px 1px white
+}
+body #modal[data-class-color] :is(input[type=checkbox],input[type=radio]){accent-color:var(--room-dark)}
+body #modal[data-class-color] :is(.dialog-actions,.credential-buttons,.sf1-import){background-color:var(--room-top);border-color:var(--room-edge)}
+body #modal[data-class-color] :is(.btn,.credential-buttons button):not(.primary,.danger,.action-danger,[data-action=discardClass]){
+ background:linear-gradient(#fffefd,color-mix(in srgb,var(--room-bottom) 58%,white))!important;
+ color:#183654!important;box-shadow:inset 0 3px 4px #ffffffda,0 3px 0 var(--room-edge),0 5px 8px #1c365020!important
+}
+body #modal[data-class-color]:not(.clay-danger):not(:has(.sky-auth)) .btn.primary:not(.action-danger,.danger){
+ background:linear-gradient(var(--room-light),var(--room-dark))!important;color:white!important;
+ box-shadow:inset 0 3px 4px #ffffff5c,0 3px 0 var(--room-dark),0 5px 8px #1c365020!important
+}
+body #modal[data-class-color] :is([data-action=discardClass],.btn.danger,.btn.action-danger){
+ background:linear-gradient(#f8dfdb,#eeb5b6)!important;color:#942d3a!important;
+ box-shadow:inset 0 3px 4px white,0 3px 0 #bd7379,0 5px 8px #7e3c4024!important
+}
+body #modal[data-class-color] .themes label:has(:checked){outline-color:var(--room-dark)}
+body #modal[data-class-color] .learner-row button[aria-label="Remove row"]{color:#932c3d}

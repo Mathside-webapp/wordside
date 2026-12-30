@@ -1,3 +1,4 @@
+import {classColorStyle} from "./class-colors.js";
 import {ask,credentials,progress} from "./dialogs.js?v=22";
 import { api, data, demo } from "./data.js?v=moon20";
 import { icon } from "./home.js?v=moon15";
@@ -77,7 +78,7 @@ export function records({
     `<fieldset class="themes"><legend>Choose a class cover</legend>${themes.map((t) => `<label><input type="radio" name="theme" value="${t}" ${cover(c) === t ? "checked" : ""}><span class="design ${t}"></span>${names[t]}</label>`).join("")}</fieldset>`;
   function card(c) {
     const students = members(c.id);
-    return `<section class="room-card"><button class="room-banner ${cover(c)}" data-action="roster" data-value="${c.id}"><span><small>English · Grade ${c.grade}</small><strong>${esc(c.name)}</strong><small>${esc(c.year)} · ${students.length} ${students.length===1?"learner":"learners"}</small></span></button>
+    return `<section class="room-card" data-class-color style="${classColorStyle(c.name)}"><button class="room-banner ${cover(c)}" data-action="roster" data-value="${c.id}"><span><small>English · Grade ${c.grade}</small><strong>${esc(c.name)}</strong><small>${esc(c.year)} · ${students.length} ${students.length===1?"learner":"learners"}</small></span></button>
  <button type="button" class="room-more" data-action="roster" data-value="${c.id}" aria-label="Manage ${esc(c.name)}" title="Manage class" aria-haspopup="dialog"><span aria-hidden="true">⋮</span></button></section>`;
   }
   function table(){
@@ -193,6 +194,7 @@ export function records({
  ${list.length ? '<input type="search" placeholder="Search learners" aria-label="Search learners">' : ""}
  ${list.length && !c.archived ? '<div class="row"><label><input type="checkbox" id="all-members"> Select visible</label>' + btn("Reset selected", "resetSelected", "", "plain", "key-round") + "</div>" : ""}
  ${list.map((id) => `<div class="member-line"><label>${c.archived ? "" : `<input type="checkbox" value="${id}">`}${data.learner_photos?.find(p=>p.id===id)?'<img class="learner-photo" alt="" src="'+esc(data.learner_photos.find(p=>p.id===id).photo)+'">':""}${person(id)}</label>${c.archived ? "" : (demo?"":btn("LRN","lrn",id,"plain")) + tool("Reset password", "resetOne", id, "key-round") + tool("Remove from class", "removeMember", id, "trash-2")}</div>`).join("") || "<p>No learners yet.</p>"}</div>`,
+      c,
     );
     const root = document.getElementById("roster");
     root.oninput = (e) => {
@@ -216,6 +218,7 @@ export function records({
   }
   async function confirmMembers(action, id) {
     const root = document.getElementById("roster");
+    const room=cls(root.dataset.room);
     const ids =
       action === "resetSelected"
         ? Array.from(
@@ -229,7 +232,7 @@ export function records({
         "Select at least one learner.";
       return;
     }
-    if(remove)return show("Remove learner?",`<p>${person(id)} will leave the class. Their account and work will be kept.</p><form id="members" data-op="remove-student" data-room="${root.dataset.room}" data-ids="${id}"><div class="dialog-actions">${btn("Cancel","roster",root.dataset.room)+submit("Remove learner")}</div></form>`);
+    if(remove)return show("Remove learner?",`<p>${person(id)} will leave the class. Their account and work will be kept.</p><form id="members" data-op="remove-student" data-room="${root.dataset.room}" data-ids="${id}"><div class="dialog-actions">${btn("Cancel","roster",root.dataset.room)+submit("Remove learner")}</div></form>`,room);
     const target=ids.length===1?(data.profiles.find(p=>p.id===ids[0])?.name||"this learner"):ids.length+" selected learners";
     if(!await ask(ids.length===1?"Reset password?":"Reset passwords?","Continue to set a new password for "+target+"? Their current sign-in password will only change after you confirm the new password.","Continue"))return;
     if(!modal.open||!root.isConnected)return;
@@ -238,7 +241,7 @@ export function records({
     <p>Choose a new password for ${ids.length} learner${ids.length===1?"":"s"}. Use 12–72 characters. This replaces the password across all classes.</p>
     ${ids.length===1?'<input type="hidden" name="mode" value="each">':'<label>Reset mode<select name="mode"><option value="shared">Same password for everyone</option><option value="each">Enter a new password for each learner</option></select></label>'}
     <div class="reset-inputs"></div><label class="reveal-reset"><input type="checkbox" name="reveal"> Show passwords</label>
-    <div class="dialog-actions">${btn("Cancel","roster",root.dataset.room)+submit(ids.length===1?"Reset password":"Reset passwords")}</div></form>`);
+    <div class="dialog-actions">${btn("Cancel","roster",root.dataset.room)+submit(ids.length===1?"Reset password":"Reset passwords")}</div></form>`,room);
     const f=modal.querySelector("#members"),mode=f.elements.mode,box=f.querySelector(".reset-inputs");
     function update(){
       f.elements.reveal.checked=false;
@@ -281,7 +284,7 @@ export function records({
           if(batch.processed<batch.requested||batch.results.some(r=>r.status===429))break;
         }catch{break}
       }
-      credentials(show,esc,ids.map((id,i)=>({name:data.profiles.find(p=>p.id===id)?.name,username:results[i]?.username,password:results[i]?.ok?results[i].temporary_password:"",status:results[i]?.error})),spreadsheet,"Password reset results");
+      credentials((title,html)=>show(title,html,cls(body.class_id)),esc,ids.map((id,i)=>({name:data.profiles.find(p=>p.id===id)?.name,username:results[i]?.username,password:results[i]?.ok?results[i].temporary_password:"",status:results[i]?.error})),spreadsheet,"Password reset results");
       return;
     }
     const { data: result, error } = await api.functions.invoke(op, { body });
@@ -290,6 +293,7 @@ export function records({
       show(
         "Student accounts",
         `<p>Share each sign-in privately. Passwords are shown once. ${result.processed < result.requested ? "Processed " + result.processed + " of " + result.requested + ". Check the roster before retrying." : ""}</p>${result.results.map((r) => `<div class="account-result"><b>${op === "create-students" ? esc(body.students[r.index].name) : person(ids[r.index])}</b> ${r.ok ? `<code>${esc(r.username || "")}</code> <code>${esc(r.password || r.temporary_password)}</code>` : "Could not complete this request. Check the roster."}</div>`).join("")}`,
+        cls(body.class_id),
       );
       modal.addEventListener(
         "close",
@@ -316,6 +320,7 @@ export function records({
         show(
           "Add students",
           `<form id="members" data-op="create-students" data-room="${v}"><label>One name per line · up to 20 students<textarea name="names" required autofocus></textarea></label>${submit("Generate accounts")}</form>`,
+          c,
         );
         break;
       case "removeMember":
@@ -359,6 +364,7 @@ export function records({
         show(
           "Edit class",
           `<form id="classes" data-id="${c.id}">${field("Section", "name", "text", 'maxlength="100" value="' + esc(c.name) + '"') + field("Grade", "grade", "number", 'min="1" max="12" value="' + c.grade + '"') + field("School year", "year", "text", 'minlength="4" maxlength="20" value="' + esc(c.year) + '"') + covers(c) + submit("Save changes")}</form>`,
+          c,
         );
         break;
       default:
