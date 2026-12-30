@@ -179,10 +179,11 @@ export function records({
     const list=members(c.id),hasOthers=data.profiles.some(p=>p.role==="student"&&!list.includes(p.id));
     const menu=(label,action,symbol,extra="")=>btn(label,action,c.id,"member-action "+extra,symbol);
     show("Classroom options",`<div id="class-options">
-      <header class="class-menu-header"><img src="./assets/clay/cover${themes.indexOf(cover(c))+1}.webp" alt=""><div><strong>${esc(c.name)}</strong><small>Grade ${esc(c.grade)} · ${list.length} ${list.length===1?"learner":"learners"}</small></div></header>
+      <header class="class-menu-header"><span class="class-menu-cover" aria-hidden="true">${esc(Array.from(String(c.name||"").trim())[0]?.toUpperCase()||"?")}</span><div><strong>${esc(c.name)}</strong><small>Grade ${esc(c.grade)} · ${list.length} ${list.length===1?"learner":"learners"}</small></div></header>
       ${c.archived?menu("Restore class","archive","undo-2"):menu("Add students","batch","user-plus")+menu("Edit class","editClass","pencil")+(hasOthers?menu("Enroll existing","enroll","users"):"")}
       ${menu("Class record","record","table-2")}${menu("Export roster","rosterExport","file-text")}
-      ${c.archived?menu("Delete class","discardClass","trash-2","class-menu-danger"):menu("Archive class","archive","archive","class-menu-archive")}
+      ${c.archived?"":menu("Archive class","archive","archive","class-menu-archive")}
+      ${menu("Delete class","discardClass","trash-2","class-menu-danger")}
     </div>`,c);
   }
   const rosterSearch=()=>'<div class="roster-search">'+icon("search")+'<input type="search" placeholder="Search learners" aria-label="Search learners"></div>';
@@ -190,6 +191,20 @@ export function records({
     const photo=data.learner_photos?.find(p=>p.id===id)?.photo;
     const name=data.profiles.find(p=>p.id===id)?.name||"Learner";
     return photo?'<img class="roster-avatar learner-photo" alt="" src="'+esc(photo)+'">':'<span class="roster-avatar" aria-hidden="true">'+esc(name.trim().split(/\s+/).slice(0,2).map(part=>part[0]?.toUpperCase()).join(""))+'</span>';
+  }
+  function bindRosterSelection(root){
+    const all=root.querySelector("#all-members"),reset=root.querySelector('[data-action="resetSelected"]');
+    if(!all||!reset)return;
+    const boxes=()=>[...root.querySelectorAll(".member-line:not([hidden]) input[type=checkbox]")];
+    const update=()=>{
+      const visible=boxes(),selected=visible.filter(box=>box.checked).length;
+      all.checked=visible.length>0&&selected===visible.length;all.indeterminate=selected>0&&selected<visible.length;
+      all.disabled=!visible.length;reset.disabled=!selected;
+    };
+    all.onchange=()=>{boxes().forEach(box=>box.checked=all.checked);update()};
+    root.addEventListener("change",e=>{if(e.target.type==="checkbox")update()});
+    root.addEventListener("input",e=>{if(e.target.type==="search")update()});
+    update();
   }
   function bindRosterSearch(root){
     const input=root.querySelector('input[type="search"]');
@@ -210,9 +225,11 @@ export function records({
     show(c.name+" · Roster",`<div id="roster" class="simple-roster" data-room="${esc(c.id)}">
       <p class="roster-info">Grade ${esc(c.grade)} · ${esc(c.year)} · ${list.length} ${list.length===1?"learner":"learners"}</p>
       ${rosterSearch()}
-      ${list.map(id=>`<${c.archived?"div":"button"} class="member-line roster-learner" ${c.archived?"":'type="button" data-action="learnerOptions" data-value="'+esc(id)+'"'}><span class="roster-name">${learnerAvatar(id)}<span>${person(id)}</span></span>${c.archived?"":icon("chevron-right")}</${c.archived?"div":"button"}>`).join("")}
+      ${!c.archived&&list.length?'<div class="roster-select-tools"><label><input type="checkbox" id="all-members"> Select visible</label>'+btn("Reset selected","resetSelected","","btn","key-round")+'</div>':""}
+      ${list.map(id=>`<div class="member-line roster-learner ${c.archived?"":"roster-editable"}"><label class="roster-name">${c.archived?"":'<input type="checkbox" value="'+esc(id)+'" aria-label="Select '+person(id)+'">'}${learnerAvatar(id)}<span>${person(id)}</span></label>
+        ${c.archived?"":'<div class="roster-row-actions">'+(demo?tool("Set or update LRN (unavailable in demo)","lrn",id,"id-card").replace("<button ","<button disabled "):tool("Set or update LRN","lrn",id,"id-card"))+tool("Reset password","resetOne",id,"key-round")+tool("Remove from class","removeMember",id,"trash-2")+'</div>'}</div>`).join("")}
       <p class="roster-no-match" ${list.length?"hidden":""}>${list.length?"No matching learners.":"No learners yet."}</p></div>`,c);
-    bindRosterSearch(document.getElementById("roster"));
+    const root=document.getElementById("roster");bindRosterSearch(root);bindRosterSelection(root);
   }
   function learnerOptions(c,id){
     if(!c||c.archived||!members(c.id).includes(id))return;

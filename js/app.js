@@ -14,8 +14,8 @@ import { collaborative, modes, manageTeam } from "./teams.js?v=79";
 import { tracker, progressRows } from "./tracker.js?v=58";
 import {rosterEditor} from "./sf1.js?v=53";
 import { coursework, scheduled } from "./coursework.js?v=73";
-import { records } from "./records.js?v=85";
-import {classCover,setClassColor} from "./class-colors.js?v=83";
+import { records } from "./records.js?v=87";
+import {classCover,classPalette,setClassColor} from "./class-colors.js?v=83";
 import { illustration } from "./features.js?v=enchanted-4";
 import {
   accessForm,
@@ -243,7 +243,9 @@ function show(title, html, room = null) {
 function theme() {
   page.className = section && me?.role === "student" ? "C" : "A";
   document.body.classList.remove("night");
-  document.body.classList.toggle("student-lavender",!!section&&me?.role==="student");
+  const studentView=!!section&&me?.role==="student";
+  document.body.classList.toggle("student-lavender",studentView);
+  if(!studentView)applyStudentBodyPalette(null);
 }
 function landing() {
   countSnapshot=null;liveSubmissionCount=0;
@@ -587,9 +589,21 @@ function studentThemeRoom(id){
  try{preferred=localStorage.getItem(studentThemeKey())||""}catch{}
  return rooms.find(c=>c.id===id)||rooms.find(c=>c.id===preferred)||rooms[0];
 }
+function applyStudentBodyPalette(room){
+ const body=document.body,keys=["top","bottom","edge","dark","light"];
+ if(room){
+  body.dataset.studentPalette=classCover(room.theme);
+  const palette=classPalette(room.theme);
+  keys.forEach(key=>body.style.setProperty("--room-"+key,palette[key]));
+ }else{
+  delete body.dataset.studentPalette;
+  keys.forEach(key=>body.style.removeProperty("--room-"+key));
+ }
+}
 function applyStudentTheme(root,room){
  if(!root)return;
  setClassColor(root,room);
+ applyStudentBodyPalette(room);
  if(room)root.dataset.classroomTheme=classCover(room.theme);
  else delete root.dataset.classroomTheme;
 }
@@ -938,7 +952,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=86;
+const WORDSIDE_RELEASE=87;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1661,7 +1675,7 @@ document.onclick = async (e) => {
     }
     if(action==="attemptLog"&&me.role==="student"){
       const a=assignment(v),history=work().filter(s=>s.assignment_id===v&&s.student_id===me.id);
-      return show(a.title,'<div class="attempt-history">'+history.map(response).join("")+'</div>'+btn("Open task","task",v));
+      return show(a.title,'<div class="attempt-history">'+history.map(response).join("")+'</div>'+btn("Open task","task",v),studentThemeRoom(a.class_id));
     }
     if(action==="statusTab"||action==="studentKind"){
       const query=$("#filter")?.value||"";
@@ -1898,13 +1912,14 @@ document.onclick = async (e) => {
       const title = classroom ? cls(v).name : assignment(v).title;
       const verb = classroom ? "Delete class" : "Delete classwork";
       const detail = classroom
-        ? "All classwork, submissions and feedback in this class will be permanently deleted. Student accounts will be kept."
+        ? "This permanently deletes this classroom, its roster enrollments, activities, performance tasks, submissions, grades, feedback and associated class files. This cannot be undone. Student sign-in accounts are kept so that other classrooms are not affected."
         : "Submissions and feedback for this task will also be permanently deleted.";
       show(
         verb + "?",
         `<p><strong>${esc(title)}</strong></p><p>${detail}</p>
         <div class="dialog-actions"><button class="btn" autofocus data-action="close">Cancel</button>
         ${btn(verb, classroom ? "deleteClass" : "deleteTask", v, "btn primary", "trash-2")}</div>`,
+        classroom?cls(v):null,
       );
     }
     if (action === "deleteClass" || action === "deleteTask") {
@@ -1914,7 +1929,17 @@ document.onclick = async (e) => {
         const removed = data.assignments.filter((a) =>
           classroom ? a.class_id === v : a.id === v,
         );
-        await deleteClassroomRecord(classroom ? "class" : "assignment", v);
+        // The server requires a closed classroom before permanent deletion.
+        // Only perform this after explicit confirmation; if deletion fails, keep it archived for safe retry.
+        if(classroom&&!cls(v)?.archived){
+          await save("classes",{archived:true},v);
+          await load(me.role);
+        }
+        try{await deleteClassroomRecord(classroom ? "class" : "assignment", v)}
+        catch(error){
+          if(classroom){modal.close();await load(me.role);render("Archive");toast("Class archived, but permanent deletion was not confirmed. Check Archive and retry.");return}
+          throw error;
+        }
         const cleaned = await course.cleanup(
           removed.flatMap((a) => a.attachments || []),
         );
@@ -2188,7 +2213,7 @@ document.onsubmit = async (e) => {
       try{sessionStorage.removeItem("wordside-open:"+me.id)}catch{}
       let synced=true;
       try{await load(me.role);render("Tasks")}catch{synced=false;f.inert=true}
-      return show("Submission received","<p>"+esc(posted.title)+" was submitted successfully.</p>"+(synced?"":"<p>The task list could not refresh. Reload before trying again.</p>")+(synced&&groupRating?btn("Rate teammates","teams",posted.id,"btn","users"):"")+btn(synced?"Done":"Reload",synced?"close":"reloadAcademy"));
+      return show("Submission received","<p>"+esc(posted.title)+" was submitted successfully.</p>"+(synced?"":"<p>The task list could not refresh. Reload before trying again.</p>")+(synced&&groupRating?btn("Rate teammates","teams",posted.id,"btn","users"):"")+btn(synced?"Done":"Reload",synced?"close":"reloadAcademy"),studentThemeRoom(posted.class_id));
     } else if (type === "grade") {
       const annotations=Array.from(f.querySelectorAll("[data-comment]"),el=>el.value).concat(f.ink||[]);
       const marks=[...f.querySelectorAll("[data-mark]")];if(marks.some(m=>m.value!==""))annotations.push({marks:marks.map(m=>+m.value)});
