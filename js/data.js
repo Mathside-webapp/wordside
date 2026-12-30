@@ -118,7 +118,7 @@ export async function load(role) {
   );
   clearPortraitCache();
   data = Object.fromEntries(result);
-  for(const p of data.learner_photos||[])p.photo=await resolvePortrait(api,p.photo);
+  for(const p of data.learner_photos||[]){p.path=p.photo;p.photo=await resolvePortrait(api,p.path)}
   data.cleared=data.submissions.filter(s=>s.cleared);
   data.submissions=data.submissions.filter(s=>!s.cleared);
   const profile = data.profiles.find((x) => x.id === user.id);
@@ -136,6 +136,31 @@ export async function load(role) {
     throw Error(
       "No Wordside profile exists. Confirm your registration email or contact Wordside support.",
     );
+}
+// Refresh only the learners in an open teacher roster. RLS and private R2
+// authorization remain the source of truth; no public URLs or service keys.
+export async function refreshLearnerPortraits(ids){
+  if(demo||me?.role!=="teacher"||!ids.length)return false;
+  const snapshot=data,owner=me.id,requested=[...new Set(ids)],remote=new Map();
+  for(let offset=0;offset<requested.length;offset+=100){
+    const {data:rows,error}=await api.from("learner_photos").select("id,photo").in("id",requested.slice(offset,offset+100));
+    if(error||!Array.isArray(rows)||data!==snapshot||me?.id!==owner)return false;
+    for(const p of rows)remote.set(p.id,p.photo);
+  }
+  const cached=new Map((snapshot.learner_photos||[]).map(p=>[p.id,p]));
+  // Limit simultaneous authenticated R2 downloads, and reuse unchanged portraits.
+  for(let offset=0;offset<requested.length;offset+=6){
+    await Promise.all(requested.slice(offset,offset+6).map(async id=>{
+      const path=remote.get(id),old=cached.get(id);
+      if(!path){cached.delete(id);return}
+      if(old?.path===path&&old.photo)return;
+      const photo=await resolvePortrait(api,path);
+      cached.set(id,{id,path,photo});
+    }));
+    if(data!==snapshot||me?.id!==owner)return false;
+  }
+  snapshot.learner_photos=[...cached.values()];
+  return true;
 }
 export async function save(table, values, id) {
   if (demo) {

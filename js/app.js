@@ -13,8 +13,8 @@ import {ask} from "./dialogs.js?v=66";
 import { collaborative, modes, manageTeam } from "./teams.js?v=79";
 import { tracker, progressRows } from "./tracker.js?v=58";
 import {rosterEditor} from "./sf1.js?v=53";
-import { coursework, scheduled } from "./coursework.js?v=73";
-import { records } from "./records.js?v=89";
+import { coursework, scheduled } from "./coursework.js?v=90";
+import { records } from "./records.js?v=90";
 import {classCover,classPalette,setClassColor} from "./class-colors.js?v=83";
 import { illustration } from "./features.js?v=enchanted-4";
 import {
@@ -37,7 +37,7 @@ import {
   deleteEntry,
   deleteClassroomRecord,
   provision,
-} from "./data.js?v=moon20";
+} from "./data.js?v=90";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
   modal = $("#modal"),
@@ -571,11 +571,13 @@ function studentFrame(){
  "Account":["circle-user-round","Profile and preferences"]
  }[section];
  if(!meta)return body;
- return '<div class="study-title"><span>'+icon(meta[0],26)+'</span><div><h1>'+esc(section)+'</h1><p>'+meta[1]+'</p></div></div><div class="study-pages">'+body+'</div>';
+ return '<div class="study-title"><span'+(section==="Account"?' class="student-account-avatar"':'')+'>'+(section==="Account"?studentAvatar():icon(meta[0],26))+'</span><div><h1>'+esc(section)+'</h1><p>'+meta[1]+'</p></div></div><div class="study-pages">'+body+'</div>';
 }
+function initial(name){return Array.from(String(name||"").trim())[0]?.toUpperCase()||"?"}
+function studentAvatar(){const pic=photoFor(me.id);return pic?'<img class="learner-photo" src="'+esc(pic)+'" alt="">':esc(initial(me.name))}
 function studentProfile(){
  const pic=photoFor(me.id);
- return '<div class="student-profile"><section><div class="portrait-disc">'+(pic?'<img src="'+esc(pic)+'" alt="">':esc(me.name.slice(0,1)))+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Edit profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?btn("Notification settings","notificationPreferences","","btn","settings-2"):"")+btn("Check for updates","checkVersion","","btn","refresh-cw")+btn("Sign out","logout")+'</section></div>';
+ return '<div class="student-profile"><section><div class="portrait-disc">'+studentAvatar()+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Edit profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?btn("Notification settings","notificationPreferences","","btn","settings-2"):"")+btn("Check for updates","checkVersion","","btn","refresh-cw")+btn("Sign out","logout")+'</section></div>';
 }
 // The saved teacher cover is the source of truth; only the student’s class preference is local.
 function enrolledThemeRooms(){
@@ -609,7 +611,7 @@ function applyStudentTheme(root,room){
 }
 function studentShell(nav){
  const mobile=matchMedia("(max-width:900px)");
- const portrait=photoFor(me.id),key="wordside:character:"+me.id;
+ const key="wordside:character:"+me.id;
  const profile=String(me.gender||me.sex||"").toLowerCase();
  const choice=localStorage.getItem(key)||(me.roster_group===0?'boy':me.roster_group===1?'girl':/^(female|f)$/.test(profile)?"girl":/^(male|m)$/.test(profile)?"boy":"owl");
  const picture=choice==="girl"?"clay/kid1":choice==="boy"?"clay/kid0":"sky/owl";
@@ -619,7 +621,7 @@ function studentShell(nav){
  <aside id="academy-menu"><button class="academy-close" aria-label="Close menu">${icon("x")}</button></aside>
  <div class="body"><header class="mast">${logo}<nav aria-label="Student navigation">${nav}<button class="more-sky" aria-controls="academy-menu" aria-expanded="false"><span>•••</span>More</button></nav>
  <div class="user">${notices.bell()}<button aria-label="Refresh" data-action="refresh" title="Refresh" class="academy-refresh">${icon("refresh-cw")}</button>
- <button class="avatar" title="Account" data-action="nav" data-value="Account" aria-label="Account">${portrait?'<img class="learner-photo" src="'+esc(portrait)+'" alt="">':esc(me.name.slice(0,1))}</button></div></header>
+ <button class="avatar" title="Account" data-action="nav" data-value="Account" aria-label="Account">${studentAvatar()}</button></div></header>
  <div class="content">${studentFrame()}</div></div></div>`;
  const root=$(".sky-student"),side=root.querySelector("aside"),bar=root.querySelector("nav"),toggle=bar.lastElementChild;
  const rooms=enrolledThemeRooms();
@@ -952,7 +954,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=89;
+const WORDSIDE_RELEASE=90;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -2301,6 +2303,9 @@ async function checkRelease() {
 }
 setInterval(checkRelease, 60000);
 setInterval(refreshSubmissionBadge,20000);
+setInterval(()=>ledger.refreshRosterPhotos(),20000);
+window.addEventListener("focus",()=>ledger.refreshRosterPhotos());
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)ledger.refreshRosterPhotos()});
 window.addEventListener("focus",refreshSubmissionBadge);
 document.addEventListener("visibilitychange",refreshSubmissionBadge);
 setInterval(()=>checkVersion(),20000);

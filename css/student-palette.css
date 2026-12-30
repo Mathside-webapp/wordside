@@ -96,3 +96,17 @@ body[data-student-palette] #modal .participation-rating input:not(:checked)+span
  box-shadow:inset 2px 3px 5px white,inset -2px -4px 5px var(--room-shadow),0 3px 0 var(--room-edge),0 5px 8px var(--room-shadow)
 }
 body[data-student-palette] #status:not(:empty){background-color:var(--room-top);box-shadow:inset 0 3px 4px white,inset 0 -4px 5px var(--room-shadow),0 5px 0 var(--room-edge),0 9px 20px var(--room-shadow)}
+
+/* Student avatar is the real profile photo or a single, theme-colored initial. */
+#page .dash.sky-student[data-panel="Account"] .content .study-title>.student-account-avatar{
+ background:linear-gradient(145deg,#fffef8,var(--room-bottom,#c4e7ff));color:var(--room-dark,#144a77);
+ font:700 clamp(30px,4vw,56px)/1 Georgia,serif;overflow:hidden
+}
+#page .dash.sky-student .study-title>.student-account-avatar img{
+ width:100%;height:100%;object-fit:cover;border-radius:inherit
+}
+#page .dash.sky-student .portrait-disc{font-size:clamp(62px,6vw,92px)}
+#page .dash.sky-student .mast .avatar{font:700 22px/1 Georgia,serif}
+@media(max-width:760px){
+ #page .dash.sky-student[data-panel="Account"] .content .study-title>.student-account-avatar{font-size:clamp(25px,7vw,34px)}
+}

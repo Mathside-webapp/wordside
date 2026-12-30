@@ -1,6 +1,6 @@
 import {classColorStyle,classCover,classThemes,coverColorStyle} from "./class-colors.js?v=83";
 import {ask,credentials,progress} from "./dialogs.js?v=22";
-import { api, data, demo } from "./data.js?v=moon20";
+import { api, data, demo, refreshLearnerPortraits } from "./data.js?v=90";
 import { icon } from "./home.js?v=moon15";
 import { zipSync, strToU8 } from "./vendor/fflate.js";
 const themes = classThemes;
@@ -177,7 +177,7 @@ export function records({
   function classMenu(c) {
     if(!c)return;
     const list=members(c.id),hasOthers=data.profiles.some(p=>p.role==="student"&&!list.includes(p.id));
-    const menu=(label,action,symbol,extra="")=>btn(label,action,c.id,"member-action "+extra,symbol);
+    const menu=(label,action,symbol,extra="")=>`<button type="button" class="member-action ${extra}" data-action="${action}" data-value="${esc(c.id)}"><i aria-hidden="true" class="class-menu-icon" data-clay-symbol="${symbol}"></i>${esc(label)}</button>`;
     show("Classroom options",`<div id="class-options">
       <header class="class-menu-header"><span class="class-menu-cover" aria-hidden="true">${esc(Array.from(String(c.name||"").trim())[0]?.toUpperCase()||"?")}</span><div><strong>${esc(c.name)}</strong><small>Grade ${esc(c.grade)} · ${list.length} ${list.length===1?"learner":"learners"}</small></div></header>
       ${c.archived?menu("Restore class","archive","undo-2"):menu("Add students","batch","user-plus")+menu("Edit class","editClass","pencil")+(hasOthers?menu("Enroll existing","enroll","users"):"")}
@@ -190,7 +190,25 @@ export function records({
   function learnerAvatar(id){
     const photo=data.learner_photos?.find(p=>p.id===id)?.photo;
     const name=data.profiles.find(p=>p.id===id)?.name||"Learner";
-    return photo?'<img class="roster-avatar learner-photo" alt="" src="'+esc(photo)+'">':'<span class="roster-avatar" aria-hidden="true">'+esc(name.trim().split(/\s+/).slice(0,2).map(part=>part[0]?.toUpperCase()).join(""))+'</span>';
+    const label=esc(Array.from(name.trim())[0]?.toUpperCase()||"?"), attr=' data-learner-avatar="'+esc(id)+'"';
+    return photo?'<img class="roster-avatar learner-photo"'+attr+' alt="" src="'+esc(photo)+'">':'<span class="roster-avatar"'+attr+' aria-hidden="true">'+label+'</span>';
+  }
+  let refreshingRosterPhotos=false;
+  async function refreshRosterPhotos(){
+    const root=document.getElementById("roster");
+    if(demo||!modal.open||!root||document.hidden||refreshingRosterPhotos)return;
+    const avatars=[...root.querySelectorAll("[data-learner-avatar]")];
+    if(!avatars.length)return;
+    refreshingRosterPhotos=true;
+    try{
+      if(!await refreshLearnerPortraits(avatars.map(n=>n.dataset.learnerAvatar))||!root.isConnected||!modal.open)return;
+      for(const node of avatars){
+        const photo=data.learner_photos?.find(p=>p.id===node.dataset.learnerAvatar)?.photo;
+        if(photo?node.tagName==="IMG"&&node.getAttribute("src")===photo:node.tagName==="SPAN")continue;
+        node.replaceWith(document.createRange().createContextualFragment(learnerAvatar(node.dataset.learnerAvatar)));
+      }
+    }catch{/* Keep the current roster when offline. */}
+    finally{refreshingRosterPhotos=false}
   }
   function bindRosterSelection(root){
     const all=root.querySelector("#all-members"),reset=root.querySelector('[data-action="resetSelected"]');
@@ -229,7 +247,7 @@ export function records({
       ${list.map(id=>`<div class="member-line roster-learner ${c.archived?"":"roster-editable"}"><label class="roster-name">${c.archived?"":'<input type="checkbox" value="'+esc(id)+'" aria-label="Select '+person(id)+'">'}${learnerAvatar(id)}<span>${person(id)}</span></label>
         ${c.archived?"":'<div class="roster-row-actions">'+(`<button type="button" class="tool lrn-tool" data-action="lrn" data-value="${esc(id)}" aria-label="Set or update LRN${demo?" (unavailable in demo)":""}" title="Set or update LRN" ${demo?"disabled":""}>LRN</button>`)+tool("Reset password","resetOne",id,"key-round")+tool("Remove from class","removeMember",id,"trash-2")+'</div>'}</div>`).join("")}
       <p class="roster-no-match" ${list.length?"hidden":""}>${list.length?"No matching learners.":"No learners yet."}</p></div>`,c);
-    const root=document.getElementById("roster");bindRosterSearch(root);bindRosterSelection(root);
+    const root=document.getElementById("roster");bindRosterSearch(root);bindRosterSelection(root);refreshRosterPhotos();
   }
   function learnerOptions(c,id){
     if(!c||c.archived||!members(c.id).includes(id))return;
@@ -418,6 +436,6 @@ export function records({
     }
     return true;
   }
-  return { card, covers, record, act, manage, spreadsheet };
+  return { card, covers, record, act, manage, spreadsheet, refreshRosterPhotos };
 }
 
