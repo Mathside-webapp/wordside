@@ -162,6 +162,38 @@ export async function refreshLearnerPortraits(ids){
   snapshot.learner_photos=[...cached.values()];
   return true;
 }
+// Refresh one roster member's work without reloading the whole teacher dashboard.
+export async function refreshLearnerRecord(roomId, studentId){
+  if(demo||me?.role!=="teacher")return false;
+  const snapshot=data,owner=me.id;
+  if(!snapshot.classes.some(c=>c.id===roomId&&c.teacher_id===owner)||
+     !snapshot.enrollments.some(e=>e.class_id===roomId&&e.student_id===studentId))return false;
+  const current=()=>data===snapshot&&me?.id===owner;
+  async function fetchRows(table,filter,order="id"){
+    const rows=[];
+    for(let offset=0;;offset+=500){
+      const {data:part,error}=await filter(api.from(table).select()).order(order).range(offset,offset+499);
+      if(error||!Array.isArray(part)||!current())throw Error("Could not refresh student record.");
+      rows.push(...part);if(part.length<500)return rows;
+    }
+  }
+  const assignments=await fetchRows("assignments",q=>q.eq("class_id",roomId));
+  const idSet=new Set(assignments.map(a=>a.id)), oldIds=new Set(snapshot.assignments.filter(a=>a.class_id===roomId).map(a=>a.id));
+  const submissions=[];
+  const ids=[...idSet];
+  for(let i=0;i<ids.length;i+=100)submissions.push(...await fetchRows("submissions",q=>q.eq("student_id",studentId).in("assignment_id",ids.slice(i,i+100))));
+  const reviews=[], subIds=submissions.map(s=>s.id);
+  for(let i=0;i<subIds.length;i+=100)reviews.push(...await fetchRows("reviews",q=>q.in("submission_id",subIds.slice(i,i+100)),"submission_id"));
+  if(!current())return false;
+  const relevant=s=>s.student_id===studentId&&(oldIds.has(s.assignment_id)||idSet.has(s.assignment_id));
+  const stale=new Set([...snapshot.submissions,...(snapshot.cleared||[])].filter(relevant).map(s=>s.id));
+  const refreshed=new Set(subIds);
+  snapshot.assignments=[...snapshot.assignments.filter(a=>a.class_id!==roomId),...assignments];
+  snapshot.submissions=[...snapshot.submissions.filter(s=>!relevant(s)),...submissions.filter(s=>!s.cleared)];
+  snapshot.cleared=[...(snapshot.cleared||[]).filter(s=>!relevant(s)),...submissions.filter(s=>s.cleared)];
+  snapshot.reviews=[...snapshot.reviews.filter(r=>!stale.has(r.submission_id)&&!refreshed.has(r.submission_id)),...reviews];
+  return true;
+}
 export async function save(table, values, id) {
   if (demo) {
     const all = sample();

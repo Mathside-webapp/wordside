@@ -734,3 +734,55 @@ body #modal[open] #portrait-editor #portrait-zoom::-moz-range-thumb{
  body #modal[open]:has(#portrait-editor){--topper:62px;padding-bottom:14px!important}
  body #modal[open]:has(#portrait-editor)>#modal-title{font-size:clamp(18px,3.8vh,25px);margin-bottom:10px}
 }
+
+/* Class-specific academic history: roster controls stay independent. */
+body #modal[data-class-color] #roster .roster-learner .roster-name{display:flex;align-items:center;flex:1;min-width:0;gap:10px;cursor:default}
+body #modal[data-class-color] #roster .roster-learner .roster-student-open{
+ display:flex;align-items:center;justify-content:flex-start;gap:10px;min-width:0;flex:1;min-height:44px;width:auto;height:auto;padding:0;
+ text-align:left;white-space:normal;overflow-wrap:anywhere;font-size:14px;color:#173654!important;background:transparent!important;box-shadow:none!important;border:0!important;border-radius:10px
+}
+body #modal[data-class-color] #roster .roster-learner .roster-student-open:hover span:last-child{text-decoration:underline;color:var(--room-dark)}
+body:has(.library) #modal[open]:has(#learner-record){width:min(860px,calc(100vw - 20px))!important}
+#learner-record{display:grid;gap:16px;min-width:0;color:#173654}
+#learner-record .learner-record-head{display:flex;align-items:center;gap:16px;min-width:0;padding:8px 0}
+#learner-record .roster-avatar{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;flex:none;object-fit:cover;font:700 31px/1 Georgia,serif;background:linear-gradient(145deg,var(--room-top),var(--room-bottom));color:var(--room-dark);box-shadow:inset 0 3px 5px #fff,0 4px 5px #203c5029}
+#learner-record .learner-record-head h3{font:700 clamp(18px,3vw,27px)/1.2 Georgia,serif;margin:0;overflow-wrap:anywhere}
+#learner-record .learner-record-head p{margin:5px 0 0;font-size:13px}
+#learner-record .learner-record-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+#learner-record .learner-record-summary>div{display:grid;justify-items:center;align-content:center;text-align:center;gap:4px;padding:12px 5px;min-height:76px;border-radius:17px;background:linear-gradient(155deg,#fff,var(--room-top));box-shadow:inset 0 2px 3px white,0 3px 5px #203c501c}
+#learner-record .learner-record-summary strong{font-size:24px;color:var(--room-dark);line-height:1}
+#learner-record .learner-record-summary span{font-size:12px;line-height:1.3}
+#learner-record .learner-work-section{min-width:0;display:grid;gap:10px}
+#learner-record .learner-work-section>header{display:flex;align-items:baseline;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;padding:0 2px}
+#learner-record .learner-work-section>header h3{font:700 19px/1.3 Georgia,serif;margin:0}
+#learner-record .learner-work-section>header h3 small{font:600 12px/1.3 sans-serif;color:var(--room-dark)}
+#learner-record .learner-work-section>header>span{font-size:12px;color:var(--room-dark)}
+#learner-record .learner-work-entry{display:grid;gap:3px;min-width:0}
+body #modal[data-class-color] #learner-record .learner-work-row{display:grid;grid-template-columns:38px minmax(0,1fr) minmax(86px,auto) 16px;align-items:center;gap:10px;width:100%;min-width:0;padding:12px;border:0!important;border-radius:14px;text-align:left;color:#173654;background:linear-gradient(145deg,#fff,var(--room-top))!important;box-shadow:inset 0 2px 3px white,0 3px 6px #203c501c!important;white-space:normal}
+#learner-record .learner-work-icon{display:block;width:38px;height:38px;background-image:url(../assets/clay/icons.webp);background-size:400% 375%;background-position:66.666% 3.4%;background-repeat:no-repeat}
+#learner-record .learner-work-icon.performance{background-position:100% 3.4%}
+#learner-record .learner-work-info,#learner-record .learner-work-grade{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+#learner-record .learner-work-info strong{font-size:14px;line-height:1.3}
+#learner-record .learner-work-info small{font-size:11px;line-height:1.3;opacity:.8}
+#learner-record .learner-work-grade{text-align:right;justify-items:end}
+#learner-record .learner-work-grade b{font-size:16px;line-height:1.2}
+#learner-record .learner-work-grade small{font-size:10px;line-height:1.3;padding:4px 6px;border-radius:8px;background:#f7e8c4;color:#725415}
+#learner-record .learner-work-grade small[data-tone=graded]{background:#d6efd9;color:#245a37}
+#learner-record .learner-work-grade small[data-tone=attention]{background:#fbe0d9;color:#943c2c}
+#learner-record .learner-attempt-history{margin:3px 0 0 12px;padding:4px 0;display:grid}
+#learner-record .learner-attempt-history summary{font-size:12px;color:var(--room-dark);cursor:pointer;padding:6px}
+#learner-record .learner-attempt-history .older-attempt{margin:6px 0 0}
+#learner-record .learner-record-empty{margin:0;padding:16px;text-align:center;font-size:13px;background:var(--room-top);border-radius:14px}
+#learner-record .learner-record-actions{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:4px 0}
+@media(max-width:510px){
+ #learner-record{gap:12px}
+ #learner-record .roster-avatar{width:58px;height:58px;font-size:24px}
+ #learner-record .learner-record-summary{gap:6px}
+ #learner-record .learner-record-summary span{font-size:10px}
+ body #modal[data-class-color] #learner-record .learner-work-row{grid-template-columns:29px minmax(0,1fr) 73px;gap:7px;padding:10px 8px}
+ #learner-record .learner-work-row>svg{display:none}
+ #learner-record .learner-work-icon{width:29px;height:29px}
+ #learner-record .learner-work-info strong{font-size:12px}
+ #learner-record .learner-work-grade b{font-size:13px}
+}
+#learner-record .learner-work-section>header h3 small{display:inline}

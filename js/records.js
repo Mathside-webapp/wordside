@@ -1,6 +1,6 @@
 import {classColorStyle,classCover,classThemes,coverColorStyle} from "./class-colors.js?v=83";
 import {ask,credentials,progress} from "./dialogs.js?v=22";
-import { api, data, demo, refreshLearnerPortraits } from "./data.js?v=90";
+import { api, data, demo, refreshLearnerPortraits, refreshLearnerRecord } from "./data.js?v=93";
 import { icon } from "./home.js?v=moon15";
 import { zipSync, strToU8 } from "./vendor/fflate.js";
 const themes = classThemes;
@@ -244,10 +244,54 @@ export function records({
       <p class="roster-info">Grade ${esc(c.grade)} · ${esc(c.year)} · ${list.length} ${list.length===1?"learner":"learners"}</p>
       ${rosterSearch()}
       ${!c.archived&&list.length?'<div class="roster-select-tools"><label><input type="checkbox" id="all-members"> Select visible</label>'+btn("Reset selected","resetSelected","","btn","key-round")+'</div>':""}
-      ${list.map(id=>`<div class="member-line roster-learner ${c.archived?"":"roster-editable"}"><label class="roster-name">${c.archived?"":'<input type="checkbox" value="'+esc(id)+'" aria-label="Select '+person(id)+'">'}${learnerAvatar(id)}<span>${person(id)}</span></label>
+      ${list.map(id=>`<div class="member-line roster-learner ${c.archived?"":"roster-editable"}"><div class="roster-name">${c.archived?"":'<input type="checkbox" value="'+esc(id)+'" aria-label="Select '+person(id)+'">'}<button type="button" class="roster-student-open" data-action="learnerRecord" data-value="${esc(id)}" aria-label="View academic record for ${person(id)}">${learnerAvatar(id)}<span>${person(id)}</span></button></div>
         ${c.archived?"":'<div class="roster-row-actions">'+(`<button type="button" class="tool lrn-tool" data-action="lrn" data-value="${esc(id)}" aria-label="Set or update LRN${demo?" (unavailable in demo)":""}" title="Set or update LRN" ${demo?"disabled":""}>LRN</button>`)+tool("Reset password","resetOne",id,"key-round")+tool("Remove from class","removeMember",id,"trash-2")+'</div>'}</div>`).join("")}
       <p class="roster-no-match" ${list.length?"hidden":""}>${list.length?"No matching learners.":"No learners yet."}</p></div>`,c);
     const root=document.getElementById("roster");bindRosterSearch(root);bindRosterSelection(root);refreshRosterPhotos();
+  }
+  let rosterMemory=null;
+  function rememberRoster(){
+    const root=document.getElementById("roster");
+    if(!root?.classList.contains("simple-roster"))return;
+    rosterMemory={room:root.dataset.room,search:root.querySelector('input[type=search]')?.value||"",checked:[...root.querySelectorAll(".roster-learner input:checked")].map(n=>n.value),scroll:modal.scrollTop};
+  }
+  function restoreRoster(c){
+    roster(c);
+    if(rosterMemory?.room!==c.id)return;
+    const root=document.getElementById("roster"),search=root.querySelector("input[type=search]");
+    search.value=rosterMemory.search;search.dispatchEvent(new Event("input",{bubbles:true}));
+    root.querySelectorAll(".roster-learner:not([hidden]) input[type=checkbox]").forEach(n=>{n.checked=rosterMemory.checked.includes(n.value);n.dispatchEvent(new Event("change",{bubbles:true}))});
+    modal.scrollTop=rosterMemory.scroll;
+  }
+  const recordDate=value=>{const d=new Date(value);return Number.isFinite(d.getTime())?d.toLocaleString("en",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}):""};
+  function studentRecord(c,id,refresh=true){
+    if(!c||!members(c.id).includes(id))return;
+    const parts=["Activity","Performance task"].map((kind,index)=>{
+      const items=data.assignments.filter(a=>a.class_id===c.id&&a.kind===kind).map(a=>{
+        const attempts=data.submissions.filter(s=>s.assignment_id===a.id&&s.student_id===id&&!s.cleared).sort((a,b)=>b.version-a.version);
+        return {a,attempts};
+      }).filter(x=>x.attempts.length).sort((a,b)=>String(b.attempts[0].created_at||"").localeCompare(String(a.attempts[0].created_at||"")));
+      const finalized=items.filter(({attempts})=>{const r=review(attempts[0].id);return r&&!r.revise&&!attempts[0].requested&&r.score!=null&&Number.isFinite(Number(r.score))});
+      const earned=finalized.reduce((n,{attempts})=>n+Number(review(attempts[0].id).score),0),possible=finalized.reduce((n,{a})=>n+Number(a.points||0),0);
+      return {kind,index,items,finalized,earned,possible};
+    });
+    const submitted=parts.reduce((n,p)=>n+p.items.length,0),graded=parts.reduce((n,p)=>n+p.finalized.length,0);
+    const scoreRow=(a,s,older=false)=>{
+      const r=review(s.id),rated=r?.score!=null&&Number.isFinite(Number(r.score)),status=r?.revise?"Revision requested":s.requested?"Resubmission requested":rated?"Graded":r?"Not rated":"Awaiting review";
+      const tone=r?.revise||s.requested?"attention":rated?"graded":"pending";
+      const late=Date.parse(s.created_at)>Date.parse(a.due_at);
+      return `<button type="button" class="learner-work-row ${older?"older-attempt":""}" data-action="learnerReview" data-value="${esc(s.id)}"><i aria-hidden="true" class="learner-work-icon ${a.kind==="Performance task"?"performance":""}"></i><span class="learner-work-info"><strong>${esc(older?"Attempt "+s.version:a.title)}</strong><small>${older?"":"Attempt "+esc(s.version)+" · "}${esc(recordDate(s.created_at))}${late?" · Late":""}${a.archived?" · Archived":""}</small></span><span class="learner-work-grade"><b>${rated?esc(r.score)+" / "+esc(a.points):"— / "+esc(a.points)}</b><small data-tone="${tone}">${status}</small></span>${icon("chevron-right",16)}</button>`;
+    };
+    show("Student record",`<div id="learner-record" data-room="${esc(c.id)}" data-student="${esc(id)}">
+      <div class="learner-record-head">${learnerAvatar(id)}<div><h3>${person(id)}</h3><p>${esc(c.name)} · Grade ${esc(c.grade)} · ${esc(c.year)}</p></div></div>
+      <div class="learner-record-summary"><div><strong>${submitted}</strong><span>Submitted work</span></div><div><strong>${graded}</strong><span>Graded</span></div><div><strong>${submitted-graded}</strong><span>Pending / revision</span></div></div>
+      ${parts.map(p=>`<section class="learner-work-section"><header><h3>${p.index?"Performance tasks":"Activities"} <small>(${p.items.length})</small></h3><span>${p.finalized.length?"Graded points: "+esc(p.earned)+" / "+esc(p.possible):"No finalized grades"}</span></header>
+      ${p.items.length?p.items.map(({a,attempts})=>`<div class="learner-work-entry">${scoreRow(a,attempts[0])}${attempts.length>1?'<details class="learner-attempt-history"><summary>Previous attempts ('+(attempts.length-1)+')</summary>'+attempts.slice(1).map(s=>scoreRow(a,s,true)).join("")+'</details>':""}</div>`).join(""):'<p class="learner-record-empty">No submitted '+(p.index?"performance tasks":"activities")+' yet.</p>'}
+      </section>`).join("")}
+      <div class="learner-record-actions">${btn("Back to roster","learnerRecordBack",c.id,"btn","arrow-left")}${!demo?btn("Refresh record","learnerRecordRefresh",id,"btn","refresh-cw"):""}</div>
+    </div>`,c);
+    const root=document.getElementById("learner-record");
+    if(refresh&&!demo)refreshLearnerRecord(c.id,id).then(ok=>{if(ok&&root.isConnected&&modal.open){const openAttempts=[...root.querySelectorAll("details")].map(n=>n.open),y=modal.scrollTop;studentRecord(c,id,false);document.querySelectorAll("#learner-record details").forEach((n,i)=>n.open=!!openAttempts[i]);modal.scrollTop=y}}).catch(()=>{if(root.isConnected&&modal.open)toast("Showing last loaded record. Refresh to retry.")});
   }
   function learnerOptions(c,id){
     if(!c||c.archived||!members(c.id).includes(id))return;
@@ -371,6 +415,19 @@ export function records({
       case "classMenu":
         classMenu(c);
         break;
+      case "learnerRecord":
+        rememberRoster();
+        studentRecord(cls(document.getElementById("roster")?.dataset.room),v);
+        break;
+      case "learnerRecordBack":
+        if(c)restoreRoster(c);
+        break;
+      case "learnerRecordRefresh":
+        studentRecord(cls(document.getElementById("learner-record")?.dataset.room),v);
+        break;
+      case "learnerRecordReturn": {
+        const [room,id]=String(v).split("|");render();studentRecord(cls(room),id);break;
+      }
       case "learnerOptions":
         learnerOptions(cls(document.getElementById("roster")?.dataset.room),v);
         break;

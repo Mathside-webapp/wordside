@@ -13,8 +13,8 @@ import {ask} from "./dialogs.js?v=66";
 import { collaborative, modes, manageTeam } from "./teams.js?v=79";
 import { tracker, progressRows } from "./tracker.js?v=58";
 import {rosterEditor} from "./sf1.js?v=53";
-import { coursework, scheduled } from "./coursework.js?v=90";
-import { records } from "./records.js?v=90";
+import { coursework, scheduled } from "./coursework.js?v=93";
+import { records } from "./records.js?v=93";
 import {classCover,classPalette,setClassColor} from "./class-colors.js?v=83";
 import { illustration } from "./features.js?v=enchanted-4";
 import {
@@ -37,7 +37,7 @@ import {
   deleteEntry,
   deleteClassroomRecord,
   provision,
-} from "./data.js?v=90";
+} from "./data.js?v=93";
 const $ = (s) => document.querySelector(s),
   page = $("#page"),
   modal = $("#modal"),
@@ -954,7 +954,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=92;
+const WORDSIDE_RELEASE=93;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1409,7 +1409,7 @@ async function studio(a,s){
         )
       : "";
   $(".content").innerHTML =
-    `<div class="workhead">${t?btn("Back", "nav", section, "plain", "arrow-left"):quickIcon("Back to "+section,"nav","arrow-left",section)}<h1>${t ? (s ? "Check submission" : esc(a.kind)) : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t&&!s&&!demo&&!cls(a.class_id).archived?btn(a.archived?"Reopen missing only":"Archive","archiveWork",a.id):""}${t && !s && !closed ? tool("Delete classwork", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${responsePanel}<div id="image-reviews"></div></div><div>${feedback}${grading}${t&&s&&!closed&&!demo?toolsForReview().controls(a,s,r,!grading):""}${editor}${list}${(t?data.cleared||[]:[]).filter(x=>x.assignment_id===a.id).map(x=>"<p>Cleared · "+person(x.student_id)+" · v"+x.version+" · "+esc(x.cleared)+" · "+fmt(x.cleared_at)+"</p>").join("")}</div></div>`;
+    `<div class="workhead">${t?btn("Back", "nav", section, "plain", "arrow-left"):quickIcon("Back to "+section,"nav","arrow-left",section)}<h1>${t ? (s ? "Check submission" : esc(a.kind)) : a.kind === "Performance task" ? "Performance task" : a.category + " Studio"}</h1>${t&&!s?tool("Preview","previewWork",a.id,"eye")+tool("Students","workStudents",a.id,"users"):""}${t&&!s&&!demo&&!cls(a.class_id).archived?btn(a.archived?"Reopen missing only":"Archive","archiveWork",a.id):""}${t && !s && !closed ? tool("Delete classwork", "discardTask", a.id, "trash-2") : ""}</div><div class="workspace"><div>${instructions}${responsePanel}<div id="image-reviews"></div></div><div>${feedback}${grading}${t&&s&&!closed&&!demo?toolsForReview().controls(a,s,r,!grading):""}${editor}${list}${(t?data.cleared||[]:[]).filter(x=>x.assignment_id===a.id&&(!s||x.student_id===s.student_id)).map(x=>"<p>Cleared · "+person(x.student_id)+" · v"+x.version+" · "+esc(x.cleared)+" · "+fmt(x.cleared_at)+"</p>").join("")}</div></div>`;
   if(me.role==="student")applyStudentTheme($(".sky-student"),studentThemeRoom(a.class_id));
   course.hydrate($(".content"),a);
   const teamHost=$("[data-review-team]");
@@ -1803,6 +1803,15 @@ document.onclick = async (e) => {
       await load(me.role);
       render();
       toast("Up to date");
+    }
+    if(action==="learnerReview"&&isTeacher()){
+      const root=document.getElementById("learner-record"),s=data.submissions.find(x=>x.id===v);
+      const a=s&&assignment(s.assignment_id);
+      if(!root||!s||!a||s.student_id!==root.dataset.student||a.class_id!==root.dataset.room)return;
+      const destination=root.dataset.room+"|"+root.dataset.student;
+      modal.close();await studio(a,s);
+      const back=$(".workhead [data-action=nav]");if(back){back.dataset.action="learnerRecordReturn";back.dataset.value=destination;back.innerHTML=icon("arrow-left")+" Student record"}
+      return;
     }
     if (section && isTeacher() && ledger.act(action, v)) return;
     if(action==="showPassage"&&isTeacher()){
