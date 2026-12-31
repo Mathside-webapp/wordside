@@ -7,6 +7,7 @@ export default {
       name: "wordside-dialog-assets",
       // Dialog templates reference these paths at runtime, outside Vite's asset graph.
       generateBundle() {
+        this.emitFile({type:"asset",fileName:"_headers",source:readFileSync(new URL("_headers",import.meta.url))});
         this.emitFile({type:"asset",fileName:"version.json",source:readFileSync(new URL("version.json",import.meta.url))});
         this.emitFile({type:"asset",fileName:"app.webmanifest",source:readFileSync(new URL("app.webmanifest",import.meta.url))});
         this.emitFile({type:"asset",fileName:"sw.js",source:readFileSync(new URL("sw.js",import.meta.url))});
