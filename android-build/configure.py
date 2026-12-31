@@ -8,11 +8,22 @@ main=app/"src/main"
 code=int(os.environ["CODE"])
 name=os.environ["VERSION"]
 assert 0<code<=2100000000 and re.fullmatch(r"\d+\.\d+\.\d+",name)
-data=base64.b64decode(os.environ["CONFIG"])
-cfg=json.loads(data)
-assert cfg["project_info"]["project_id"]=="wordside-8c51b"
-assert any(c["client_info"]["android_client_info"]["package_name"]=="com.wordside.app" for c in cfg["client"])
-(app/"google-services.json").write_bytes(data)
+# Accept raw Android JSON or Base64 without trailing padding. Never print the value.
+try:
+ raw=os.environ["CONFIG"].strip()
+ if raw.startswith("{"):
+  cfg=json.loads(raw)
+ else:
+  encoded="".join(raw.split())
+  decoded=base64.b64decode(encoded+"="*((-len(encoded))%4),validate=True)
+  cfg=json.loads(decoded.decode("utf-8-sig"))
+ if cfg["project_info"]["project_id"]!="wordside-8c51b" or not any(
+  c.get("client_info",{}).get("android_client_info",{}).get("package_name")=="com.wordside.app"
+  for c in cfg["client"]):
+  raise ValueError()
+except Exception:
+ sys.exit("Invalid GOOGLE_SERVICES_JSON_BASE64: paste the complete Android google-services.json file or its Base64 value for wordside-8c51b / com.wordside.app. Do not use a service account key.")
+(app/"google-services.json").write_text(json.dumps(cfg),encoding="utf-8")
 def patch(file,pattern,value):
  s,n=re.subn(pattern,value,file.read_text(),count=1)
  assert n,pattern
