@@ -1,7 +1,0 @@
-node_modules/
-android/
-www/
-*.jks
-*.p12
-*.apk
-google-services*.json

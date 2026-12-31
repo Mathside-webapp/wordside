@@ -17,10 +17,6 @@ export default {
           "clay/kid0.webp", "clay/kid1.webp",
           "sky/owl.webp", "sky/student.webp", "sky/teacher.webp",
           "sky/card0.webp", "sky/card1.webp", "sky/card2.webp", "sky/card3.webp",
-          "auth-signin.webp",
-          "auth-signup.webp",
-          "auth-star.webp",
-          "auth-curtain.webp",
           "moon-library.webp",
         ]) {
           const fileName = "assets/" + name;
