@@ -2,7 +2,7 @@ import * as mobile from "./mobile.js";
 import { decorateTeacher } from "./clay.js?v=68";
 import {notificationOptions} from "./notification-options.js";
 import {passwordControls} from "./password-controls.js?v=51";
-import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-storage.js?v=57";
+import {filesIn,uploadPortrait,resolvePortrait,clearPortraitCache} from "./r2-storage.js?v=95";
 import {portraitEditor} from "./portrait-editor.js?v=52";
 import {pendingReviewRows,badgeText,fetchReviewCount} from "./submission-badge.js?v=25";
 import {signInTarget} from "./login-id.js?v=22";
@@ -219,6 +219,7 @@ function show(title, html, room = null) {
   createMotion?.cancel();createMotion=null;
   modal.classList.toggle("passage-dialog",html.includes('class="passage-review"'));
   modal.classList.toggle("compact-notices",html.includes('id="notice-list"'));
+  modal.classList.toggle("notification-settings",html.includes('class="notice-preferences"'));
   modal.classList.toggle("compact-studio",html.includes('class="studio-task-list"'));
   modal.classList.toggle("roster-import",html.includes('id="enrolSheet"'));
   const classOptions=html.includes('id="class-options"');
@@ -439,7 +440,7 @@ function panel(title, body) {
   return `<section><h3><span class="panel-heading">${icon(symbol, 20)}${esc(title)}</span></h3>${body}</section>`;
 }
 function tool(label, action, value, symbol) {
-  return `<button type="button" class="tool" aria-label="${esc(label)}" title="${esc(label)}" data-action="${action}" data-value="${esc(value)}">${icon(symbol, 20)}</button>`;
+  return `<button type="button" class="tool" aria-label="${esc(label)}" title="${esc(label)}" data-action="${action}" data-value="${esc(value)}">${symbol === "plus" ? '<svg class="ico ws-create-plus" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>' : icon(symbol, 20)}</button>`;
 }
 const picture=i=>`<span aria-hidden="true" class="vignette v${i}"></span>`;
 const scenes={Classes:1,Activities:2,"Performance Tasks":3,Submissions:4,"Class Record":5,Competencies:6,"Resource Library":7,Archive:8};
@@ -575,7 +576,8 @@ function studentFrame(){
  return '<div class="study-title"><span'+(section==="Account"?' class="student-account-avatar"':'')+'>'+(section==="Account"?studentAvatar():icon(meta[0],26))+'</span><div><h1>'+esc(section)+'</h1><p>'+meta[1]+'</p></div></div><div class="study-pages">'+body+'</div>';
 }
 function initial(name){return Array.from(String(name||"").trim())[0]?.toUpperCase()||"?"}
-function studentAvatar(){const pic=photoFor(me.id);return pic?'<img class="learner-photo" src="'+esc(pic)+'" alt="">':esc(initial(me.name))}
+function studentAvatar(){const pic=photoFor(me.id);return '<span class="ws-avatar-initial">'+esc(initial(me.name))+'</span>'+(pic?'<img class="learner-photo ws-avatar-image" src="'+esc(pic)+'" alt="" decoding="async">':'')}
+document.addEventListener('error',e=>{if(e.target instanceof HTMLImageElement&&e.target.classList.contains('ws-avatar-image'))e.target.remove()},true);
 function studentProfile(){
  const pic=photoFor(me.id);
  return '<div class="student-profile"><section><div class="portrait-disc">'+studentAvatar()+'</div><h2>'+esc(me.name)+'</h2><p>Student</p>'+(!demo?'<div class="portrait-actions">'+quickIcon("Edit profile picture","photo","image")+(pic?quickIcon("Remove picture","removePhoto","trash-2"):"")+'</div>':"")+'</section><section><h3>Preferences</h3>'+(!demo?btn("Notification settings","notificationPreferences","","btn","settings-2"):"")+btn("Check for updates","checkVersion","","btn","refresh-cw")+btn("Sign out","logout")+'</section></div>';
@@ -943,7 +945,7 @@ function alertsButton(iconsOnly=false){
  if(demo)return "";
  const on=localStorage["wordside:alerts"]===me.id;
  if(iconsOnly)return '<button type="button" class="notice-tool" data-action="notificationPreferences" title="Notification settings" aria-label="Notification settings">'+icon("settings-2",20)+'</button>';
- return btn(on?"Disable device notifications":"Enable device notifications","alerts",on?"off":"on",on?"btn muted-action":"btn success-action","bell");
+ return btn(on?"Disable device notifications":"Enable device notifications","alerts",on?"off":"on",on?"btn muted-action":"btn success-action","bell")+(on&&window.wordsideAndroid?btn("Send a test notification","testNativePush","","btn","bell"):"");
 }
 async function teams(id){
  const a=assignment(id);
@@ -956,7 +958,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=94;
+const WORDSIDE_RELEASE=95;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
@@ -1630,7 +1632,7 @@ document.onclick = async (e) => {
         });
         if (error || !oauth?.url) throw error || new Error("Google Sign-In unavailable");
         try { sessionStorage.setItem("wordside:google-return", action==="google-signup"?"signup":"login"); } catch {}
-        if(window.wordsideAndroid){await window.wordsideAndroid.Browser.open({url:oauth.url}); b.disabled=false;return} location.assign(oauth.url);
+        if(window.wordsideAndroid){await window.wordsideAndroid.Browser.open({url:oauth.url}); b.disabled=false;b.querySelector("span").textContent="Continue with Google";return} location.assign(oauth.url);
       } catch (error) {
         b.disabled = false;
         b.querySelector("span").textContent = "Continue with Google";
@@ -1707,9 +1709,10 @@ document.onclick = async (e) => {
     if(["archiveWork","override","clearAttempt","decline"].includes(action))return await toolsForReview().action(action,v);
     if(action==="inbox")return await notices.open();
     if(action==="notificationPreferences")return await openNotificationPreferences();
+    if(action==="testNativePush"){b.disabled=true;try{await mobile.testNotification(me.id);toast("Test notification sent. Check your notification shade.")}catch(err){toast(err.message)}finally{b.disabled=false}return;}
     if(action==="alerts"){
       b.disabled=true;
-      try{await pushSettings(v==="on");if(modal.open&&$(".notice-preferences"))await openNotificationPreferences();else if(modal.open&&$("#notice-list"))await notices.open();else render();toast(v==="on"?"Notifications enabled":"Notifications disabled")}catch{const message=!("PushManager" in window)||!("Notification" in window)?"This browser does not support device alerts. On iPhone or iPad, use Wordside from the Home Screen.":v==="on"&&Notification.permission!=="granted"?"Allow notifications in your browser settings, then try again.":"Could not update device notifications. Check your connection and retry.";if(modal.open)modal.querySelector("[role=alert]").textContent=message;else toast(message)}finally{b.disabled=false}
+      try{await pushSettings(v==="on");if(modal.open&&$(".notice-preferences"))await openNotificationPreferences();else if(modal.open&&$("#notice-list"))await notices.open();else render();toast(v==="on"?"Notifications enabled":"Notifications disabled")}catch(error){const message=window.wordsideAndroid?(error?.message||"Could not enable Android notifications. Check Settings and retry."):!("PushManager" in window)||!("Notification" in window)?"This browser does not support device alerts. On iPhone or iPad, use Wordside from the Home Screen.":v==="on"&&Notification.permission!=="granted"?"Allow notifications in your browser settings, then try again.":"Could not update device notifications. Check your connection and retry.";if(modal.open)modal.querySelector("[role=alert]").textContent=message;else toast(message)}finally{b.disabled=false}
       return;
     }
     if(action==="checkVersion")return checkVersion(true);

@@ -5,13 +5,20 @@ export function attach(api,open){
  if(!native||!api)return
  client=api
  const {App,push,release}=native
+ let oauthBusy=false;
  const oauth=async url=>{
-  if(!url?.startsWith('com.wordside.app://auth/callback?'))return
-  const code=new URL(url).searchParams.get('code')
-  if(!code)return
-  const {error}=await api.auth.exchangeCodeForSession(code)
-  if(!error)location.reload()
-  else alert('Sign-in expired. Please sign in again.')
+  if(!url||oauthBusy)return
+  let callback;try{callback=new URL(url)}catch{return}
+  if(callback.protocol!=='com.wordside.app:'||callback.hostname!=='auth'||callback.pathname!=='/callback')return
+  oauthBusy=true
+  try{
+   await native.Browser.close().catch(()=>{})
+   const code=callback.searchParams.get('code')
+   if(!code)throw Error('Sign-in was cancelled or could not return to Wordside.')
+   const {error}=await api.auth.exchangeCodeForSession(code)
+   if(error)throw error
+   location.reload()
+  }catch{alert('Google sign-in could not be completed. Try again.');oauthBusy=false}
  }
  App.addListener('appUrlOpen',e=>oauth(e.url))
  App.getLaunchUrl().then(e=>oauth(e?.url))
@@ -40,7 +47,7 @@ export function attach(api,open){
   const b=document.createElement('button')
   b.className='btn primary'
   b.style.cssText='position:fixed;top:5rem;left:10%;width:80%;z-index:9999'
-  b.textContent='Classroom update · View'
+  b.textContent=e.data?.test==='1'?'Test notification received':'Classroom update · View'
   b.onclick=()=>{b.remove();queued=e.data?.notice;deliver()}
   document.body.append(b);setTimeout(()=>b.remove(),7000)
  })
@@ -61,7 +68,7 @@ export async function toggle(enable,id,ask=true){
  const {push}=native
  async function save(action,token){
   const {error}=await client.functions.invoke('wordside-fcm',{body:{action,token}})
-  if(error)throw Error('Could not save notification settings.')
+  if(error)throw Error('Android device registration could not reach Wordside. Please try again after the notification service is available.')
  }
  const old=localStorage['ws-device']
  if(!enable){
@@ -75,17 +82,22 @@ export async function toggle(enable,id,ask=true){
  if(receive!=='granted'&&ask)({receive}=await push.requestPermissions())
  if(receive!=='granted')throw Error('Allow Wordside notifications in Android Settings.')
  return new Promise((resolve,reject)=>{
-  const timeout=setTimeout(()=>reject(Error('Device registration timed out.')),20000)
+  const timeout=setTimeout(()=>{handler=null;reject(Error('Device registration timed out. Check your internet connection.'))},25000)
   handler=async token=>{
    try{
     if(!token||ready!==id)throw Error('Device unavailable.')
     await save('register',token)
     if(old&&old!==token)await save('remove',old)
     localStorage[marker]=id;localStorage['ws-device']=token;resolve()
-   }catch(e){reject(e)}finally{clearTimeout(timeout)}
+   }catch(e){reject(e)}finally{handler=null;clearTimeout(timeout)}
   }
-  push.register().catch(reject)
+  push.register().catch(e=>{handler=null;clearTimeout(timeout);reject(e)})
  })
+}
+export async function testNotification(id){
+ if(!native||ready!==id||localStorage[marker]!==id||!localStorage['ws-device'])throw Error('Enable device notifications first.')
+ const {error}=await client.functions.invoke('wordside-fcm',{body:{action:'test',token:localStorage['ws-device']}})
+ if(error)throw Error('Could not send a test notification. Check the connection or wait one minute and retry.')
 }
 function panel(title,body){
  const d=document.createElement('dialog')
@@ -128,11 +140,11 @@ export function installButton(){
  const actions=document.querySelector('.sky-copy .entries')
  if(native||!actions||matchMedia('(display-mode: standalone)').matches||navigator.standalone)return
  const button=document.createElement('button')
- button.className='btn';button.textContent='Download Wordside'
+ const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ button.className='btn';button.textContent=apple?'Install Wordside on iPhone / iPad':'Download Wordside'
  actions.after(button)
  button.onclick=async()=>{
-  const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
-  if(apple)return panel('Install Wordside','Open Wordside in Safari. Tap Share, then Add to Home Screen and Add.')
+  if(apple)return panel('Install Wordside','1. Open Wordside in Safari.\n2. Tap Share, then Add to Home Screen.\n3. Tap Add and open Wordside from your Home Screen.\n4. For notifications on iOS / iPadOS 16.4+, sign in and enable device notifications in Account.')
   if(!/Android/i.test(navigator.userAgent))return panel('Install Wordside','Choose Install from your browser menu if available, or continue using Wordside here.')
   const d=panel('Wordside for Android','Checking for the latest release…')
   try{
@@ -142,6 +154,6 @@ export function installButton(){
    const a=document.createElement('a')
    a.href=r.apk;a.className='btn primary';a.textContent='Download '+r.versionName+' · '+(r.size/1048576).toFixed(1)+' MB'
    d.querySelector('button').before(a)
-  }catch{d.querySelector('p').textContent='No Android download is available right now. You can still sign in here.'}
+  }catch{d.querySelector('p').textContent='The signed Android release is being prepared. You can keep using Wordside here while it is being tested.'}
  }
 }

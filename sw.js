@@ -4,7 +4,7 @@ self.addEventListener("push",event=>{
  const payload=event.data?.json()||{};
  event.waitUntil(self.registration.showNotification("Wordside",{
   body:"Your classroom has an update.",tag:"wordside-"+payload.id,
-  icon:new URL("assets/wordside.svg",self.registration.scope).href
+  icon:new URL("assets/pwa/icon-192.png",self.registration.scope).href
  }));
 });
 self.addEventListener("notificationclick",event=>{

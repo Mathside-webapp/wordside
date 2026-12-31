@@ -8,9 +8,10 @@ export default {
       // Dialog templates reference these paths at runtime, outside Vite's asset graph.
       generateBundle() {
         this.emitFile({type:"asset",fileName:"version.json",source:readFileSync(new URL("version.json",import.meta.url))});
+        this.emitFile({type:"asset",fileName:"app.webmanifest",source:readFileSync(new URL("app.webmanifest",import.meta.url))});
         this.emitFile({type:"asset",fileName:"sw.js",source:readFileSync(new URL("sw.js",import.meta.url))});
         for (const name of [
-          "wordside.svg",
+          "wordside.svg", "pwa/icon-192.png", "pwa/icon-512.png",
           "clay/stories.webp", "clay/studio.webp",
           "clay/kid0.webp", "clay/kid1.webp",
           "sky/owl.webp", "sky/student.webp", "sky/teacher.webp",

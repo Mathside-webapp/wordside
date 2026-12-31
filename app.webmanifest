@@ -1,1 +1,25 @@
-{"name":"Wordside","short_name":"Wordside","display":"standalone","start_url":"./","scope":"./","background_color":"#fffaf4","theme_color":"#583778","icons":[{"src":"assets/wordside.svg","sizes":"any","type":"image/svg+xml"}]}
+{
+  "id": "/",
+  "name": "Wordside",
+  "short_name": "Wordside",
+  "description": "English classroom for teachers and students",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#e8f5ff",
+  "theme_color": "#d8eefb",
+  "icons": [
+    {
+      "src": "/assets/pwa/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/assets/pwa/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
