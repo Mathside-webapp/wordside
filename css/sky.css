@@ -415,3 +415,15 @@ html:has(#modal[open] .sky-auth){overflow:hidden}
  #home + .wordside-footer #trust-links{display:grid;grid-template-columns:1fr 1.24fr;gap:0 8px;width:100%;padding:8px 0 0;border-top:1px solid #abcce4}
  #home + .wordside-footer #trust-links a{display:flex;justify-content:flex-start;align-items:center;min-height:44px;white-space:normal;line-height:1.35;padding:0;font-size:14px}
 }
+
+/* Tablet portrait: align the entire introduction with the visible hero midpoint,
+   rather than pushing it down by a percentage of the screen width. */
+@media (min-width:761px) and (max-width:1100px) and (orientation:portrait){
+ #home .sky-screen .sky-copy{
+  margin-top:0;
+  align-self:center;
+  position:relative;
+  top:clamp(-28px,-2.3dvh,-12px);
+ }
+ #home.sky .sky-screen .sky-copy h1{line-height:1.12}
+}
