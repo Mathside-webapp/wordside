@@ -22,6 +22,8 @@ gradle=app/"build.gradle"
 patch(gradle,r"versionCode\s+\d+",f"versionCode {code}")
 patch(gradle,r'versionName\s+"[^"]+"',f'versionName "{name}"')
 patch(gradle,r"android\s*\{","android {\n    buildFeatures { buildConfig true }")
+# The app itself uses FirebaseMessaging to subscribe to the installed-version topic.
+patch(gradle,r"dependencies\s*\{",'dependencies {\n    implementation "com.google.firebase:firebase-messaging:24.1.0"')
 for f in Path(".").glob("*.java"): shutil.copy(f,main/"java/com/wordside/app"/f.name)
 ns="http://schemas.android.com/apk/res/android"
 ET.register_namespace("android",ns)

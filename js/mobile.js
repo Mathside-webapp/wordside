@@ -6,6 +6,12 @@ export function attach(api,open){
  client=api
  const {App,push,release}=native
  let oauthBusy=false;
+ const resumeUpdates=async()=>{
+  if((await push.checkPermissions()).receive==='granted')await release.subscribeUpdates().catch(()=>{});
+  if(!document.hidden)void updates(false);
+ };
+ App.addListener('appStateChange',({isActive})=>{if(isActive)resumeUpdates().catch(()=>{})});
+ resumeUpdates().catch(()=>{});
  const oauth=async url=>{
   if(!url||oauthBusy)return
   let callback;try{callback=new URL(url)}catch{return}
@@ -30,6 +36,7 @@ export function attach(api,open){
  })
  push.createChannel({id:'classroom',name:'Classroom updates',importance:4,vibration:true,sound:'default'})
  push.addListener('pushNotificationActionPerformed',e=>{
+  if(e.notification.data?.kind==='app_update'){last=0;void updates(false);return}
   queued=e.notification.data?.notice
   deliver()
  })
@@ -43,6 +50,7 @@ export function attach(api,open){
  }
  setInterval(()=>deliver().catch(()=>{}),1500)
  push.addListener('pushNotificationReceived',e=>{
+  if(e.data?.kind==='app_update'){last=0;void updates(false);return}
   if(!ready||localStorage[marker]!==ready)return
   const b=document.createElement('button')
   b.className='btn primary'
@@ -87,6 +95,7 @@ export async function toggle(enable,id,ask=true){
    try{
     if(!token||ready!==id)throw Error('Device unavailable.')
     await save('register',token)
+    await native.release.subscribeUpdates().catch(()=>{})
     if(old&&old!==token)await save('remove',old)
     localStorage[marker]=id;localStorage['ws-device']=token;resolve()
    }catch(e){reject(e)}finally{handler=null;clearTimeout(timeout)}
@@ -110,7 +119,7 @@ function panel(title,body){
  document.body.append(d);d.showModal();return d
 }
 export async function updates(manual){
- if(checking||document.querySelector('#ws-release')||(!manual&&(Date.now()-last<3600000||document.querySelector('dialog[open],.workspace'))))return
+ if(checking||document.querySelector('#ws-release')||(!manual&&(Date.now()-last<300000||document.querySelector('dialog[open],.workspace'))))return
  checking=true;last=Date.now()
  try{
   const {release:r,current,code}=await native.release.check()
@@ -133,7 +142,7 @@ export async function updates(manual){
    finally{start.disabled=false;start.textContent='Retry'}
   }
   d.addEventListener('close',()=>{if(start.disabled)native.release.cancel()})
- }catch{if(manual)panel('Unable to check for updates','Check your connection and try again.')}
+ }catch{if(manual)panel('Unable to check for updates','No verified release could be reached. Check your connection and try again.');else last=Date.now()-240000}
  finally{checking=false}
 }
 export function installButton(){

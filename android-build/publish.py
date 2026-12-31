@@ -13,6 +13,7 @@ code=int(m['versionCode'])
 key=f'{code}.apk'
 assert m['apk']=='https://wordside.pages.dev/mobile/'+key and m['status']=='published'
 assert m['packageName']=='com.wordside.app' and 1<=m['minimum']<=code
+assert m['signerSha256']==os.environ['SIGNER_SHA256'].lower()
 def digest(data):return hashlib.sha256(data).hexdigest()
 apk=pathlib.Path(key).read_bytes()
 assert len(apk)==m['size'] and digest(apk)==m['sha256']
@@ -22,7 +23,8 @@ assert subprocess.check_output(['aapt','dump','badging',key],text=True).startswi
 condition={'IfNoneMatch':'*'}
 try:
  old=r2.get_object(Bucket=bucket,Key='latest.json')
- assert json.load(old['Body'])['versionCode']<code
+ previous=json.load(old['Body']); assert previous['versionCode']<code
+ assert previous['signerSha256']==m['signerSha256']
  condition={'IfMatch':old['ETag']}
 except ClientError as exc:
  if exc.response['Error']['Code']!='NoSuchKey':raise
