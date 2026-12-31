@@ -20,8 +20,8 @@ jobs:
       run:
         working-directory: android-build
     env:
-      CODE: ${{ inputs.code || '1' }}
-      VERSION: ${{ inputs.version || '1.0.0' }}
+      CODE: ${{ inputs.code || '2' }}
+      VERSION: ${{ inputs.version || '1.0.1' }}
       MINIMUM: ${{ inputs.minimum || '1' }}
       NOTES: ${{ inputs.notes || 'Internal Android test build' }}
     steps:
@@ -96,7 +96,7 @@ jobs:
           retention-days: 7
           if-no-files-found: error
           path: |
-            android-build/${{ inputs.code || '1' }}.apk
+            android-build/${{ inputs.code || '2' }}.apk
             android-build/latest.json
       - if: failure()
         run: echo '::error::Android validation or signing failed. No release published.'

@@ -4,7 +4,7 @@ export function filesIn(api,bucket){
   try{
    const {data,error}=await api.auth.getSession();
    if(error||!data.session)throw Error("Sign in to access files.");
-   const url=new URL("api/files",document.baseURI);
+   const url=new URL("api/files",window.wordsideAndroid?"https://wordside.pages.dev/":document.baseURI);
    url.searchParams.set("bucket",bucket);url.searchParams.set("path",path);
    const headers={Authorization:"Bearer "+data.session.access_token};
    if(body){headers["Content-Type"]=options.contentType||body.type||"application/octet-stream";if(Number.isSafeInteger(body.size))headers["X-Wordside-Size"]=String(body.size)}

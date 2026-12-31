@@ -1,0 +1,29 @@
+/* Mobile controls and notification settings */
+#page .library .mast .teacher-create button, #page .library .mast .teacher-create button svg {color:#fff!important;stroke:currentColor!important}
+#page .sky-student :is(.avatar,.student-account-avatar,.portrait-disc){position:relative;display:grid;place-items:center;overflow:hidden}
+#page .sky-student .ws-avatar-initial{display:grid;place-items:center;font-weight:700;color:var(--room-dark,#144a77);font-size:inherit;line-height:1;max-width:100%;height:100%}
+#page .sky-student .portrait-disc .ws-avatar-initial{font-size:clamp(54px,13vw,84px)}
+#page .sky-student :is(.avatar,.student-account-avatar) .ws-avatar-initial{font-size:1.4rem}
+#page .sky-student .ws-avatar-image{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+body #modal[open]:has(.notice-preferences){
+ --topper:0px;--reader:none;
+ width:min(550px,calc(100vw - 20px))!important;
+ max-height:calc(100dvh - 24px)!important;
+ padding:20px 16px 18px!important;
+ background:linear-gradient(155deg,var(--room-paper,#f7fbff),var(--room-top,#e5f3ff))!important;
+ border-radius:24px!important;
+ display:flex;flex-direction:column;align-items:stretch;
+ overflow:hidden!important;overscroll-behavior:contain;
+ box-shadow:inset 0 4px 5px #ffffff,inset 0 -6px 9px #8eb5d52b,0 12px 30px #193e5f40!important;
+}
+body #modal[open]:has(.notice-preferences)::before{display:none!important}
+body #modal[open]:has(.notice-preferences)>#modal-title{flex:0 0 auto;width:calc(100% - 52px);font-size:clamp(19px,4vw,25px);margin:0 0 12px;padding:10px}
+body #modal[open]:has(.notice-preferences)>.close{top:16px;right:12px}
+body #modal[open]>.notice-preferences{flex:1 1 auto;min-height:0;display:block;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:3px 6px 10px}
+body #modal[open]>.notice-preferences+.role-alert,body #modal[open]:has(.notice-preferences)>[role=alert]{flex:0 0 auto;overflow-wrap:anywhere}
+#modal .notice-preferences .notice-switch{display:grid;grid-template-columns:minmax(0,1fr) 53px 53px;align-items:center;gap:8px;padding:10px;margin:7px 0;min-height:44px}
+#modal .notice-switch>span:first-child,#modal .notice-switch>strong{min-width:0;overflow-wrap:anywhere}
+#modal .notice-switch input{justify-self:center;max-width:100%;margin:0}
+#modal .notice-preference-actions{display:flex;gap:8px;flex-wrap:wrap}
+#modal .notice-preference-actions button{flex:1 1 auto}
+@media(max-width:380px){#modal .notice-preferences .notice-switch{grid-template-columns:minmax(0,1fr) 45px 45px;gap:5px;padding:9px 7px;font-size:11px}}

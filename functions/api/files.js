@@ -42,7 +42,7 @@ async function cleanup(request,bucket){
   return json({ok:true,removed:rows.length});
  }catch{return json({error:'Cleanup unavailable'},403)}
 }
-export async function onRequest({request,env}){
+async function fileRequest({request,env}){
  const url=new URL(request.url),r2=env.WORDSIDE_STORAGE;
  if(request.method==='GET'&&url.searchParams.get('health')==='1'){
   if(!r2)return json({configured:false},503);
@@ -103,3 +103,19 @@ export async function onRequest({request,env}){
  }catch{return json({error:'File operation unavailable'},400)}
 }
 
+
+const nativeOrigin='https://localhost';
+export async function onRequest(context){
+ const {request}=context;
+ const origin=request.headers.get('Origin');
+ if(request.method==='OPTIONS'){
+  if(origin!==nativeOrigin)return new Response(null,{status:403,headers:noStore});
+  return new Response(null,{status:204,headers:{...noStore,'Access-Control-Allow-Origin':nativeOrigin,'Access-Control-Allow-Methods':'GET,PUT,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization, Content-Type, X-Wordside-Size','Access-Control-Max-Age':'600','Vary':'Origin'}});
+ }
+ const response=await fileRequest(context);
+ if(origin!==nativeOrigin)return response;
+ const result=new Response(response.body,response);
+ result.headers.set('Access-Control-Allow-Origin',nativeOrigin);
+ result.headers.append('Vary','Origin');
+ return result;
+}

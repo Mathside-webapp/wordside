@@ -12,7 +12,7 @@ async function call(op:string,p={}) {
 const project="wordside-8c51b";
 async function authorize(){
  const c=JSON.parse(env("FIREBASE_SERVICE_ACCOUNT_JSON"));
- if(c.project_id!==project||c.client_email!=="wordside-notifications@"+project+".iam.gserviceaccount.com")throw Error("config");
+ if(c.project_id!==project||typeof c.client_email!=="string"||!c.client_email.endsWith("@"+project+".iam.gserviceaccount.com"))throw Error("config");
  const auth=new JWT({email:c.client_email,key:c.private_key,scopes:["https://www.googleapis.com/auth/firebase.messaging"]});
  const {access_token}=await auth.authorize();
  if(!access_token)throw Error("auth");
@@ -23,15 +23,24 @@ Deno.serve(async req=>{
  if(req.method!=="POST")return reply(405);
  try{
   const {action,token}=await req.json();
-  if(action==="register"||action==="remove"){
+  if(action==="register"||action==="remove"||action==="test"){
    const {data:{user},error}=await db.auth.getUser((req.headers.get("authorization")||"").replace(/^Bearer /i,""));
    if(error||!user)return reply(401);
    if(typeof token!=="string"||!/^[-A-Za-z0-9_:]{32,4096}$/.test(token))return reply(400);
-   await call(action,{token,owner:user.id});
+   const worked=await call(action,{token,owner:user.id});
+   if(action==="test"){
+    if(worked!==true)return reply(429,{error:"Enable notifications first or wait one minute between tests."});
+    const authorization=await authorize();
+    const sent=await fetch("https://fcm.googleapis.com/v1/projects/"+project+"/messages:send",{
+     method:"POST",headers:{authorization,"Content-Type":"application/json"},signal:AbortSignal.timeout(12000),
+     body:JSON.stringify({message:{token,notification:{title:"Wordside",body:"Test notification received."},data:{test:"1"},android:{notification:{channel_id:"classroom",sound:"default",visibility:"PRIVATE"}}}})
+    });
+    return reply(sent.ok?200:502,{ok:sent.ok});
+   }
    return reply(200,{ok:true});
   }
-  const secret=env("MOBILE_DISPATCH");
-  if(secret.length<32||req.headers.get("x-dispatch")!==secret)return reply(403);
+  const secret=req.headers.get("x-dispatch")||"";
+  if(secret.length!==64||await call("dispatch-auth",{secret})!==true)return reply(403);
   if(action!=="dispatch"&&action!=="validate")return reply(400);
   const authorization=await authorize();
   const send=(payload:unknown)=>fetch("https://fcm.googleapis.com/v1/projects/"+project+"/messages:send",{

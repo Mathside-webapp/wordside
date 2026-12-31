@@ -2,7 +2,8 @@ begin;
 create table wordside_private.mobile_devices (
  token text primary key check(length(token) between 32 and 4096),
  owner uuid not null references auth.users on delete cascade,
- touched timestamptz not null default now()
+ touched timestamptz not null default now(),
+ test_at timestamptz not null default '-infinity'
 );
 create index mobile_owner on wordside_private.mobile_devices(owner);
 create table wordside_private.mobile_jobs (
@@ -18,6 +19,15 @@ revoke all on wordside_private.mobile_devices,wordside_private.mobile_jobs from 
 grant usage on schema wordside_private to service_role;
 grant select,insert,update,delete on wordside_private.mobile_devices,wordside_private.mobile_jobs to service_role;
 
+create table wordside_private.mobile_dispatch_secret (
+ id boolean primary key default true check(id),
+ secret text not null
+);
+insert into wordside_private.mobile_dispatch_secret(secret) values(replace(gen_random_uuid()::text,'-','')||replace(gen_random_uuid()::text,'-',''));
+alter table wordside_private.mobile_dispatch_secret enable row level security;
+revoke all on wordside_private.mobile_dispatch_secret from public,anon,authenticated;
+grant select on wordside_private.mobile_dispatch_secret to service_role;
+
 create function wordside_private.enqueue_mobile() returns trigger language plpgsql security definer set search_path='' as $$
 begin
  insert into wordside_private.mobile_jobs(notice,token,due)
@@ -32,7 +42,14 @@ create trigger mobile_queue after insert on public.notices for each row execute 
 create function public.mobile_delivery(op text,p jsonb) returns jsonb language plpgsql security invoker set search_path='' as $$
 declare t text:=p->>'token'; u uuid:=(p->>'owner')::uuid; batch jsonb;
 begin
- if op='register' then
+ if op='dispatch-auth' then
+   return to_jsonb(exists(select from wordside_private.mobile_dispatch_secret where secret=p->>'secret' and length(p->>'secret')=64));
+ elsif op='test' then
+   perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(u::text,1));
+   update wordside_private.mobile_devices d set test_at=now() where d.token=t and d.owner=u and not exists(select from wordside_private.mobile_devices x where x.owner=u and x.test_at>now()-interval '1 minute');
+   return to_jsonb(found);
+ elsif op='register' then
+   if not exists(select from public.profiles where id=u) then raise exception 'profile required'; end if;
    perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(t,0));
    delete from wordside_private.mobile_devices where token=t and owner<>u;
    insert into wordside_private.mobile_devices(token,owner) values(t,u)
