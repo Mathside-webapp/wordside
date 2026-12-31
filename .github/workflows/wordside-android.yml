@@ -1,5 +1,8 @@
 name: Wordside Android
 on:
+  push:
+    branches: [wordside-capacitor]
+    paths: ['.github/workflows/wordside-android.yml', 'android-build/**']
   workflow_dispatch:
     inputs:
       code: {required: true, type: string, default: '1'}
@@ -10,25 +13,33 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     environment: android-signing
     timeout-minutes: 25
     defaults:
       run:
         working-directory: android-build
     env:
-      CODE: ${{ inputs.code }}
-      VERSION: ${{ inputs.version }}
-      MINIMUM: ${{ inputs.minimum }}
-      NOTES: ${{ inputs.notes }}
+      CODE: ${{ inputs.code || '1' }}
+      VERSION: ${{ inputs.version || '1.0.0' }}
+      MINIMUM: ${{ inputs.minimum || '1' }}
+      NOTES: ${{ inputs.notes || 'Internal Android test build' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with: {persist-credentials: false}
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
         with: {node-version: '22'}
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
         with: {distribution: temurin, java-version: '21'}
-      - run: |
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+        with:
+          packages: 'platform-tools'
+          log-accepted-android-sdk-licenses: false
+      - name: Install Android 35 and check dependencies
+        run: |
+          command -v sdkmanager
+          sdkmanager --version
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
           npm install --no-audit --no-fund
           node test.mjs
@@ -52,12 +63,13 @@ jobs:
           apksigner verify --verbose --print-certs "$CODE.apk"
           aapt dump badging "$CODE.apk" | grep -F "package: name='com.wordside.app' versionCode='$CODE' versionName='$VERSION'"
           python3 manifest.py > latest.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Wordside-Android
           retention-days: 7
+          if-no-files-found: error
           path: |
-            android-build/${{ inputs.code }}.apk
+            android-build/${{ inputs.code || '1' }}.apk
             android-build/latest.json
       - if: failure()
         run: echo '::error::Android validation or signing failed. No release published.'
