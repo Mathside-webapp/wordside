@@ -82,7 +82,7 @@ jobs:
           apksigner verify --verbose --print-certs "$CODE.apk" | grep -F "Signer #1 certificate SHA-256 digest: ${SIGNER_SHA256,,}"
           aapt dump badging "$CODE.apk" | grep -F "package: name='com.wordside.app' versionCode='$CODE' versionName='$VERSION'"
           python3 manifest.py > latest.json
-      - uses: actions/upload-artifact@ea165f8d65e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: Wordside-Android-${{ inputs.version }}
           retention-days: 30
