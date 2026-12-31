@@ -219,6 +219,7 @@ function show(title, html, room = null) {
   createMotion?.cancel();createMotion=null;
   modal.classList.toggle("passage-dialog",html.includes('class="passage-review"'));
   modal.classList.toggle("compact-notices",html.includes('id="notice-list"'));
+  modal.classList.toggle("notification-settings",html.includes('class="notice-preferences"'));
   modal.classList.toggle("compact-studio",html.includes('class="studio-task-list"'));
   modal.classList.toggle("roster-import",html.includes('id="enrolSheet"'));
   const classOptions=html.includes('id="class-options"');
@@ -439,7 +440,7 @@ function panel(title, body) {
   return `<section><h3><span class="panel-heading">${icon(symbol, 20)}${esc(title)}</span></h3>${body}</section>`;
 }
 function tool(label, action, value, symbol) {
-  return `<button type="button" class="tool" aria-label="${esc(label)}" title="${esc(label)}" data-action="${action}" data-value="${esc(value)}">${icon(symbol, 20)}</button>`;
+  return `<button type="button" class="tool" aria-label="${esc(label)}" title="${esc(label)}" data-action="${action}" data-value="${esc(value)}">${symbol === "plus" ? '<svg class="ico ws-create-plus" width="20" height="20" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>' : icon(symbol, 20)}</button>`;
 }
 const picture=i=>`<span aria-hidden="true" class="vignette v${i}"></span>`;
 const scenes={Classes:1,Activities:2,"Performance Tasks":3,Submissions:4,"Class Record":5,Competencies:6,"Resource Library":7,Archive:8};
@@ -957,7 +958,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=94;
+const WORDSIDE_RELEASE=95;
 let postponedRelease=0,postponedUntil=0,checkingVersion=false;
 function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");

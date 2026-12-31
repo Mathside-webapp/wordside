@@ -27,3 +27,12 @@ body #modal[open]>.notice-preferences+.role-alert,body #modal[open]:has(.notice-
 #modal .notice-preference-actions{display:flex;gap:8px;flex-wrap:wrap}
 #modal .notice-preference-actions button{flex:1 1 auto}
 @media(max-width:380px){#modal .notice-preferences .notice-switch{grid-template-columns:minmax(0,1fr) 45px 45px;gap:5px;padding:9px 7px;font-size:11px}}
+
+/* Explicit create glyph and scroll container, including the student theme specificity. */
+#page .library .mast .teacher-create button .ws-create-plus,#page .library .mast .teacher-create button .ws-create-plus path{color:#fff!important;stroke:#fff!important;fill:none!important;filter:none!important;opacity:1!important}
+html body #modal.notification-settings[open]{height:min(680px,calc(100dvh - 24px))!important;max-height:calc(100dvh - 24px)!important;inset:0!important;margin:auto!important;transform:none!important;padding:18px 15px 16px!important;border-radius:24px!important;display:flex!important;gap:0!important;overflow:hidden!important;background:linear-gradient(145deg,var(--cream-room,#f8fcff),var(--room-top,#dcefff))!important;background-attachment:scroll!important;--topper:0px!important;--reader:none!important;box-sizing:border-box}
+html body #modal.notification-settings[open]::before,html body #modal.notification-settings[open]::after{content:none!important;display:none!important}
+html body #modal.notification-settings[open]>#modal-title{position:relative!important;flex:0 0 auto!important;width:calc(100% - 48px)!important;margin:0 0 12px!important;min-height:44px!important;box-sizing:border-box}
+html body #modal.notification-settings[open]>.close{position:absolute!important;top:18px!important;right:13px!important}
+html body #modal.notification-settings[open]>.notice-preferences{min-height:0!important;min-width:0!important;flex:1 1 0!important;overflow-x:hidden!important;overflow-y:auto!important;overscroll-behavior:contain;display:block!important;padding-bottom:15px!important;position:relative!important;scrollbar-gutter:stable}
+html body #modal.notification-settings[open]>.notice-preferences .notice-switch{position:relative!important;inset:auto!important;transform:none!important;z-index:auto!important}
