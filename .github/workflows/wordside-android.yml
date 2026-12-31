@@ -47,6 +47,8 @@ jobs:
         env:
           CONFIG: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
       - name: Sign and verify
+        id: sign
+        continue-on-error: ${{ github.event_name == 'push' }}
         env:
           STORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
@@ -63,7 +65,32 @@ jobs:
           apksigner verify --verbose --print-certs "$CODE.apk"
           aapt dump badging "$CODE.apk" | grep -F "package: name='com.wordside.app' versionCode='$CODE' versionName='$VERSION'"
           python3 manifest.py > latest.json
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - name: Sign an installation-only APK if the internal signing credentials fail
+        if: ${{ github.event_name == 'push' && steps.sign.outcome == 'failure' }}
+        run: |
+          set -eu
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/wordside-test.jks"' EXIT
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          TEST_PASSWORD=$(openssl rand -hex 24)
+          echo "::add-mask::$TEST_PASSWORD"
+          export TEST_PASSWORD
+          keytool -genkeypair -keystore "$RUNNER_TEMP/wordside-test.jks" -storetype JKS -alias internal-test -keyalg RSA -keysize 2048 -validity 365 -dname "CN=Wordside internal test" -storepass:env TEST_PASSWORD -keypass:env TEST_PASSWORD
+          zipalign -f -P 16 4 android/app/build/outputs/apk/release/app-release-unsigned.apk test-aligned.apk
+          apksigner sign --ks "$RUNNER_TEMP/wordside-test.jks" --ks-key-alias internal-test --ks-pass env:TEST_PASSWORD --key-pass env:TEST_PASSWORD --out Wordside-test.apk test-aligned.apk
+          apksigner verify --verbose --print-certs Wordside-test.apk
+          aapt dump badging Wordside-test.apk | grep -F "package: name='com.wordside.app' versionCode='$CODE' versionName='$VERSION'"
+          echo "::warning::Temporary test signing only. Uninstall before installing an APK signed with the permanent key."
+      - name: Upload internal installation and notification test
+        if: ${{ github.event_name == 'push' && steps.sign.outcome == 'failure' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: Wordside-Android-test
+          retention-days: 7
+          if-no-files-found: error
+          path: android-build/Wordside-test.apk
+      - if: ${{ steps.sign.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Wordside-Android
           retention-days: 7
