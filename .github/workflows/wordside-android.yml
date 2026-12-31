@@ -1,102 +1,116 @@
 name: Wordside Android
 on:
-  push:
-    branches: [wordside-capacitor]
-    paths: ['.github/workflows/wordside-android.yml', 'android-build/**']
   workflow_dispatch:
     inputs:
-      code: {required: true, type: string, default: '1'}
-      version: {required: true, type: string, default: '1.0.0'}
+      code: {required: true, type: string, default: '3'}
+      version: {required: true, type: string, default: '1.0.2'}
       minimum: {required: true, type: string, default: '1'}
-      notes: {required: true, type: string, default: 'Initial Android release'}
+      notes: {required: true, type: string, default: 'Stable signed Android release'}
+      publish: {required: true, type: boolean, default: false}
+      announce_from: {required: true, type: string, default: '0', description: 'Older APK version code to notify; 0 disables announcement'}
 permissions:
   contents: read
+concurrency:
+  group: wordside-android-release
+  cancel-in-progress: false
 jobs:
   build:
     runs-on: ubuntu-24.04
     environment: android-signing
-    timeout-minutes: 25
+    timeout-minutes: 35
     defaults:
       run:
         working-directory: android-build
     env:
-      CODE: ${{ inputs.code || '2' }}
-      VERSION: ${{ inputs.version || '1.0.1' }}
-      MINIMUM: ${{ inputs.minimum || '1' }}
-      NOTES: ${{ inputs.notes || 'Internal Android test build' }}
+      CODE: ${{ inputs.code }}
+      VERSION: ${{ inputs.version }}
+      MINIMUM: ${{ inputs.minimum }}
+      NOTES: ${{ inputs.notes }}
+      ANNOUNCE_FROM: ${{ inputs.announce_from }}
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with: {persist-credentials: false}
-      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
         with: {node-version: '22'}
-      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961
         with: {distribution: temurin, java-version: '21'}
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd
         with:
           packages: 'platform-tools'
           log-accepted-android-sdk-licenses: false
-      - name: Install Android 35 and check dependencies
+      - name: Validate release inputs and signing configuration
+        env:
+          STORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SIGNER_SHA256: ${{ secrets.ANDROID_SIGNER_SHA256 }}
+          CONFIG: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
-          command -v sdkmanager
-          sdkmanager --version
+          set -euo pipefail
+          test -n "$STORE" && test -n "$STORE_PASSWORD" && test -n "$KEY_PASSWORD" && test -n "$ALIAS" && test -n "$CONFIG"
+          [[ "$CODE" =~ ^[1-9][0-9]{0,9}$ && "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$MINIMUM" =~ ^[1-9][0-9]{0,9}$ && "$ANNOUNCE_FROM" =~ ^[0-9]{1,10}$ && "$SIGNER_SHA256" =~ ^[a-fA-F0-9]{64}$ ]]
+          python3 -c 'import os; e=os.environ; assert 1<=int(e["MINIMUM"])<=int(e["CODE"])<=2100000000; assert 0<=int(e["ANNOUNCE_FROM"])<int(e["CODE"]); assert len(e["NOTES"])<=1600'
+          umask 077
+          trap 'rm -f "$RUNNER_TEMP/verify.jks" "$RUNNER_TEMP/verify.der"' EXIT
+          printf %s "$STORE" | base64 -d > "$RUNNER_TEMP/verify.jks"
+          keytool -exportcert -keystore "$RUNNER_TEMP/verify.jks" -alias "$ALIAS" -storepass:env STORE_PASSWORD -file "$RUNNER_TEMP/verify.der"
+          [[ "$(sha256sum "$RUNNER_TEMP/verify.der" | cut -d' ' -f1)" == "${SIGNER_SHA256,,}" ]]
+      - name: Install Android SDK and check dependencies
+        run: |
           sdkmanager 'platforms;android-35' 'build-tools;35.0.0'
           npm install --no-audit --no-fund
           node test.mjs
       - run: bash build.sh
         env:
           CONFIG: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
-      - name: Sign and verify
-        id: sign
-        continue-on-error: ${{ github.event_name == 'push' }}
+      - name: Permanently sign APK and verify package, version and certificate
         env:
           STORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
           ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          SIGNER_SHA256: ${{ secrets.ANDROID_SIGNER_SHA256 }}
         run: |
-          set -eu
+          set -euo pipefail
           umask 077
           trap 'rm -f "$RUNNER_TEMP/signing.jks"' EXIT
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
           printf %s "$STORE" | base64 -d > "$RUNNER_TEMP/signing.jks"
           zipalign -f -P 16 4 android/app/build/outputs/apk/release/app-release-unsigned.apk aligned.apk
           apksigner sign --ks "$RUNNER_TEMP/signing.jks" --ks-key-alias "$ALIAS" --ks-pass env:STORE_PASSWORD --key-pass env:KEY_PASSWORD --out "$CODE.apk" aligned.apk
-          apksigner verify --verbose --print-certs "$CODE.apk"
+          apksigner verify --verbose --print-certs "$CODE.apk" | grep -F "Signer #1 certificate SHA-256 digest: ${SIGNER_SHA256,,}"
           aapt dump badging "$CODE.apk" | grep -F "package: name='com.wordside.app' versionCode='$CODE' versionName='$VERSION'"
           python3 manifest.py > latest.json
-      - name: Sign an installation-only APK if the internal signing credentials fail
-        if: ${{ github.event_name == 'push' && steps.sign.outcome == 'failure' }}
-        run: |
-          set -eu
-          umask 077
-          trap 'rm -f "$RUNNER_TEMP/wordside-test.jks"' EXIT
-          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
-          TEST_PASSWORD=$(openssl rand -hex 24)
-          echo "::add-mask::$TEST_PASSWORD"
-          export TEST_PASSWORD
-          keytool -genkeypair -keystore "$RUNNER_TEMP/wordside-test.jks" -storetype JKS -alias internal-test -keyalg RSA -keysize 2048 -validity 365 -dname "CN=Wordside internal test" -storepass:env TEST_PASSWORD -keypass:env TEST_PASSWORD
-          zipalign -f -P 16 4 android/app/build/outputs/apk/release/app-release-unsigned.apk test-aligned.apk
-          apksigner sign --ks "$RUNNER_TEMP/wordside-test.jks" --ks-key-alias internal-test --ks-pass env:TEST_PASSWORD --key-pass env:TEST_PASSWORD --out Wordside-test.apk test-aligned.apk
-          apksigner verify --verbose --print-certs Wordside-test.apk
-          aapt dump badging Wordside-test.apk | grep -F "package: name='com.wordside.app' versionCode='$CODE' versionName='$VERSION'"
-          echo "::warning::Temporary test signing only. Uninstall before installing an APK signed with the permanent key."
-      - name: Upload internal installation and notification test
-        if: ${{ github.event_name == 'push' && steps.sign.outcome == 'failure' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+      - uses: actions/upload-artifact@ea165f8d65e75b540449e92b4886f43607fa02
         with:
-          name: Wordside-Android-test
-          retention-days: 7
-          if-no-files-found: error
-          path: android-build/Wordside-test.apk
-      - if: ${{ steps.sign.outcome == 'success' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: Wordside-Android
-          retention-days: 7
+          name: Wordside-Android-${{ inputs.version }}
+          retention-days: 30
           if-no-files-found: error
           path: |
-            android-build/${{ inputs.code || '2' }}.apk
+            android-build/${{ inputs.code }}.apk
             android-build/latest.json
-      - if: failure()
-        run: echo '::error::Android validation or signing failed. No release published.'
+      - name: Publish a verified release to its dedicated R2 bucket
+        if: ${{ inputs.publish && github.ref == 'refs/heads/main' }}
+        env:
+          R2_ACCOUNT: ${{ secrets.WORDSIDE_RELEASE_R2_ACCOUNT }}
+          RELEASE_BUCKET: wordside-android-releases
+          AWS_ACCESS_KEY_ID: ${{ secrets.WORDSIDE_RELEASE_R2_KEY_ID }}
+          AWS_SECRET_ACCESS_KEY: ${{ secrets.WORDSIDE_RELEASE_R2_SECRET }}
+          SIGNER_SHA256: ${{ secrets.ANDROID_SIGNER_SHA256 }}
+        run: |
+          set -euo pipefail
+          test -n "$AWS_ACCESS_KEY_ID" && test -n "$AWS_SECRET_ACCESS_KEY"
+          export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
+          python -m pip install 'boto3==1.40.45'
+          python3 publish.py
+          python3 verify-public.py
+      - name: Notify only devices on the selected previous version
+        if: ${{ inputs.publish && github.ref == 'refs/heads/main' && inputs.announce_from != '0' }}
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.WORDSIDE_RELEASE_FCM_JSON }}
+        run: |
+          set -euo pipefail
+          test -n "$FIREBASE_SERVICE_ACCOUNT_JSON"
+          python -m pip install 'google-auth==2.41.1' 'requests==2.32.5'
+          python3 announce.py

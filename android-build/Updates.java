@@ -40,7 +40,13 @@ final class Updates {
             try(InputStream in=c.getInputStream()){JSONObject j=new JSONObject(new String(read(in),StandardCharsets.UTF_8));
                 if(!activity.getPackageName().equals(j.getString("packageName")))throw new IOException("Wrong package");
                 Release r=new Release(j);
-                if(r.code<=BuildConfig.VERSION_CODE)return null;return r;
+                if(r.code<=BuildConfig.VERSION_CODE)return null;
+                PackageInfo current=activity.getPackageManager().getPackageInfo(activity.getPackageName(),PackageManager.GET_SIGNING_CERTIFICATES);
+                byte[] cert=current.signingInfo.getApkContentsSigners()[0].toByteArray();
+                byte[] digest=MessageDigest.getInstance("SHA-256").digest(cert);
+                StringBuilder hex=new StringBuilder();for(byte b:digest)hex.append(String.format(Locale.ROOT,"%02x",b&255));
+                if(!hex.toString().equalsIgnoreCase(j.getString("signerSha256")))throw new IOException("Release signing certificate does not match installed app.");
+                return r;
             }
         }finally{c.disconnect();}
     }

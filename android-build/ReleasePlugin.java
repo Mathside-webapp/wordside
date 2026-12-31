@@ -3,11 +3,25 @@ import com.getcapacitor.*;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.io.File;
+import com.google.firebase.messaging.FirebaseMessaging;
+import android.content.SharedPreferences;
 
 @CapacitorPlugin(name="Release")
 public class ReleasePlugin extends Plugin {
  private final AtomicBoolean busy=new AtomicBoolean();
  private volatile Updates active;
+ @PluginMethod public void subscribeUpdates(PluginCall call){
+  SharedPreferences prefs=getActivity().getSharedPreferences("wordside_updates",0);
+  String topic="wordside-android-v"+BuildConfig.VERSION_CODE;
+  String previous=prefs.getString("topic","");
+  FirebaseMessaging fcm=FirebaseMessaging.getInstance();
+  fcm.subscribeToTopic(topic).addOnCompleteListener(task->{
+   if(!task.isSuccessful()){call.reject("Update alerts are unavailable.");return;}
+   if(!previous.isEmpty()&&!previous.equals(topic))fcm.unsubscribeFromTopic(previous);
+   prefs.edit().putString("topic",topic).apply();
+   call.resolve();
+  });
+ }
  @PluginMethod public void cancel(PluginCall call){
   Updates u=active;
   if(u!=null)u.cancelled=true;
