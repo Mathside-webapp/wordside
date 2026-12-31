@@ -1,3 +1,4 @@
+import * as mobile from "./mobile.js";
 import { decorateTeacher } from "./clay.js?v=68";
 import {notificationOptions} from "./notification-options.js";
 import {passwordControls} from "./password-controls.js?v=51";
@@ -252,7 +253,7 @@ function landing() {
   notices.reset();
   section = "";
   theme();
-  page.innerHTML = home();
+  page.innerHTML = home(); mobile.installButton();
 
   scrollTo(0, 0);
 }
@@ -921,6 +922,7 @@ function photoDialog(){
 }
 const pushCall=body=>checked(api.functions.invoke("wordside-push",{body}));
 async function pushSettings(enable){
+ if(window.wordsideAndroid)return mobile.toggle(enable,me.id);
  if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window))throw Error("Use a browser with notifications. On iPhone or iPad, add Wordside to your Home Screen first.");
  if(enable&&await Notification.requestPermission()!=="granted")throw Error("Allow notifications in your browser settings first.");
  await navigator.serviceWorker.register("/sw.js",{scope:"/"});
@@ -960,6 +962,7 @@ function canOfferUpdate(){
  return !document.hidden&&!document.querySelector("dialog[open], .content .workspace");
 }
 async function checkVersion(manual=false){
+ if(window.wordsideAndroid)return mobile.updates(manual);
  if(checkingVersion||!canOfferUpdate())return;
  checkingVersion=true;
  try{
@@ -1247,6 +1250,7 @@ async function revealPanel(container) {
 }
 
 function render(next = section, navigating = false) {
+  if(me?.id)mobile.signedIn(me.id);
   if(next!=="Archive")archiveFilter=0;
   if($("#answer")&&me)try{sessionStorage.removeItem("wordside-open:"+me.id)}catch{}
   const shimmer =
@@ -1619,14 +1623,14 @@ document.onclick = async (e) => {
         const { data: oauth, error } = await api.auth.signInWithOAuth({
           provider: "google",
           options: {
-            redirectTo: new URL(".", location.href).href,
+            redirectTo: window.wordsideAndroid?"com.wordside.app://auth/callback":new URL(".", location.href).href,
             queryParams: { prompt: "select_account" },
             skipBrowserRedirect: true
           }
         });
         if (error || !oauth?.url) throw error || new Error("Google Sign-In unavailable");
         try { sessionStorage.setItem("wordside:google-return", action==="google-signup"?"signup":"login"); } catch {}
-        location.assign(oauth.url);
+        if(window.wordsideAndroid){await window.wordsideAndroid.Browser.open({url:oauth.url}); b.disabled=false;return} location.assign(oauth.url);
       } catch (error) {
         b.disabled = false;
         b.querySelector("span").textContent = "Continue with Google";
@@ -2322,6 +2326,14 @@ window.addEventListener("focus",()=>checkVersion());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
 checkVersion();
 document.addEventListener("visibilitychange", checkRelease);
+mobile.attach(api,async(n,id)=>{
+ if(id!==me?.id)return;
+ await load(me.role);
+ if(id!==me?.id||!assignment(n.work)||document.querySelector("dialog[open],.workspace"))return;
+ render(isTeacher()?"Submissions":"Tasks");
+ const sub=data.submissions.find(x=>x.id===n.response&&x.assignment_id===n.work);
+ await studio(assignment(n.work),sub||(!isTeacher()?latest(n.work):null));
+});
 if(!api)landing();
 if (api) {
   let restoringSession=false, recoveryEvent=false, signedOut=false;
@@ -2384,7 +2396,7 @@ if (api) {
 }
 
 
-if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{});
+if(!window.wordsideAndroid&&"serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js",{scope:"/"}).catch(()=>{});
 function connectivity(){
  const note=document.getElementById("connection-state")||document.createElement("div");
  note.id="connection-state";note.setAttribute("role","status");

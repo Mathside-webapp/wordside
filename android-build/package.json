@@ -1,0 +1,1 @@
+{"private":true,"name":"wordside-android","version":"1.0.0","dependencies":{"@capacitor/android":"7.4.3","@capacitor/core":"7.4.3","@capacitor/cli":"7.4.3","@capacitor/app":"7.0.1","@capacitor/browser":"7.0.1","@capacitor/push-notifications":"7.0.1","esbuild":"0.25.12"}}
