@@ -12,6 +12,6 @@ const [url, key] = envUrl || envKey
 const valid =
   /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/i.test(url) &&
   /^sb_publishable_[\w-]+$/.test(key);
-export const api = valid ? createClient(url, key) : null;
+export const api = valid ? createClient(url,key,window.wordsideAndroid?{auth:{flowType:"pkce",detectSessionInUrl:false}}:undefined) : null;
 export const demo =
   !url && !key && (import.meta.env?.DEV || import.meta.env?.MODE === "demo");
