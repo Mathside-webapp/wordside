@@ -3,7 +3,7 @@ self.addEventListener("activate",event=>event.waitUntil((async()=>{
  await self.clients.claim();
  for(const client of await self.clients.matchAll({type:"window",includeUncontrolled:true}))client.postMessage({type:"wordside-release"});
 })()));
-// Release 99: push handling for installed Android and iOS web apps.
+// Release 100: push handling for installed Android and iOS web apps.
 self.addEventListener("push",event=>{
  let payload={};try{payload=event.data?.json()||{}}catch{}
  const test=payload.type==="test";

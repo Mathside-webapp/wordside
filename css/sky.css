@@ -427,3 +427,10 @@ html:has(#modal[open] .sky-auth){overflow:hidden}
  }
  #home.sky .sky-screen .sky-copy h1{line-height:1.12}
 }
+
+/* Tablets: keep legal links centered in the space between brand and contact. */
+@media (min-width:601px) and (max-width:1366px){
+ #home + .wordside-footer footer.wrap{grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+ #home + .wordside-footer #trust-links{grid-column:2;grid-row:1;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 clamp(10px,1.5vw,20px);margin:0;padding:0;border:0;text-align:center;min-width:0}
+ #home + .wordside-footer .developer-mail{grid-column:3;grid-row:1}
+}

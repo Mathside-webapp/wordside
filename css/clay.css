@@ -786,3 +786,9 @@ body #modal[data-class-color] #learner-record .learner-work-row{display:grid;gri
  #learner-record .learner-work-grade b{font-size:13px}
 }
 #learner-record .learner-work-section>header h3 small{display:inline}
+
+/* On phones, distribute the three learner controls evenly below the name. */
+@media(max-width:510px){
+ #modal #roster .roster-row-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;justify-self:stretch;gap:8px}
+ body #modal[data-class-color] #roster .roster-row-actions .tool{width:100%;min-width:0;max-width:none;justify-self:stretch}
+}
