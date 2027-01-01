@@ -163,6 +163,10 @@ export function installButton(){
  const actions=document.querySelector('.sky-copy .entries')
  if(native||!actions||installed()||actions.querySelector('.ws-download-row'))return
  actions.classList.add('ws-install-entries')
+ const accountRow=document.createElement('div')
+ accountRow.className='ws-account-row'
+ accountRow.append(...actions.children)
+ actions.append(accountRow)
  const row=document.createElement('div')
  row.className='ws-download-row'
  const button=document.createElement('button')

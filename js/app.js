@@ -1,5 +1,5 @@
-import * as mobile from "./mobile.js?v=96";
-import * as pwa from "./pwa.js?v=96";
+import * as mobile from "./mobile.js?v=99";
+import * as pwa from "./pwa.js?v=99";
 import { decorateTeacher } from "./clay.js?v=68";
 import {notificationOptions} from "./notification-options.js";
 import {passwordControls} from "./password-controls.js?v=51";
@@ -962,34 +962,92 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=98;
-let postponedRelease=0,postponedUntil=0,checkingVersion=false;
-function canOfferUpdate(){
- return !document.hidden&&!document.querySelector("dialog[open], .content .workspace, #answer");
+const WORDSIDE_RELEASE=99;
+const releaseSeenKey="wordside:release:seen";
+const pendingUpdateKey="wordside:release:pending";
+let postponedRelease=0,postponedUntil=0,checkingVersion=false,applyingUpdate=false;
+let completedRelease=false;
+function readRelease(store,key){
+ try{return Number(window[store].getItem(key))||0}catch{return 0}
+}
+function writeRelease(store,key,value){
+ try{window[store].setItem(key,String(value))}catch{}
+}
+function clearRelease(store,key){
+ try{window[store].removeItem(key)}catch{}
+}
+function recordRunningRelease(){
+ if(window.wordsideAndroid)return;
+ const seen=readRelease("localStorage",releaseSeenKey),pending=readRelease("sessionStorage",pendingUpdateKey);
+ const url=new URL(location.href);
+ // The older updater used build=<timestamp>; the new one also records its target.
+ completedRelease=(seen>0&&seen<WORDSIDE_RELEASE)||(pending>0&&pending<=WORDSIDE_RELEASE)||(!pending&&url.searchParams.has("build"));
+ writeRelease("localStorage",releaseSeenKey,WORDSIDE_RELEASE);
+ if(pending&&pending<=WORDSIDE_RELEASE)clearRelease("sessionStorage",pendingUpdateKey);
+ if(url.searchParams.has("build")){
+  url.searchParams.delete("build");
+  history.replaceState(history.state,"",url);
+ }
+}
+recordRunningRelease();
+function canOfferUpdate(excludeRelease=false){
+ return !document.hidden&&!document.querySelector(".workspace, #answer, #grade")&&
+  !Array.from(document.querySelectorAll("dialog[open]")).some(d=>!excludeRelease||d.id!=="release-notice");
+}
+function releaseDialog(latest,manual=false){
+ const newer=latest>WORDSIDE_RELEASE;
+ if(document.getElementById("release-notice"))return;
+ const notice=document.createElement("dialog");
+ notice.id="release-notice";
+ notice.setAttribute("aria-labelledby","release-title");
+ notice.setAttribute("aria-describedby","release-copy");
+ notice.innerHTML='<h2 id="release-title" tabindex="-1" autofocus>'+(newer?"Wordside update available":"Wordside is up to date")+'</h2>'+
+  '<p id="release-copy">'+(newer?"Version "+WORDSIDE_RELEASE+" → "+latest+". Get the latest changes without reinstalling.":"You’re running version "+WORDSIDE_RELEASE+". You can reload if something looks outdated.")+'</p>'+
+  '<div class="release-actions">'+btn(newer?"Later":"Close","defer")+btn(newer?"Update now":"Reload app","upgrade","","btn primary","refresh-cw")+'</div>';
+ notice.onclose=()=>{if(newer&&!applyingUpdate){postponedRelease=latest;postponedUntil=Date.now()+15*60*1000}notice.remove()};
+ notice.querySelector('[data-action=defer]').addEventListener("click",e=>{e.stopPropagation();notice.close()});
+ notice.querySelector('[data-action=upgrade]').addEventListener("click",e=>{e.stopPropagation();void applyRelease(latest,notice)});
+ document.body.append(notice);
+ notice.showModal();
+}
+async function applyRelease(target,notice){
+ if(applyingUpdate)return;
+ if(!canOfferUpdate(true))return toast("Finish editing before updating.");
+ const button=notice.querySelector('[data-action=upgrade]'),copy=notice.querySelector("#release-copy");
+ applyingUpdate=true;button.disabled=true;
+ const previous=copy.textContent;copy.textContent="Preparing the update…";
+ try{
+  // Verify that the server is reachable before leaving the current page.
+  const latest=await pwa.latestRelease();
+  if(latest<target)throw Error("The new version is not ready yet. Try again in a moment.");
+  await pwa.prepareUpdate();
+  if(!canOfferUpdate(true))throw Error("Finish editing before updating.");
+  writeRelease("sessionStorage",pendingUpdateKey,latest);
+  const url=new URL(location.href);
+  url.searchParams.set("build",String(latest)+"-"+Date.now());
+  location.replace(url.href);
+ }catch(error){
+  applyingUpdate=false;button.disabled=false;copy.textContent=error?.message||previous;
+ }
 }
 async function checkVersion(manual=false){
  if(window.wordsideAndroid)return mobile.updates(manual);
- if(checkingVersion)return;
+ if(checkingVersion){
+  if(manual)setTimeout(()=>checkVersion(true),1000);
+  return;
+ }
  if(!canOfferUpdate()){if(manual)toast("Finish editing or close the popup before checking for updates.");return;}
  checkingVersion=true;
  try{
-  const response=await fetch("/version.json?t="+Date.now(),{cache:"no-store"});
-  if(!response.ok)throw Error("Version check unavailable");
-  const v=await response.json();
-  if(!Number.isInteger(v.release))throw Error("Invalid version");
-  if(v.release<=WORDSIDE_RELEASE){if(manual)toast("Wordside is up to date");return}
-  if(!canOfferUpdate()||(!manual&&v.release===postponedRelease&&Date.now()<postponedUntil))return;
-  const notice=document.createElement("dialog");
-  notice.id="release-notice";
-  notice.setAttribute("aria-labelledby","release-title");
-  notice.setAttribute("aria-describedby","release-copy");
-  notice.innerHTML='<h2 id="release-title" tabindex="-1" autofocus>Wordside update available</h2>'+
-   '<p id="release-copy">Reload Wordside to get the latest changes.</p>'+
-   '<div class="release-actions">'+btn("Later","defer")+btn("Update now","upgrade","","btn primary","refresh-cw")+'</div>';
-  notice.onclose=()=>{postponedRelease=v.release;postponedUntil=Date.now()+15*60*1000;notice.remove()};
-  document.body.append(notice);
-  notice.showModal();
- }catch(e){if(manual)toast("Unable to check for updates. Try again when connected.");}
+  const latest=await pwa.latestRelease();
+  if(!canOfferUpdate())return;
+  if(latest>WORDSIDE_RELEASE){
+   if(manual||latest!==postponedRelease||Date.now()>=postponedUntil)releaseDialog(latest,manual);
+   return;
+  }
+  if(completedRelease){completedRelease=false;toast("Wordside updated to version "+WORDSIDE_RELEASE+".")}
+  if(manual)releaseDialog(WORDSIDE_RELEASE,true);
+ }catch(e){if(manual)toast("Unable to check for updates. Reconnect, then try again.");}
  finally{checkingVersion=false}
 }
 function teacherProfile() {
@@ -1016,6 +1074,7 @@ function teacherProfile() {
     <section class="chapter-card account-details"><h2>Profile details</h2><dl>${details.map(([symbol,label,value])=>`<div><span class="account-detail-icon">${icon(symbol,21)}</span><div><dt>${label}</dt><dd>${esc(value||"Not provided")}</dd></div></div>`).join("")}</dl></section>
     <section class="chapter-card account-settings"><h2>Preferences &amp; security</h2><div class="account-actions">
     ${demo?"":action("Notification settings","Manage in-app and push notifications","settings-2","notificationPreferences")}
+    ${action("Check for updates","Check the installed Wordside version","refresh-cw","checkVersion")}
     ${action("View classes","Manage your classrooms","users","nav","Classes")}
     ${demo?"":action("Change password","Update your sign-in password","key-round","password")}
     ${action("Sign out","End this session","log-out","logout")}
@@ -1721,14 +1780,6 @@ document.onclick = async (e) => {
       return;
     }
     if(action==="checkVersion")return checkVersion(true);
-    if(action==="defer")return $("#release-notice")?.close();
-    if(action==="upgrade"){
-      if(modal.open||$("#busy")?.open||$(".content .workspace"))return toast("Finish editing before updating.");
-      b.disabled=true;
-      try{await pwa.prepareUpdate().catch(()=>{});if(!navigator.onLine){toast("Reconnect to update Wordside.");return}
-       const url=new URL(location.href);url.searchParams.set("build",Date.now());location.replace(url);
-      }finally{b.disabled=false}return;
-    }
     if (action === "logout") await Promise.all([signOut(),new Promise(resolve=>setTimeout(resolve,reducedMotion.matches?0:950))]);
     if (action === "nav") {
       modal.close();
@@ -2336,6 +2387,9 @@ setInterval(()=>checkVersion(),20000);
 window.addEventListener("focus",()=>checkVersion());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVersion()});
 checkVersion();
+window.addEventListener("pageshow",()=>checkVersion());
+document.addEventListener("close",()=>setTimeout(()=>checkVersion(),250),true);
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",e=>{if(e.data?.type==="wordside-release")void checkVersion()});
 document.addEventListener("visibilitychange", checkRelease);
 mobile.attach(api,async(n,id)=>{
  if(id!==me?.id)return;

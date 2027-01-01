@@ -76,9 +76,27 @@ export async function test(call,id,isCurrent){
  await call({action:"register",sub:sub.toJSON()})
  await call({action:"test",sub:{endpoint:sub.endpoint}})
 }
+// A new page does not depend on the worker successfully finishing an update.
 export async function prepareUpdate(){
- if(!("serviceWorker" in navigator))return true;
- const reg=await startWorker();
- if(reg)await reg.update();
- return true;
+ if(!("serviceWorker" in navigator))return;
+ let timeout;
+ try{
+  await Promise.race([
+   startWorker().then(reg=>reg?.update()).catch(()=>{}),
+   new Promise(resolve=>{timeout=setTimeout(resolve,2500)})
+  ]);
+ }finally{clearTimeout(timeout)}
+}
+export async function latestRelease(){
+ const controller=new AbortController();
+ const timeout=setTimeout(()=>controller.abort(),8000);
+ try{
+  const url=new URL("/version.json",location.origin);
+  url.searchParams.set("check",Date.now()+"-"+Math.random().toString(36).slice(2));
+  const response=await fetch(url,{cache:"no-store",signal:controller.signal});
+  if(!response.ok)throw Error("Version check unavailable");
+  const v=await response.json();
+  if(!Number.isSafeInteger(v.release)||v.release<1)throw Error("Invalid version");
+  return v.release;
+ }finally{clearTimeout(timeout)}
 }
