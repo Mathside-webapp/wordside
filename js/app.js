@@ -962,7 +962,7 @@ async function teams(id){
  for(const row of list)groups.set(row.team_no,[...(groups.get(row.team_no)||[]),esc(row.member_name)]);
  show("Performance task teams",Array.from(groups,([n,names])=>"<p><b>Team "+n+"</b> · "+names.join(", ")+"</p>").join("")||"<p>Individual submission</p>");
 }
-const WORDSIDE_RELEASE=100;
+const WORDSIDE_RELEASE=101;
 const releaseSeenKey="wordside:release:seen";
 const pendingUpdateKey="wordside:release:pending";
 let postponedRelease=0,postponedUntil=0,checkingVersion=false,applyingUpdate=false;
@@ -1002,7 +1002,7 @@ function releaseDialog(latest,manual=false){
  notice.setAttribute("aria-labelledby","release-title");
  notice.setAttribute("aria-describedby","release-copy");
  notice.innerHTML='<h2 id="release-title" tabindex="-1" autofocus>'+(newer?"Wordside update available":"Wordside is up to date")+'</h2>'+
-  '<p id="release-copy">'+(newer?"Version "+WORDSIDE_RELEASE+" → "+latest+". Get the latest changes without reinstalling.":"You’re running version "+WORDSIDE_RELEASE+". You can reload if something looks outdated.")+'</p>'+
+  '<p id="release-copy">'+(newer?"Get the latest improvements without reinstalling Wordside.":"You already have the latest updates. Reload Wordside if something looks outdated.")+'</p>'+
   '<div class="release-actions">'+btn(newer?"Later":"Close","defer")+btn(newer?"Update now":"Reload app","upgrade","","btn primary","refresh-cw")+'</div>';
  notice.onclose=()=>{if(newer&&!applyingUpdate){postponedRelease=latest;postponedUntil=Date.now()+15*60*1000}notice.remove()};
  notice.querySelector('[data-action=defer]').addEventListener("click",e=>{e.stopPropagation();notice.close()});
@@ -1019,7 +1019,7 @@ async function applyRelease(target,notice){
  try{
   // Verify that the server is reachable before leaving the current page.
   const latest=await pwa.latestRelease();
-  if(latest<target)throw Error("The new version is not ready yet. Try again in a moment.");
+  if(latest<target)throw Error("The update is not ready yet. Try again in a moment.");
   await pwa.prepareUpdate();
   if(!canOfferUpdate(true))throw Error("Finish editing before updating.");
   writeRelease("sessionStorage",pendingUpdateKey,latest);
@@ -1045,7 +1045,7 @@ async function checkVersion(manual=false){
    if(manual||latest!==postponedRelease||Date.now()>=postponedUntil)releaseDialog(latest,manual);
    return;
   }
-  if(completedRelease){completedRelease=false;toast("Wordside updated to version "+WORDSIDE_RELEASE+".")}
+  if(completedRelease){completedRelease=false;toast("Wordside is now up to date.")}
   if(manual)releaseDialog(WORDSIDE_RELEASE,true);
  }catch(e){if(manual)toast("Unable to check for updates. Reconnect, then try again.");}
  finally{checkingVersion=false}
